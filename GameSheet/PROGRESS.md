@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+Pit Razor has a separate [posed Blender study](../outputs/pit-razor-study/pit-razor-study.blend) built with `scripts/pit_razor_study.py --save --turn` in a fresh Blender 5.2.5 scene. Reopened the file and reviewed the [concept 06 comparison](../outputs/pit-razor-study/comparison.png) and [three other angles](../outputs/pit-razor-study/angles.png). The stance and blade placement track the concept closely. Muscle transitions, cloth wear and the less detailed back need review before rigging. The browser prototype still uses the original poses.
+
 All three regular enemies are approved at concept level. Work one at a time. [Pit Razor](../outputs/browser-demo/Pit-Razor.html) is the first playable duel, built with plain Canvas and 21 front-facing Blender poses. This is a prototype for combat timing. The detailed look, directional views and final engine remain open. The Snare and Jawbreaker are deferred.
 
 [Full run](../outputs/black-mass/motion/full-run.mp4) joins Counterroll frames 1–75 to Brace frames 76–183. The camera moves into the recovery angle over frames 53–75. Verified the combined rig against both Blender sources, inspected the joins, listened to the encoded mix and tested all nine viewer entries in headless Chrome. Both streams run 7.625 seconds at 24 fps and 48 kHz stereo. The fixed mix measures −11.9 LUFS and −2.1 dBTP. Review the flow in real time before gameplay integration.
