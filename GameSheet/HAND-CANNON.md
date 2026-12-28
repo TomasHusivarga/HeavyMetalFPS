@@ -1,5 +1,15 @@
 # Hand cannon study
 
+The owner selected [01 front and 02 rear](../outputs/concepts/hand-cannon/front-01-rear-02.png). Keep the five glowing Gothic arches through the front of the frame. Use the worn silver cylinder, rear-facing demon skull and wrapped red grip from 02. Omit the bell. Both views are concept art.
+
+## Hybrid prompt
+
+Edit the attached three-row weapon concept sheet into ONE definitive hybrid hand cannon shown twice. Follow the corrected selection precisely. FRONT HALF from top row 01, REAR HALF from middle row 02. Split exactly where the barrel meets the cylinder. Discard row 03. No bell or dangling charm anywhere. No bone barrel or fangs under barrel. No brass cylinder, no glowing crack on cylinder.
+Landscape image with two adjacent views, no lettering or labels. Left 59 percent: complete large unclipped side profile pointing LEFT on dark charcoal studio background. Reproduce the long square cathedral barrel from 01 faithfully with its FIVE pointed Gothic arch windows edged in distressed antique gold over a single straight orange hot slit, blackened iron, tiny pointed front sight, and the tall ornate Gothic buttress at the junction. From that junction to the right use the ENTIRE rear from 02 faithfully: oversized cold worn silver fluted cylinder in thick black steel frame, black curved trigger guard, sculpted dark gunmetal demonic skull with two short swept horns, glowing red eyes and open snarling mouth with metal teeth integrated into back of frame facing the shooter, oxblood red overlapping leather strip wrapped grip with steel bolt. Preserve row 02 proportions of cylinder and grip. Show the grip fully. A single seamless heavy metal weapon.
+Right 41 percent: first person view of precisely the same hybrid as held in right hand by black studded leather biker glove in the sunset fossil concert arena from the reference. Match 02 right panel camera over rear, visually dominant snarling metal skull facing viewer, silver cylinder and the ornate long 01 cathedral barrel visible receding into distance with its glowing arches. Leave the approaching enemy visible. Beautiful battle-worn believable AAA game weapon art, crisp metalwork, pits, oil, heat stains and edge wear, warm rim and cold steel. No captions, no UI. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Initial options
+
 The [local concept sheet](../outputs/concepts/hand-cannon/01-03.png) uses the [bridge view](../outputs/qa/house/game.jpg) as a reference. The right column is a mockup. No gameplay changes yet.
 
 1. The Toll echoes the cracked bell above the lift.
