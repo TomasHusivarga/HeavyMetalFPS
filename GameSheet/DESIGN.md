@@ -15,6 +15,15 @@ Shooting and killing monsters is the first thing to prove. Each weapon should le
 
 Keep blood on the surfaces it hits and leave the next target visible. For pinned sprites, test a fixed world-space attachment at the nail. Align each rendered view to that point through the slump so strafing cannot pull the body off the wall.
 
+### From trigger pull to the next shot
+
+The gun should feel satisfying even when fired into an empty room. Judge the full cycle by hand before expanding the arsenal. The following timings and actions are design proposals to tune in play.
+
+- **Trigger.** Start muzzle flash, weapon kick and the sharp attack of the sound from the same accepted shot. Follow the crack with a deep report and a room tail. Keep the impact at the target, timed to contact. A miss against steel should ring, while a hit on flesh should land with a heavy thud.
+- **Recoil.** Give the shotgun a hard backward kick, muzzle rise and a weighted return. Keep the nailgun tight with short piston strokes that stay distinct through a burst. Put most of the movement in the gun and hands. Keep mouse input live throughout recovery. The return must never drag the aim away from a new target.
+- **Reload.** For a break-action shotgun, let the barrels drop, spent shells spring free, fresh shells seat with separate clicks and the breech snap shut. Let the player hear the difference between shells seated and ready to fire. Give the nailgun a sliding magazine and a spring-loaded latch. Tie ammo changes to the visible loading action and the final ready cue to the instant firing becomes possible.
+- **Rhythm.** Vary mechanical detail between shots while keeping each weapon's attack recognizable. Let the last report decay naturally when the trigger lifts. Test the first shot after silence and sustained fire under the heaviest music. Keep the reload latch and incoming attacks audible.
+
 ## Art, camera, sound and interaction
 
 Use [Factorio](https://factorio.com/blog/post/fff-19) as the reference for detailed, smoothly animated pre-rendered sprites. Model, rig and animate monsters in Blender. Keep the editable 3D source and render transparent frames from first-person viewing angles. Preserve smooth edges, subtle shading and material detail through export. Skip pixelation, palette reduction and deliberately choppy animation.
@@ -31,6 +40,8 @@ Proposed first encounter
 - Keep layers aligned to the audio clock. Change riffs at phrase boundaries and leave enemy attack cues audible over the loudest mix.
 
 ## First playable milestone and acceptance criteria
+
+Run the [weapon playtest](PLAYTEST.md) before approving either weapon. Record the player's verdict on weight, control and rhythm separately from timing measurements.
 
 Fight the same monster in open space and beside a wall. Compare a miss, a glancing hit and a close kill. Strafe past a pinned body and check the nail stays seated from both sides. Repeat in a crowd with the full score, then muted. Check that the player can identify the hit, track the next attacker and keep moving through the aftermath. Measure browser frame times as blood and debris accumulate.
 
