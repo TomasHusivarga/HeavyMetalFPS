@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Sound Effects"
+  short_description: "Design responsive, varied and spatial gameplay sounds"
+  default_prompt: "Use $game-sound-effects to design and test an effect against its gameplay event."
+policy:
+  allow_implicit_invocation: true

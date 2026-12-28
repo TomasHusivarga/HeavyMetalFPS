@@ -122,6 +122,8 @@ All 13 starter utility tests passed. For an engine trial, use [the playtest reco
 
 ## Shared toolkit contributions and adopted revisions
 
+Adopted GameDevToolkit `ae29249` for sound effects, audio mixing and first-person camera work. The three guides and practical references match the shared files, with automatic selection in this workspace. Verified metadata, links and starter export. The base pin is unchanged. No shared contribution is pending. Listening, camera comfort and gameplay are outside this skill update.
+
 Selectively adopted GameDevToolkit `ce54d68` for automatic first-person weapon animation guidance. The guide and its pose and timing references match the shared files. The base pin is unchanged and no shared contribution is pending. Verified skill metadata, local routing and the fresh starter export. Apply the [weapon feel playtest](PLAYTEST.md#weapon-feel) to shotgun retargeting and nailgun bursts, including a moving reload and a switch across the ammo transfer. The skill adds guidance only. Weapon animation and player approval remain pending.
 
 Selectively adopted GameDevToolkit `bb628c1` for FPS level design, combat encounters, environment art, skyboxes and vistas, lighting and atmosphere, and FPS playtesting. Full shooter maps use all six automatically. Narrow revisions use the relevant guides. The files match the shared source and the base snapshot stays pinned. No shared contribution is pending.

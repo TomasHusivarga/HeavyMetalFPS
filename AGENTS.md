@@ -43,6 +43,13 @@ Open [FPS weapon animation](.agents/skills/game-fps-weapon-animation/SKILL.md) a
 
 Use tests/background-page.mjs for every browser playtest and one-off game capture, including live checks. Use backgroundPage and openGame before any game input. Run one muted, windowless test at a time. Never use desktop input, focus a window, or run native mouse capture during background work. If the shell is missing, use npm run setup:browser. Do not fall back to normal Chrome. Only perform native pointer lock or fullscreen checks during an explicitly approved interactive session.
 
+## Automatic sound and FPS camera skills
+
+Open the matching guides automatically, including follow-ups like "make it punchier" when the active task identifies the cue or view. Keep advice and skill maintenance separate from game changes.
+
+- Use [sound effects](.agents/skills/game-sound-effects/SKILL.md) for individual sounds and spatial behavior. Use [audio mixing](.agents/skills/game-audio-mixing/SKILL.md) for competing sounds, routing, dynamics and output levels. Pair them when an effect loses its identity in context. Keep game-sound for adaptive score and event integration.
+- Use [FPS camera](.agents/skills/game-fps-camera/SKILL.md) for first-person look, framing, motion, shake and comfort. Pair with FPS weapon animation when sights or recoil affect the view, and FPS playtesting for in-game verification.
+
 ## Production
 
 The owner authorizes publishing the browser game to this project's GitHub Pages after every finished feature or fix. Rebuild and test House Lights and the showcase, publish the reviewed package, then verify both live URLs. Keep the existing showcase URL working. This standing approval is specific to this game's browser build.
