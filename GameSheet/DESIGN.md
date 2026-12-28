@@ -28,3 +28,7 @@ Circle the first monster during a charge and an attack. Check foot placement, we
 Play the same encounter twice, once aggressively and once defensively. Check that the score follows both runs, avoids restarting between waves and resolves exactly once. Repeat after pause and browser tab switching. Listen for drift, gaps and masked attack warnings.
 
 ## Owner decisions and approved references
+
+The tone is gritty, loud and aimed squarely at guys. Adult women with exaggerated pin-up curves, large busts, plunging necklines, deep cleavage and tight leather pants are part of the heavy metal fantasy.
+
+For the first visual pitch, draw on airbrushed metal album covers and biker posters. Give black leather broad streaks of stage light and chipped chrome a few sharp glints. At sprite size, check that each character's stance, hair and weapon are recognizable against a smoky stage before adding studs and chains.
