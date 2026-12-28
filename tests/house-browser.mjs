@@ -114,7 +114,9 @@ try {
     }
     await advance(14)
     await snap('echo')
-    await advance(44)
+    await advance(20)
+    await snap('bell')
+    await advance(24)
     console.log(
       side,
       frames.length,
@@ -128,7 +130,7 @@ try {
   await start()
   await advance(12)
   await snap('game')
-  await advance(234)
+  await advance(270)
   assert.equal(await page.locator('h1').textContent(), 'You died')
   await start()
   await advance(5)

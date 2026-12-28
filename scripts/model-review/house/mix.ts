@@ -28,6 +28,28 @@ export function mix(files: Record<string, string>) {
     loop.connect(music)
     loop.start()
   }
+  function toll() {
+    const start = ctx.currentTime + 0.12
+    for (const [hz, level, decay] of [
+      [55, 0.16, 1.1],
+      [110, 0.17, 1.25],
+      [132, 0.09, 0.75],
+      [221, 0.085, 0.6],
+      [302, 0.065, 0.51],
+      [462, 0.05, 0.26],
+      [739, 0.026, 0.13],
+    ]) {
+      const part = ctx.createOscillator(),
+        gain = ctx.createGain()
+      part.frequency.value = hz
+      gain.gain.setValueAtTime(0, start)
+      gain.gain.linearRampToValueAtTime(level, start + 0.009)
+      gain.gain.setTargetAtTime(0, start + 0.01, decay)
+      part.connect(gain).connect(bus)
+      part.start(start)
+      part.stop(start + decay * 6)
+    }
+  }
   function emit(g: Game, ...[name, p]: Parameters<Emit>) {
     const pan = Math.max(
       -1,
@@ -74,6 +96,7 @@ export function mix(files: Record<string, string>) {
         break
       case 'lift':
       case 'power':
+        if (name === 'power') toll()
         hit('scrape', 0.02, 0.92, 0.59, 1.7)
         hit('iron', 0.16, 1, 0.83, 1, 0.18)
         break

@@ -18,3 +18,5 @@ Match sun direction, fog color and exposure to the playable area. Check visible 
 ## Inspect the imported sky
 
 Turn fully, look through both poles and inspect edges and corners at multiple mip levels. Check seams, stretching, mirrored details, banding, false movement and empty ground revealed by elevation. Traverse a doorway while watching the horizon. Record heading, position, quality setting and matched captures. Diagnose source, projection and import separately.
+
+Check vertical orientation from a clear side view and a reverse view at player height. A landmark can hide an inverted panorama. Compare a recognizable ridge and the clouds above it with the source. Correct any vertical flip once, at import or in the UV mapping, then check those bearings again at the far end of the route.

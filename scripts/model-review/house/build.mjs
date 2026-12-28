@@ -16,6 +16,8 @@ const bundle = await build({
 })
 const read = (path) => readFileSync(resolve(outputs, path)).toString('base64')
 const files = {
+  canyon: read('concepts/house-lights/canyon.png'),
+  material: read('concepts/house-lights/material.png'),
   model: read('pit-razor-hd/Pit-Razor-web.glb'),
   riff: read('black-mass/motion/music/recoil/music-6s-e187aa1a8d5e.wav'),
 }

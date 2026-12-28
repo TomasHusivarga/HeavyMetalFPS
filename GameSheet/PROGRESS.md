@@ -4,7 +4,9 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
-The owner rejected the enclosed hall's visual scale. [Three replacement environments](HOUSE-LIGHTS-CONCEPTS.md) await a choice. The playable build is unchanged.
+The owner chose [01 and 03](HOUSE-LIGHTS-CONCEPTS.md). The local [House Lights build](../outputs/browser-demo/House-Lights.html) combines the jaw stage with the foundry bell. Both routes reached the finish in automated desktop Chrome play. Pursuit, death, replay and the nine root tests passed. Review the [approach](../outputs/qa/house/game.jpg) and [lift](../outputs/qa/house/bell.jpg) against the [original](../outputs/browser-demo/House-Lights-original.html). The set pieces are prototype geometry. Fresh player feedback is pending. The public showcase is unchanged.
+
+Shared toolkit 3173707 adds the unobstructed panorama orientation check, verified in the starter and applied here without changing the pinned snapshot.
 
 The owner favors a finite, story-driven FPS campaign. [Dead Air](DESIGN.md#campaign-pitch--dead-air) is a working pitch. Plot, locations and boss order are open. Check for narrative skills before expanding it. The current snapshot includes environmental storytelling in game-art-director, with no dedicated campaign-writing skill found.
 

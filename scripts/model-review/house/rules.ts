@@ -35,9 +35,9 @@ export const neutral: Input = {
 }
 export function newGame() {
   return {
-    player: point(0, 15),
+    player: point(0, 27),
     yaw: 0,
-    pitch: 0,
+    pitch: 0.026,
     y: 1.64,
     feet: 0,
     vy: 0,

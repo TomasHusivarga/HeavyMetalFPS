@@ -89,11 +89,11 @@ export function weapon(scene: Scene, camera: FreeCamera) {
       punch = Math.sin((Math.PI * g.bash) / 0.44)
     root.position.set(
       0.174 + 0.013 * Math.sin(g.pace * 1.85) - 0.12 * load,
-      -0.259 + 0.008 * Math.cos(g.pace * 3.7) + 0.003 * Math.sin(g.time * 3) - 0.02 * load,
+      -0.281 + 0.008 * Math.cos(g.pace * 3.7) + 0.003 * Math.sin(g.time * 3) - 0.02 * load,
       -0.39 + 0.083 * k - 0.16 * punch,
     )
     root.rotation.set(
-      0.08 + 0.27 * k * k + 0.29 * load - 0.07 * punch,
+      0.048 + 0.27 * k * k + 0.29 * load - 0.07 * punch,
       0.125 + 0.44 * punch,
       -0.08 - 0.48 * load + 0.06 * k,
     )

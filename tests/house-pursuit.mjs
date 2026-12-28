@@ -4,7 +4,8 @@ import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 
 const bad = []
 for (let x = -15; x <= 15; x += 2)
-  for (let z = -18; z <= 18; z += 2) {
+  for (let z = -18; z <= 28; z += 2) {
+    if (z > 18 && Math.abs(x) > 3) continue
     if (
       walls(true).some(
         (b) => Math.abs(x - b.x) < b.w / 2 + 0.4 && Math.abs(z - b.z) < b.d / 2 + 0.4,

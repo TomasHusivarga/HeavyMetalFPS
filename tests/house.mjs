@@ -9,7 +9,7 @@ const dead = newGame()
 tick(dead, {}, 1600)
 assert.equal(dead.result, 'dead')
 const gate = newGame()
-tick(gate, { use: true, fire: true, forward: 1 }, 240)
+tick(gate, { use: true, fire: true, forward: 1 }, 480)
 assert.ok(!gate.power && gate.player.z > 6)
 assert.equal(gate.foes[0].hp <= 0, true)
 assert.equal(clear(point(0, 8), point(0, 1), false), false)
@@ -42,6 +42,7 @@ for (const side of [-1, 1]) {
       JSON.stringify([g.player, g.hp, g.reserve, g.foes.map((f) => [f.x, f.z, f.hp, f.goal])]),
     )
   }
+  run(point(0, 9))
   run(point(11 * side, 9))
   run(point(11 * side, 1))
   run(point(0, 1))

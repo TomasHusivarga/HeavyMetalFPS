@@ -43,9 +43,10 @@ function display() {
   find('hp').textContent = String(g.hp)
   find('count').textContent = String(g.loaded)
   find('reserve').textContent = `/ ${g.reserve}`
-  find('job').textContent = objective(g)
-  find('cue').textContent =
-    prompt(g) || (g.reload ? 'Reloading' : !g.loaded && !g.reserve ? 'F  /  Bash' : '')
+  find('job').textContent = g.exit ? '' : objective(g)
+  find('cue').textContent = g.exit
+    ? ''
+    : prompt(g) || (g.reload ? 'Reloading' : !g.loaded && !g.reserve ? 'F  /  Bash' : '')
   find('note').textContent = g.message ? g.notice : ''
   find('damage').style.opacity = String(g.hurt * 1.6)
   find('reticle').style.borderColor = g.hit ? (g.kill ? '#ff3d18' : '#ffb457') : 'ivory'
@@ -131,12 +132,12 @@ async function start() {
   scene.useRightHandedSystem = true
   const camera = new FreeCamera('eyes', new V(0, 1.64, 15), scene)
   camera.minZ = 0.025
-  camera.maxZ = 75
+  camera.maxZ = 270
   camera.fov = 1.12
-  const room = hall(scene),
+  const { model, canyon, material, ...files } = window.house
+  const room = await hall(scene, canyon, material),
     gun = weapon(scene, camera),
     fx = impacts(scene)
-  const { model, ...files } = window.house
   window.house = {}
   const sound = mix(files)
   const cast = await spawn(
@@ -164,8 +165,11 @@ async function start() {
     fx.update(dt)
     const dip = Math.min(1, Math.max(0, g.exit - 1.1))
     camera.position.set(g.player.x, g.y + 0.026 * Math.sin(g.pace * 3.7) - dip * 1.15, g.player.z)
-    const pitch = playing ? g.pitch + 0.89 * g.kick ** 2 + 0.047 * g.hurt + 0.9 * dip : 0.145
-    const yaw = playing ? g.yaw : -0.265
+    const reveal = Math.min(1, g.exit * 1.5)
+    const pitch = playing
+      ? (g.pitch + 0.89 * g.kick ** 2 + 0.047 * g.hurt) * (1 - reveal) + 0.43 * reveal
+      : 0.23
+    const yaw = playing ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) : -0.29
     camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))
     scene.render()
   }

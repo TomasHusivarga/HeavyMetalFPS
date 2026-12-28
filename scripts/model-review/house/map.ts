@@ -4,7 +4,7 @@ export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const breaker = point(0, -3)
 export const lift = point(0, -16)
 export const spawns = [
-  point(0, 8),
+  point(0, 19),
   point(-11, 1),
   point(11, -1),
   point(-6, -11),
@@ -25,19 +25,22 @@ function block(x: number, z: number, w: number, d: number, h: number, kind: stri
 }
 export const fixed = [
   block(0, -19.5, 34, 1, 16, 'wall'),
-  block(0, 19.5, 34, 1, 16, 'wall'),
-  block(0, 17.7, 5, 1.3, 1.2, 'desk'),
+  block(0, 30.5, 9, 1, 16, 'wall'),
+  ...[-1, 1].flatMap((s) => [
+    block(10 * s, 19.5, 12, 1, 16, 'wall'),
+    block(4.5 * s, 25, 1, 11, 16, 'wall'),
+  ]),
   block(0, -3, 1.55, 1, 2.4, 'switch'),
   ...[-1, 1].flatMap((s) => [
     block(16.5 * s, 0, 1, 38, 16, 'wall'),
-    block(s * 5, 5, 6, 1.5, 2.25, 'barrier'),
+    block(s * 5, 5, 6, 1.5, 1.45, 'barrier'),
     block(s * 8, -3, 2.6, 6, 4.4, 'tower'),
     block(s * 10, 12, 3, 2, 1.9, 'case'),
     block(s * 7, -16, 6, 4, 8, 'tower'),
     block(s * 12.7, -11.65, 3.8, 1.3, 2.6, 'case'),
   ]),
 ]
-export const gate = block(0, 5, 4, 1.5, 2.25, 'gate')
+export const gate = block(0, 5, 4, 1.5, 1.45, 'gate')
 const closed = [...fixed, gate]
 export const walls = (power: boolean) => (power ? fixed : closed)
 export type Block = typeof gate
@@ -79,7 +82,8 @@ function routes(power: boolean) {
     .filter(
       (p) =>
         Math.abs(p.x) < 15.5 &&
-        Math.abs(p.z) < 18.5 &&
+        p.z > -18.5 &&
+        p.z < 29.5 &&
         walls(power).every(
           (b) => Math.abs(p.x - b.x) > b.w / 2 + 0.6 || Math.abs(p.z - b.z) > b.d / 2 + 0.6,
         ),
