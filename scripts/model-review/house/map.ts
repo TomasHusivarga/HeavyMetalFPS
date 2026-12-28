@@ -8,18 +8,23 @@ export const liftX = 3.9,
 export const liftDrop = (exit: number) => Math.min(1, Math.max(0, exit - 1.1)) * 1.15
 export const onLift = (p: Point, r = 0) =>
   Math.abs(p.x - lift.x) <= liftX - r && Math.abs(p.z - lift.z) <= liftZ - r
+export const gantry = { edge: 10, back: -9, front: 11, rise: 2.1, run: 6 }
+export function elevation({ x, z }: Point) {
+  const { edge, back, front, rise, run } = gantry
+  return x < edge ? 0 : rise * Math.max(0, Math.min(1, (front - z) / run, (z - back) / run))
+}
 export const spawns = [
   point(0, 19),
-  point(-11, 1),
-  point(11, -1),
+  point(-13, 0),
+  point(13, -1),
   point(-6, -11),
   point(6, -11),
   point(-10, 9),
-  point(10, 9),
+  point(13, 9),
 ]
 export const supplies = [
-  [-12, 6, 'shells'],
-  [12, 6, 'health'],
+  [-12, 10, 'health'],
+  [13, 3, 'shells'],
   [5, -6, 'shells'],
   [-5, -6, 'health'],
   [14, -16, 'secret'],
@@ -35,12 +40,18 @@ export const fixed = [
     block(10 * s, 19.5, 12, 1, 16, 'wall'),
     block(4.5 * s, 25, 1, 11, 16, 'wall'),
   ]),
-  block(0, -3, 1.55, 1, 2.4, 'switch'),
+  block(0, -3, 1.55, 1, 1.72, 'switch'),
+  block(-13.65, 5, 4.4, 2.7, 2.65, 'freight'),
+  block(-9, -2.5, 4.4, 2.8, 2.65, 'freight'),
+  block(gantry.edge, 1, 0.22, gantry.front - gantry.back, gantry.rise, 'rail'),
+  block(9, 5, 2, 1.5, 1.45, 'wing'),
+  block(5.6, -2.4, 2.2, 1.6, 1.5, 'case'),
+  block(-5.8, 12, 2.6, 1.6, 1.45, 'case'),
+  block(6.7, 10, 2.2, 1.65, 1.36, 'case'),
+  block(-1.85, 25, 2.2, 1.2, 1.05, 'desk'),
   ...[-1, 1].flatMap((s) => [
     block(16.5 * s, 0, 1, 38, 16, 'wall'),
     block(s * 5, 5, 6, 1.5, 1.45, 'barrier'),
-    block(s * 8, -3, 2.6, 6, 4.4, 'tower'),
-    block(s * 10, 12, 3, 2, 1.9, 'case'),
     block(s * 7, -16, 6, 4, 8, 'tower'),
     block(s * 12.7, -11.65, 3.8, 1.3, 2.6, 'case'),
   ]),
@@ -73,13 +84,41 @@ function slide(p: Point, axis: 'x' | 'z', delta: number, r: number, power: boole
   }
   p[axis] = next
 }
-export function ray(p: Point, dx: number, dz: number, power: boolean, r = 0, y = 1, slope = 0) {
-  let hit = 50
+function surfaceHit(p: Point, dx: number, dz: number, y: number, slope: number) {
+  const { edge, back, front, rise, run } = gantry
+  let near = 0,
+    far = 50
+  for (const [offset, rate] of [
+    [p.x - edge, dx],
+    [p.z - back, dz],
+    [front - p.z, -dz],
+    [rise - y, -slope],
+    [((p.z - back) * rise) / run - y, (dz * rise) / run - slope],
+    [((front - p.z) * rise) / run - y, (-dz * rise) / run - slope],
+  ]) {
+    if (rate > 0) near = Math.max(near, -offset / rate)
+    else if (rate < 0) far = Math.min(far, -offset / rate)
+    else if (offset < 0) return 50
+  }
+  return near <= far ? near : 50
+}
+export function ray(
+  p: Point,
+  dx: number,
+  dz: number,
+  power: boolean,
+  r = 0,
+  eye?: number,
+  slope = 0,
+) {
+  const y = eye ?? 1
+  let hit = eye === undefined ? 50 : surfaceHit(p, dx, dz, y, slope)
   for (const b of walls(power)) {
     const a = (b.x - b.w / 2 - r - p.x) / (dx || 1e-10),
       c = (b.x + b.w / 2 + r - p.x) / (dx || 1e-10)
     const d = (b.z - b.d / 2 - r - p.z) / (dz || 1e-10),
       e = (b.z + b.d / 2 + r - p.z) / (dz || 1e-10)
+    if (b.kind === 'rail' && eye !== undefined) continue
     const height = b.kind === 'wall' ? 1.08 : b.h
     const t = Math.max(0, Math.min(a, c), Math.min(d, e), slope < 0 ? (height - y) / slope : 0)
     if (t <= Math.min(Math.max(a, c), Math.max(d, e)) && (slope < 0 || y + t * slope <= height))
@@ -87,9 +126,9 @@ export function ray(p: Point, dx: number, dz: number, power: boolean, r = 0, y =
   }
   return hit
 }
-export function clear(a: Point, b: Point, power: boolean, r = 0, y = 1, slope = 0) {
+export function clear(a: Point, b: Point, power: boolean, r = 0, eye?: number, slope = 0) {
   const d = distance(a, b) || 0.001
-  return ray(a, (b.x - a.x) / d, (b.z - a.z) / d, power, r, y, slope) >= d
+  return ray(a, (b.x - a.x) / d, (b.z - a.z) / d, power, r, eye, slope) >= d
 }
 function routes(power: boolean) {
   const nodes = walls(power)

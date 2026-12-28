@@ -12,7 +12,7 @@ import {
 import '@babylonjs/loaders/glTF/2.0/index.js'
 import '@babylonjs/loaders/glTF/glTFFileLoader.js'
 import { animateRazor } from '../razor-motion'
-import { liftDrop, onLift, spawns } from './map'
+import { elevation, liftDrop, onLift, spawns } from './map'
 import type { Game } from './rules'
 import { workshop } from './steel'
 
@@ -107,6 +107,6 @@ export async function spawn(scene: Scene, data: Uint8Array) {
   return (g: Game, dt: number) =>
     actors.forEach((act, i) => {
       const f = g.foes[i]
-      act(f, dt, onLift(f) ? liftDrop(g.exit) : 0)
+      act(f, dt, onLift(f) ? liftDrop(g.exit) : -elevation(f))
     })
 }

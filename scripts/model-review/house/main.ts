@@ -55,7 +55,8 @@ function display() {
   find('hp').textContent = String(g.hp)
   find('count').textContent = String(g.loaded)
   find('reserve').textContent = `/ ${g.reserve}`
-  find('job').textContent = g.exit ? '' : objective(g)
+  find('job').hidden = !!g.exit
+  find('job').textContent = objective(g)
   find('cue').textContent = g.exit
     ? ''
     : prompt(g) || (g.reload ? 'Reloading' : !g.loaded && !g.reserve ? 'F  /  Bash' : '')
@@ -118,7 +119,7 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
     if (e.button === 0) held = false
   }
   document.onmousemove = (e) => {
-    if (!playing || (!document.pointerLockElement && !(e.buttons & 2))) return
+    if (!playing || g.exit || (!document.pointerLockElement && !(e.buttons & 2))) return
     g.yaw += e.movementX * 0.00235
     g.pitch = Math.max(-1.32, Math.min(1.32, g.pitch - e.movementY * 0.00235))
   }
@@ -126,7 +127,7 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
 }
 function advance(dt: number, emit: Emit) {
   const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
-  g.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 2
+  if (!g.exit) g.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 2
   step(
     g,
     {
@@ -157,8 +158,8 @@ async function start() {
   camera.minZ = 0.025
   camera.maxZ = 270
   camera.fov = 1.12
-  const { model, cannon, canyon, material, ...files } = window.house
-  const room = await hall(scene, canyon, material),
+  const { model, cannon, canyon, material, panels, arch, crowd, ...files } = window.house
+  const room = await hall(scene, canyon, material, panels, arch, crowd),
     finish = armory(scene),
     gun = weapon(scene, camera, finish),
     jaw = await jawbreaker(scene, camera, cannon, finish),
@@ -175,13 +176,7 @@ async function start() {
     fx.emit(g, ...e)
     sound.emit(g, ...e)
   }
-  for (let i = 0; i < 53; i++) {
-    const p = document.createElement('i')
-    p.style.setProperty('--arm', `${Math.random() * 65 - 32}deg`)
-    p.style.left = `${i * 2}%`
-    p.style.height = `${21 + Math.random() * 17}%`
-    find('echo').append(p)
-  }
+
   let rest = 0
   controls(sound, () => {
     rest = 0
@@ -199,11 +194,15 @@ async function start() {
       g.y + 0.026 * Math.sin(g.pace * 3.7) - liftDrop(g.exit),
       g.player.z,
     )
-    const reveal = Math.min(1, g.exit * 1.5)
+    const turn = Math.min(1, g.exit * 1.35)
+    const reveal = turn * turn * (3 - 2 * turn)
     const pitch = playing
-      ? (g.pitch + recoil(g) + 0.047 * g.hurt) * (1 - reveal) + 0.43 * reveal
+      ? (g.pitch + recoil(g) + 0.047 * g.hurt) * (1 - reveal) +
+        (0.05 - 0.38 * Math.max(0, Math.min(1, g.exit - 1.42))) * reveal
       : 0.23
-    const yaw = playing ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) : -0.29
+    const yaw = playing
+      ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw - Math.PI), Math.cos(g.yaw - Math.PI))
+      : -0.12
     camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))
     air(g)
     scene.render()

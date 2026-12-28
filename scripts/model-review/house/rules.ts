@@ -3,6 +3,7 @@ import {
   chase,
   clear,
   distance,
+  elevation,
   lift,
   move,
   onLift,
@@ -190,7 +191,7 @@ function target(g: Game, melee: boolean, emit: Emit) {
       z = f.z - g.player.z,
       d = x * dx + z * dz
     const miss = Math.abs(x * dz - z * dx),
-      height = g.y + slope * d
+      height = g.y + slope * d - elevation(f)
     if (
       d <= 0 ||
       d >= range ||
@@ -227,10 +228,10 @@ function strike(
   const damage = melee
     ? 45
     : g.weapon === 'jaw'
-      ? height > 1.78 && edge < 0.36
+      ? height - elevation(f) > 1.78 && edge < 0.36
         ? 128
         : 60
-      : Math.max(28, 153 - 8 * range - 55 * edge) + (height > 1.78 ? 32 : 0)
+      : Math.max(28, 153 - 8 * range - 55 * edge) + (height - elevation(f) > 1.78 ? 32 : 0)
   f.hp -= damage
   f.awake = true
   f.stun = melee ? 0.23 : 0.39
@@ -382,7 +383,7 @@ function travel(g: Game, i: Input, dt: number) {
   if (i.jump && !g.feet && !i.crouch) g.vy = 5
   g.vy -= 18 * dt
   g.feet = Math.max(0, g.feet + g.vy * dt)
-  g.y = g.feet + (i.crouch ? 1.08 : 1.64)
+  g.y = elevation(g.player) + g.feet + (i.crouch ? 1.08 : 1.64)
   g.pace += dt * v * Math.min(1, Math.abs(i.forward) + Math.abs(i.side))
 }
 export function step(g: Game, i: Input, dt: number, emit: Emit) {

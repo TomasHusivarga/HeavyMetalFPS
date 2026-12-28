@@ -3,6 +3,36 @@ import { test } from 'node:test'
 import { move, point, ray, walls } from '../scripts/model-review/house/map.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 
+test('gantry carries a walking player over both slopes and back without a jump', () => {
+  const g = newGame()
+  g.foes = []
+  g.player = point(13, 12)
+  const heights = []
+  for (const forward of [1, -1]) {
+    for (let i = 0; i < 450; i++) {
+      step(g, { ...neutral, forward }, 1 / 120, () => {})
+      heights.push(g.y)
+      assert.equal(g.feet, 0)
+    }
+    assert.equal(g.y, 1.64)
+  }
+  assert.ok(Math.abs(g.player.z - 12) < 0.001)
+  assert.ok(Math.abs(Math.max(...heights) - 3.74) < 0.001)
+  assert.ok(heights.every((y, i) => !i || Math.abs(y - heights[i - 1]) < 0.018))
+  assert.ok(g.items.some((i) => i.kind === 'shells' && i.taken))
+})
+test('gantry blocks low shots, allows shots across its edge and counts target height', () => {
+  assert.equal(ray(point(7, 0), 1, 0, false, 0, 1.64, 0), 3)
+  assert.ok(ray(point(13, 0), -1, 0, false, 0, 3.74, -0.21) > 10)
+  const g = newGame('jaw')
+  g.foes = [g.foes[0]]
+  g.player = point(13, 0)
+  Object.assign(g.foes[0], point(3, 0))
+  g.yaw = -Math.PI / 2
+  g.pitch = Math.atan(-0.21)
+  step(g, { ...neutral, fire: true }, 1 / 120, () => {})
+  assert.ok(g.foes[0].hp < 100 && g.foes[0].hp > 0)
+})
 test('descending fire meets the top of solid cover', () => {
   const d = ray(point(0, 8), 0, -1, false, 0, 2.05, -0.2)
   assert.ok(Math.abs(d - 3) < 1e-6, String(d))

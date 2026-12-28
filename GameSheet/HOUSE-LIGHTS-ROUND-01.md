@@ -1,6 +1,6 @@
 # House Lights · Round 01
 
-Pending owner selection. All eight PNGs are local under `outputs/concepts/house-lights/rebuild-01/`. The original game remains playable. Numbers refer to the sheets, letters to individual designs in reading order.
+The owner selected 01C and approved sheets 02–06 for the rebuild. All eight concept PNGs are local under `outputs/concepts/house-lights/rebuild-01/`. The original game remains playable. Numbers refer to the sheets, letters to individual designs in reading order.
 
 | Sheet | Decision |
 | --- | --- |
@@ -11,11 +11,11 @@ Pending owner selection. All eight PNGs are local under `outputs/concepts/house-
 | 05 A–F | Breaker, lift, ammo, health, pass and signs |
 | 06 A–C | Unpowered venue, restored lights and audience echo |
 
-## Recommended layout · 01C
+## Selected layout · 01C
 
 At the fork, choose cover and health on the dock or an exposed view and ammo on the gantry. Both lead back to the breaker. Preserve retreat and a no-jump descent at the far end of the gantry. The drawing leaves that ramp unclear. The red pass stays optional. The cable connects the lever and lift. Open the shutter after power, then reveal the audience briefly and leave handprints visible. Use 02 for the stage silhouette and 06 for lighting. Retain the walkable court in reverse views. Keep the low cover sightline from the prototype when interpreting the tall shutter in 04B.
 
-After approval, test the fork and return in a simple playable layout before dressing. Guide Q03–04, Q07–09 and Q11 remain untested for this proposal. Try both routes with low supplies, chase and retreat, skip the pass and restart during the lift. Revise if one route dominates, the gantry traps an actor or the stage and next action disappear in effects.
+See PLAYTEST.md for the repeatable checks. Revise if one route dominates, the gantry traps an actor or the stage and next action disappear in effects. Player preference and comfort need human review.
 
 ## Generation record
 
@@ -50,3 +50,23 @@ Original production concept for HOUSE LIGHTS, a brutal heavy metal first person 
 ### 06-finale.png
 
 Original production concept for HOUSE LIGHTS, a brutal heavy metal first person arena shooter set on a condemned enormous touring concert stage cantilevered over a volcanic canyon. Heavy real industrial construction, worn blackened iron, rubbed bronze, road grime, blood red cloth, strong graphic silhouettes and deliberate negative space. Expensive, grounded, tactile, metal album sleeve art direction with physically plausible game rendering. Avoid generic fantasy castles, neon cyberpunk, busy spikes and repetitive skull motifs. No guns, HUD, logos, characters or UI unless specified. Three stacked panoramic cinematic environment paintings in one portrait sheet, match the exact same camera composition across all three. View from the square diamond plate elevator at the stage looking BACK across the open pit to distant narrow entry bridge and mix desk. Two towering black PA stacks frame near edges, wrecked barricade in middle. Massive jagged iron monuments against sunset, suspended lighting truss overhead. A POWER OFF: muted ember dusk with only sparse amber work lights and red warning light reflecting in oily floor, empty arena. B POWER ON: cyan concert searchlights raking volumetric smoke, flame cannons, green elevator perimeter and central shutter down, empty arena. C THE ECHO: half second supernatural reveal of the vanished audience, adult spectral screaming concertgoers with hands raised as pale ghostly silhouettes packed together behind barricade, blinding warm white backlights, sparks, blood handprints on metal lift rim foreground. Place a small clean label lower left of each frame. No human enemies. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Runtime art
+
+The four production PNGs are kept alongside the approved boards. The sky wraps the horizon, the panel sheet supplies four tiling materials, the arch covers a curved stage relief, and the audience appears across the return view. Preserve these files when rebuilding locally.
+
+### ash-sky.png
+
+Photorealistic 360 degree equirectangular seamless wide 2:1 full spherical game sky panorama, for mapping onto inside of VR sky sphere, moody volcanic mountain range at distant horizon with sparse glowing thin lava rivulets and wisps of rising ash. Incredible cinematic twilight, orange and apricot sunset VERY LOW band just on horizon, sky above is mostly muted steel blue-grey with towering dark cool storm clouds rimlit pale coral, NO bright sun disk. Jagged layered silhouettes of extinct volcanoes and foundry chimneys in atmospheric haze, mountain peaks reaching JUST ABOVE the horizontal midline. Lower half dark black basalt chasm slopes with hot glowing lava rivers, looking down. Pure environment texture, no stage, no people, no lettering. Realistic AAA film VFX geographic matte painting with complex depth. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+### panels.png
+
+Square 2x2 material atlas, four equally sized seamless photorealistic square game textures touching, NO margins, no labels. Strict orthographic surface scans, even neutral lighting, no perspective. Top left: medium grey weathered iron deck of 4 by 4 flat square joined brushed industrial steel floor plates with narrow dark regular seams, worn polished paths, small flush rivets in corners and a few dark oil drops. Top right: burnt sienna rusty orange corrugated shipping container wall, vertical corrugations, peeling paint, water streaks, no markings. Bottom left: black textured oxblood road case laminate weathered and scratched, plain surface only no edges. Bottom right: dark grey open steel industrial catwalk grating with narrow rectangular slots and black void beneath, perfectly straight repeating dense grid. All four textures must perfectly fill quadrants. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+### iron-arch.png
+
+Create a transparent PNG cutout asset to map to a huge sculptural heavy metal concert stage relief in a browser game. Single strictly frontal symmetrical cast-iron architectural SKULL ARCH with wide upward sweeping sharp bull horns. Monumental and terrifying open screaming skull, sharp cheekbone blade flanges and two long framing fangs. Wide dark eye sockets, distressed blackened gunmetal plates, worn bright silver edges, rust streaks, seams and real rivets. Complete silhouette with all tips inside image. NO LOWER JAW. The OPEN ARCH under the few upper incisors MUST BE FULLY TRANSPARENT to the bottom edge between the two long fangs so a bell can hang there in the game. No bell, scenery, lettering or other objects. High fidelity real-world industrial fabrication with clear form, cool skylight and warm side rim light. Landscape 3:2. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+### apparition.png
+
+Ultra wide landscape 3:1 isolated transparent cutout game VFX layer. Enormous dense crowd of 100 spectral adult heavy metal fans facing camera in terror, screaming raising hands, concert mosh pit. Ghostly silver-white monochromatic pale warm ivory people with intense bright amber rim lights around hair, black concert shirts. Far view at crowd eye level all across width. Ragged skyline of raised fists, hands and heads, bottom of image filled edge to edge, top is fully transparent. No backdrop, no scenery or stage or floor or lights, no lettering. Convincing horror, epic, subtle fine smoky disintegration. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.

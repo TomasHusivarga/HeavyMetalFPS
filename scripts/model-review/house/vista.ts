@@ -10,18 +10,27 @@ import {
 } from '@babylonjs/core'
 import type { Shop } from './steel'
 
-export async function landscape(scene: Scene, shop: Shop, canyon: string, atlas: string) {
+export async function landscape(
+  scene: Scene,
+  shop: Shop,
+  canyon: string,
+  atlas: string,
+  panels: string,
+) {
   const { paint, mat, box, rod } = shop
   const img = new Image()
   img.src = `data:image/png;base64,${atlas}`
   await img.decode()
-  function surface(name: string, index: number, tint: string, u = 1, v = 1) {
+  const sheets = new Image()
+  sheets.src = `data:image/png;base64,${panels}`
+  await sheets.decode()
+  function surface(name: string, index: number, tint: string, u = 1, v = 1, source = img) {
     const m = mat(name, tint)
-    const w = img.width / 2,
-      h = img.height / 2
+    const w = source.width / 2,
+      h = source.height / 2
     const tex = paint(name, 640, 640, (c) =>
       c.drawImage(
-        img,
+        source,
         (index % 2) * w + 5,
         Math.floor(index / 2) * h + 5,
         w - 10,
@@ -52,11 +61,13 @@ export async function landscape(scene: Scene, shop: Shop, canyon: string, atlas:
   dome.applyFog = false
   dome.infiniteDistance = true
   dome.rotation.y = -0.42
-  const bone = surface('fossil', 0, '#e1c4a0'),
-    ivory = surface('tooth', 0, '#fff6ce'),
-    rock = surface('basalt', 0, '#4b3835', 2, 3)
-  const deck = surface('road', 2, '#736773', 8, 9),
+  const rock = surface('basalt', 0, '#4b3835', 2, 3)
+  const deck = surface('road', 0, '#bbb5b6', 5, 6, sheets),
+    cargo = surface('freight', 1, '#eed0a6', 1, 1, sheets),
+    caseSkin = surface('wine', 2, '#deaaa6', 1, 1, sheets),
+    grate = surface('grid', 3, '#b1c0c6', 2, 3, sheets),
     steel = surface('road cases', 1, '#716674')
+  deck.specularColor.set(0.27, 0.23, 0.19)
   const bronze = surface('bronze', 3, '#ffb561', 1, 4),
     chain = surface('chains', 1, '#93705b')
   const fire = mat('melt', '#ff4304', 1.45)
@@ -102,50 +113,6 @@ export async function landscape(scene: Scene, shop: Shop, canyon: string, atlas:
     b.material = m
     return b
   }
-  function fang(m: Mat, base: V, curve: V, end: V, width: number) {
-    const path = Array.from({ length: 21 }, (_, i) => {
-      const t = i / 20
-      return base
-        .scale((1 - t) ** 2)
-        .add(curve.scale(2 * t * (1 - t)))
-        .add(end.scale(t * t))
-    })
-    const mesh = B.CreateTube(
-      'tusk',
-      {
-        path,
-        radiusFunction: (i) => width * (1 - i / 20) ** 0.7 * (1 + 0.035 * Math.sin(i * 2.7)),
-        tessellation: 18,
-        cap: Mesh.CAP_START,
-      },
-      scene,
-    )
-    mesh.material = m
-    return mesh
-  }
-  function jaw(s: number) {
-    lump(rock, 25 * s, -1, -17, 13, 39, 19, -s * 0.13)
-    lump(bone, 16.8 * s, 12.6, -16, 10, 19, 12, -s * 0.33)
-    lump(bone, 8 * s, 14.2, -13, 22, 8, 11, -s * 0.19)
-    lump(bone, 9 * s, 17.4, -14, 17, 5, 11, s * 0.26)
-    lump(rock, 10 * s, 15.2, -9.6, 6, 3.8, 2.4, s * 0.3)
-    fang(bone, new V(12 * s, 14, -14), new V(30 * s, 9, -9), new V(31 * s, 31, -13), 3.7)
-    fang(bone, new V(13 * s, 12, -15), new V(22 * s, 12, -5), new V(24 * s, 17, 1), 2.3)
-    for (let i = 0; i < 6; i++) {
-      const x = (1.15 + i * 2.32) * s,
-        y = 12.8 - 0.22 * i,
-        z = -8.9 - 0.099 * i * i
-      const size = [3.5, 4, 5.5, 9.2, 6.9, 5][i]
-      lump(bone, x, y, z, 3.5, 4.2, 3.7, s * 0.18)
-      fang(
-        ivory,
-        new V(x, y - 0.8, z),
-        new V(x + s * 0.2, y - size * 0.72, z + 2.35),
-        new V(x - s * 1.1, y - size, z + 0.28),
-        i === 3 ? 1.38 : 1.04,
-      )
-    }
-  }
   function canyonSide(s: number) {
     for (let j = 0; j < 25; j++) {
       const z = 42 - j * 4.5,
@@ -167,22 +134,19 @@ export async function landscape(scene: Scene, shop: Shop, canyon: string, atlas:
     }
   }
   for (const s of [-1, 1]) {
-    jaw(s)
+    lump(rock, 29 * s, -3, -19, 13, 35, 19, -s * 0.13)
     canyonSide(s)
   }
   for (let i = 0; i < 24; i++)
     lump(rock, Math.sin(i * 41) * 59, -12, 45 + Math.cos(i) * 8, 13, 19 + (i % 6) * 5, 15)
   const staticParts = scene.meshes.filter(
-    (m) =>
-      m !== dome &&
-      m.material &&
-      [rock, bone, ivory, bronze, fire, chain].includes(m.material as Mat),
+    (m) => m !== dome && m.material && [rock, bronze, fire, chain].includes(m.material as Mat),
   )
   for (const m of new Set(staticParts.map((p) => p.material))) {
     const parts = staticParts.filter((p) => p.material === m) as Mesh[]
     if (parts.length > 1) Mesh.MergeMeshes(parts, true, true)
   }
-  return { deck, steel, bone, bronze, chain, fire, fang, rock, ivory }
+  return { deck, steel, cargo, caseSkin, grate, bronze, chain, fire, rock }
 }
 export type Surfaces = Awaited<ReturnType<typeof landscape>>
 export function bell(scene: Scene, { rod, mat, box }: Shop, { bronze, chain, fire }: Surfaces) {

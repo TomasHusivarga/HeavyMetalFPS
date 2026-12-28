@@ -2,7 +2,7 @@
 
 ## House Lights geometry
 
-Run `node tests/house-integrity.mjs` for the bridge retreat, contact slides with player and enemy radii, firing across the shutter and grounded lift boarding. Run `node tests/house-geometry.mjs` separately from the other browser checks with the local canyon and material PNGs in outputs/concepts/house-lights. It loads the real hall without actors, probes the support surfaces and records sixteen views in outputs/qa/level-integrity. Inspect the bridge corners, both flanks, supply cases, breaker, paths behind the towers, opened shutter and lowered lift. Compare with full combat using the background checks below.
+Run `node tests/house-integrity.mjs` for the bridge retreat, contact slides with player and enemy radii, firing across the shutter and gantry, ramp traversal and grounded lift boarding. Run `node tests/house-geometry.mjs` separately from the other browser checks. It builds the real hall without actors, probes the supports, both slopes and lift, and records twenty views in outputs/qa/level-integrity. Keep material.png in outputs/concepts/house-lights and ash-sky.png, panels.png, iron-arch.png and apparition.png in its rebuild-01 subdirectory. Inspect the fork at the desk, freight hoist, gantry return, breaker, pass behind the right stack and lift. Compare with full combat using the background checks below. Repeat with `node tests/house-browser.mjs --lite`.
 
 ## Background checks
 

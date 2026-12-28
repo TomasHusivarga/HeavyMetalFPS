@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { clear, distance, lift, point } from '../scripts/model-review/house/map.ts'
+import { clear, distance, elevation, lift, point } from '../scripts/model-review/house/map.ts'
 import { guards, neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 
@@ -16,23 +16,25 @@ function plan(side) {
     const aim = target ?? goal
     const angle = Math.atan2(aim.x - a.x, a.z - aim.z)
     const dx = Math.round((angle - g.yaw) / 0.00235)
+    const pitch = target ? Math.atan2(elevation(target) - elevation(a), distance(a, target)) : 0
+    const dy = Math.round((g.pitch - pitch) / 0.00235)
+    g.pitch -= dy * 0.00235
     g.yaw += dx * 0.00235
     const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
     const move = distance(goal, a) > 0.25
     const forward = move ? Math.round(Math.cos(dir)) : 0,
       side = move ? Math.round(Math.sin(dir)) : 0
     const fire = !!target && distance(a, target) < 5.4 && g.cool === 0 && !g.reload
-    frames.push({ forward, side, fire, dx, use })
+    frames.push({ forward, side, fire, dx, dy, use })
     for (let i = 0; i < 6; i++) step(g, { ...neutral, forward, side, fire, use }, 1 / 120, () => {})
   }
   for (const dest of [
-    point(0, 9),
-    point(11 * side, 9),
-    point(11 * side, 1),
-    point(0, 1),
+    ...(side < 0
+      ? [point(0, 9), point(-9.7, 9), point(-9.7, 1), point(0, 1)]
+      : [point(0, 14), point(13, 14), point(13, -9.8), point(2, -9.8), point(2, 1)]),
     point(0, -1),
-    point(4, -1),
-    point(4, -9),
+    point(3, -1),
+    point(3, -9),
     lift,
   ]) {
     for (let n = 0; n < 160 && distance(g.player, dest) > 0.25; n++) frame(dest)
@@ -75,9 +77,9 @@ try {
       next = []
     performance.now = () => now
     window.requestAnimationFrame = (cb) => next.push(cb)
-    window.frame = ({ dx = 0, forward = 0, side = 0, fire = false, use = false } = {}) => {
+    window.frame = ({ dx = 0, dy = 0, forward = 0, side = 0, fire = false, use = false } = {}) => {
       const canvas = document.querySelector('canvas')
-      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx }))
+      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy }))
       for (const [code, on] of Object.entries({
         KeyW: forward > 0,
         KeyS: forward < 0,
@@ -140,6 +142,7 @@ try {
         frames.slice(n, n + 5),
       )
 
+      if (side > 0 && n % 50 === 0) await snap(`gantry${n}`)
       if (n % 35 === 0 && side < 0) await snap(`trip${n}`)
     }
     await advance(14)

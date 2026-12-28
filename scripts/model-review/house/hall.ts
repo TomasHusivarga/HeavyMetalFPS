@@ -8,19 +8,30 @@ import {
   Vector3 as V,
 } from '@babylonjs/core'
 import { sunlight } from './lighting'
-import { fixed, gate, lift, liftDrop, liftX, liftZ, supplies } from './map'
+import { elevation, fixed, gate, lift, liftDrop, liftX, liftZ, supplies } from './map'
+import { pyrotechnics } from './pyro'
 import { type Game, guards } from './rules'
+import { drape, fittings, ghosts, stageFront, tourPass, wings } from './stage'
 import { crest, rgb, workshop } from './steel'
 import { bell, landscape } from './vista'
-export async function hall(scene: Scene, canyon: string, atlas: string) {
+export async function hall(
+  scene: Scene,
+  canyon: string,
+  atlas: string,
+  panels: string,
+  arch: string,
+  crowd: string,
+) {
   scene.clearColor = new Color4(0.05, 0.024, 0.029, 1)
   scene.fogMode = Scene.FOGMODE_EXP2
   scene.fogDensity = 0.0065
   scene.fogColor = rgb('#8a4030')
   const shop = workshop(scene)
   const { box, metal, mat, rod, label } = shop
-  const surfaces = await landscape(scene, shop, canyon, atlas)
-  const { deck: floor, steel, chain, bronze, bone, fang, ivory } = surfaces
+  const surfaces = await landscape(scene, shop, canyon, atlas, panels)
+  const { deck: floor, steel, chain, bronze, caseSkin, cargo, grate } = surfaces
+  stageFront(scene, shop, surfaces, arch)
+  wings(shop, surfaces)
   function lamp(x: number, y: number, z: number, color: string, power: number, range: number) {
     const l = new PointLight('lamp', new V(x, y, z), scene)
     l.diffuse = rgb(color)
@@ -30,6 +41,8 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   }
   const flash = lamp(0, 2, 0, '#ff9947', 0, 8)
   const light = sunlight(scene)
+  const apron = lamp(13, 4.4, 1, '#39caff', 2.4, 8)
+  lamp(-12, 4, 0, '#ff922e', 2.9, 9)
   const glow = new GlowLayer('halation', scene, { blurKernelSize: 38, mainTextureRatio: 0.4 })
   glow.intensity = 0.68
   const black = mat('rubber', '#121118'),
@@ -69,10 +82,10 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     box(iron, s * (liftX + 0.1), -0.92, lift.z, 0.2, 1.36, liftZ * 2)
     box(iron, 0, -0.92, lift.z + s * (liftZ + 0.1), liftX * 2, 1.36, 0.2)
   }
-  box(steel, 0, -0.52, 25.25, 9.5, 1.04, 11.5)
+  box(metal('bridge', '#827975', 3), 0, -0.52, 25.25, 9.5, 1.04, 11.5)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 11; i++) {
-      box(chain, s * 3.48, 0.014, 19.8 + i, 0.68, 0.028, 0.94)
+      box(grate, s * 3.48, 0.014, 19.8 + i, 0.68, 0.028, 0.94)
       box(gold, s * 2.08, 0.011, 19.8 + i, 0.095, 0.023, 0.6)
     }
     for (let z = 20; z < 31; z += 4) {
@@ -167,25 +180,35 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
         box(chain, cx, y - 0.905, front + 0.028, 1.96, 0.053, 0.064)
       }
   }
+  const skins = new Map([
+    ['freight', cargo],
+    ['case', caseSkin],
+    ['barrier', caseSkin],
+  ])
   function structures(b: typeof gate) {
     const { x, z, w, h, d, kind } = b
     if (kind === 'wall') {
       perimeter(x, z, w, d)
       return
     }
-    box(steel, x, h / 2, z, w, h, d)
+    if (kind === 'rail') return
+    const skin = skins.get(kind) ?? steel
+    box(skin, x, h / 2, z, w, h, d)
+    fittings(shop, surfaces, b)
     for (const y of [0.12, h - 0.12]) box(iron, x, y, z, w + 0.06, 0.14, d + 0.06)
     for (const k of [-1, 1]) box(black, x + k * (w / 2 - 0.11), h / 2, z, 0.2, h, d + 0.07)
-    if (kind === 'tower') {
-      speakers(b)
-      for (const side of [-1, 1]) {
-        const px = x + side * (w / 2 - 0.11)
-        for (let i = 0; i < Math.floor(h); i++)
-          box(ice, px, i + 0.46, z + d / 2 + 0.048, 0.053, 0.68, 0.032)
-      }
-    }
-    if (kind === 'case' || kind === 'switch') reinforce(b)
+    if (kind === 'tower') array(b)
+    if (kind === 'switch') reinforce(b)
     if (kind === 'barrier') barrier(x, z)
+  }
+  function array(b: typeof gate) {
+    const { x, z, w, d, h } = b
+    speakers(b)
+    for (const side of [-1, 1]) {
+      const px = x + side * (w / 2 - 0.11)
+      for (let i = 0; i < Math.floor(h); i++)
+        box(ice, px, i + 0.46, z + d / 2 + 0.048, 0.053, 0.68, 0.032)
+    }
   }
   function reinforce({ x, z, w, d, h, kind }: typeof gate) {
     for (const side of [-1, 1]) {
@@ -197,26 +220,44 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   }
   function barrier(x: number, z: number) {
     for (let i = -2; i <= 2; i++) {
-      const h = 0.25 + 0.16 * Math.cos(i * 3) + 0.8 * (i === 2 * Math.sign(x) ? 1 : 0)
-      fang(
-        ivory,
-        new V(x + i * 1.14, 1.05, z),
-        new V(x + i, 1.52, z + 0.55),
-        new V(x + i, 1.5 + h, z + 0.4),
-        0.37,
-      )
+      const px = x + i * 1.16
+      box(chain, px, 0.74, z + 0.77, 0.085, 1.44, 0.09)
+      box(iron, px + 0.53, 0.74, z + 0.78, 0.065, 1.68, 0.07).rotation.z = i % 2 ? 0.67 : -0.67
     }
-    for (let i = -2; i <= 2; i++) box(bronze, x + i * 1.21, 0.71, z + 0.78, 0.97, 1.06, 0.11)
+    for (const y of [0.12, 1.37]) box(chain, x, y, z + 0.78, 6, 0.1, 0.11)
   }
   fixed.forEach(structures)
-  const shutter = box(bone, 0, gate.h / 2, 5, 4, gate.h, 1.49)
-  const warning = label('POWER', 0, 0.77, 5.77, 2.1)
-  box(black, 0, 1.45, -2.46, 1.14, 0.47, 0.16)
-  box(iron, 0, 2.1, -2.41, 1.48, 0.33, 0.18)
-  const lever = box(fire, 0, 1.45, -2.4, 1.05, 0.34, 0.2)
-  label('BREAKER', 0, 2.1, -2.315, 1.4)
+  const shutter = box(caseSkin, 0, gate.h / 2, 5, 4, gate.h, 1.49)
+  const warning = label('▲   LOCKED   ▲', 0, 0.76, 5.78, 2.1, '#ffb351')
+  for (let i = -9; i <= 9; i++) {
+    const rib = box(red, i * 0.21, 0, 0.752, 0.135, gate.h, 0.045, shutter)
+    rib.isPickable = false
+  }
+  box(black, 0, 1.24, -2.43, 0.68, 0.78, 0.18)
+  rod(bronze, new V(0, 1.03, -2.37), new V(0, 1.58, -2.19), 0.08)
+  const handle = mat('painted handle', '#fc4818', 0.72)
+  const lever = rod(handle, new V(-0.43, 1.58, -2.19), new V(0.43, 1.58, -2.19), 0.094)
+  box(iron, 0, 0.6, -2.42, 1.27, 0.34, 0.19)
+  label('BREAKER', 0, 0.6, -2.31, 1.2)
   for (const side of [-1, 1])
-    label('⚡ POWER', side * 0.81, 1.4, -3, 1, '#ffb32b', (side * Math.PI) / 2)
+    label('⚡ POWER', side * 0.81, 1.35, -3, 1, '#ffb32b', (side * Math.PI) / 2)
+  const wire = MeshBuilder.CreateTube(
+    'feed',
+    {
+      path: Array.from({ length: 61 }, (_, i) => {
+        const t = i / 60
+        return new V(
+          Math.sin(Math.PI * t) * (1.55 + 0.45 * Math.sin(t * 7)),
+          0.066,
+          -3.4 - 9.69 * t,
+        )
+      }),
+      radius: 0.072,
+      tessellation: 9,
+    },
+    scene,
+  )
+  wire.material = gold
   const platform = metal('lift', '#4a5355', 2)
   const stage = box(platform, lift.x, -0.09, lift.z, liftX * 2, 0.18, liftZ * 2)
   const strips = [-1, 1].flatMap((s) => [
@@ -224,8 +265,8 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     box(red, 0, 0.008, lift.z + s * (liftZ - 0.1), 7.65, 0.016, 0.09),
   ])
   box(steel, 0, 1.37, -19.02, 6.18, 1.32, 0.24)
-  const sealed = label('STAGE LIFT', 0, 1.37, -18.89, 6)
-  const ready = label('▼ DESCEND', 0, 1.37, -18.89, 6, '#89ffac')
+  const sealed = label('STAGE LIFT', 0, 1.37, -18.89, 4.2)
+  const ready = label('▼ DESCEND', 0, 1.37, -18.89, 4.2, '#89ffac')
   function rigging(s: number) {
     for (const x of [4.18, 9.82]) {
       box(fire, s * x, 4.2, -13.93, 0.11, 8.4, 0.15)
@@ -259,26 +300,26 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     lights(s)
   }
   function trusses() {
-    for (const z of [-15]) {
-      for (const y of [11, 12]) box(iron, 0, y, z, 32, 0.16, 0.28)
+    {
+      const z = -15
+      for (const y of [11, 12]) for (const x of [-9.75, 9.75]) box(iron, x, y, z, 12.5, 0.16, 0.28)
       for (let x = -15; x < 16; x++)
-        box(iron, x, 11.5, z, 0.1, 1.48, 0.13).rotation.z = x % 2 ? 0.79 : -0.79
+        if (Math.abs(x) > 3)
+          box(iron, x, 11.5, z, 0.1, 1.48, 0.13).rotation.z = x % 2 ? 0.79 : -0.79
     }
     for (const x of [-12.7, 12.7]) {
       box(iron, x, 1.8, -10.93, 3.6, 0.79, 0.16)
       label(x < 0 ? 'BREAKER  ▶' : '◀  BREAKER', x, 1.8, -10.845, 3.55)
     }
   }
+  const cloth = mat('Oxblood canvas', '#e0d1cf')
+  cloth.diffuseTexture = shop.paint('Screaming bell', 512, 1024, crest)
+  cloth.specularColor.set(0.035, 0.025, 0.02)
   function banners(s: number) {
     const x = s * 12.2
-    box(red, x, 7.2, -8, 3.55, 7, 0.14)
+    drape(scene, x, cloth)
     rod(chain, new V(x - 2, 10.72, -8), new V(x + 2, 10.72, -8), 0.12)
     rod(chain, new V(s * 10.5, 10.72, -8), new V(s * 10.5, 11, -15), 0.095)
-    shop.sign('tour standard', x, 7.67, -7.927, 3.35, 3.35, crest)
-    for (let j = 0; j < 20; j++) {
-      const h = 0.25 + 0.65 * Math.sin(j * 3.72) ** 2 + 0.8 * (j / 20 - 0.5) ** 2
-      box(red, x + (j - 9.5) * 0.1775, 3.7 - h / 2, -8, 0.1775, h, 0.14)
-    }
     for (let z = 8; z < 18; z += 1.35) box(gold, 2.1 * s, 0.007, z, 0.094, 0.014, 0.74)
     for (let z = -10; z < 18; z += 2.45) box(chain, s * 15.25, 0.011, z, 1.25, 0.025, 2.32)
     box(black, s * 4.34, 0.35, 5.827, 4.2, 0.12, 0.06)
@@ -297,6 +338,7 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     for (const m of scene.meshes) {
       if (
         !(m instanceof Mesh) ||
+        m.parent !== null ||
         [...strips, shutter, warning, lever, stage, ready, sealed].includes(m) ||
         !m.material ||
         m.material.alpha < 1
@@ -328,30 +370,66 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     }
     cinders.thinInstanceBufferUpdated('matrix')
   }
+  const prints = shop.sign('last hands', 0, 0, 0, 4, 0.85, (c) => {
+    c.fillStyle = '#6d0907'
+    for (const dir of [-1, 1]) {
+      c.save()
+      c.translate(512 + dir * 218, 110)
+      c.rotate(dir * 0.32)
+      c.beginPath()
+      c.ellipse(0, 20, 34, 41, 0, 0, Math.PI * 2)
+      c.fill()
+      for (let f = 0; f < 5; f++) {
+        c.save()
+        c.translate((f - 2) * 16 * dir, f === 0 ? 26 : 0)
+        c.rotate((f - 2) * dir * 0.22)
+        c.beginPath()
+        c.ellipse(0, -36, 6.8, 46 - Math.abs(f - 2) * 6, 0, 0, Math.PI * 2)
+        c.fill()
+        c.restore()
+      }
+      for (let j = 0; j < 320; j++) c.clearRect(Math.sin(j * 12) * 62, Math.cos(j * 16) * 73, 2, 3)
+      c.restore()
+    }
+  })
+  prints.parent = stage
+  prints.rotation.x = Math.PI / 2
+  prints.position.set(0, 0.094, 2.1)
+  const pyro = pyrotechnics(scene, shop, surfaces)
+  const echo = ghosts(scene, shop, crowd)
   const toll = bell(scene, shop, surfaces)
   const drops = supplies.map(([x, z, kind]) => {
     const root = new Mesh('pickup', scene)
-    root.position.set(x, 0.34, z)
-    const color = kind === 'health' ? green : kind === 'secret' ? fire : gold
-    box(black, 0, 0, 0, 1, 0.62, 0.65, root)
+    root.position.set(x, elevation({ x, z }) + 0.34, z)
+    if (kind === 'secret') {
+      tourPass(shop, surfaces, root)
+      return root
+    }
+    const color = green
+    box(kind === 'health' ? caseSkin : steel, 0, 0, 0, 1, 0.62, 0.65, root)
+    box(black, 0, 0.38, 0, 0.42, 0.09, 0.13, root)
+    for (const sign of [-1, 1]) box(chain, sign * 0.18, 0.34, 0, 0.09, 0.13, 0.12, root)
     for (const side of [-1, 1]) {
-      box(color, 0, 0, 0.34 * side, 0.5, 0.13, 0.04, root)
-      if (kind === 'health') box(color, 0, 0, 0.34 * side, 0.13, 0.5, 0.04, root)
-      else if (kind === 'secret')
-        box(fire, 0, 0, 0.35 * side, 0.34, 0.34, 0.04, root).rotation.z = Math.PI / 4
-      else
+      if (kind === 'health') {
+        box(color, 0, 0, 0.34 * side, 0.5, 0.13, 0.04, root)
+        box(color, 0, 0, 0.34 * side, 0.13, 0.5, 0.04, root)
+      } else
         for (const n of [-1, 0, 1]) box(fire, n * 0.19, 0.07, 0.35 * side, 0.11, 0.39, 0.04, root)
-      box(color, side * 0.44, 0, 0, 0.08, 0.68, 0.74, root)
+      box(chain, side * 0.44, 0, 0, 0.08, 0.68, 0.74, root)
     }
     return root
   })
   return (g: Game) => {
+    apron.intensity = g.power ? 4 : 2.4
+    prints.isVisible = g.exit > 0.72
+    pyro(g.power, g.time, g.exit)
+    echo(g.exit)
     drift(g.time + g.exit)
     light(g)
     toll(g.power, g.time + g.exit)
     shutter.position.y = g.power ? -gate.h / 2 - 0.01 : gate.h / 2
     warning.isVisible = !g.power
-    lever.material = g.power ? green : fire
+    lever.material = g.power ? green : handle
     ready.isVisible = g.power && !guards(g)
     sealed.isVisible = !ready.isVisible
     const drop = liftDrop(g.exit)

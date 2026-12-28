@@ -16,8 +16,11 @@ const bundle = await build({
 })
 const read = (path) => readFileSync(resolve(outputs, path)).toString('base64')
 const files = {
+  arch: read('concepts/house-lights/rebuild-01/iron-arch.png'),
+  panels: read('concepts/house-lights/rebuild-01/panels.png'),
+  crowd: read('concepts/house-lights/rebuild-01/apparition.png'),
   cannon: read('jawbreaker/jawbreaker.glb'),
-  canyon: read('concepts/house-lights/canyon.png'),
+  canyon: read('concepts/house-lights/rebuild-01/ash-sky.png'),
   material: read('concepts/house-lights/material.png'),
   model: read('pit-razor-hd/Pit-Razor-web.glb'),
   riff: read('black-mass/motion/music/recoil/music-6s-e187aa1a8d5e.wav'),

@@ -1,5 +1,5 @@
 import { MeshBuilder as B, type Scene, Vector3 as V } from '@babylonjs/core'
-import { liftDrop, onLift, type Point, ray, walls } from './map'
+import { elevation, liftDrop, onLift, type Point, ray, walls } from './map'
 import type { Emit, Game } from './rules'
 import { workshop } from './steel'
 export function impacts(scene: Scene) {
@@ -75,6 +75,15 @@ export function impacts(scene: Scene) {
     const y = 0.012 - liftDrop(exit)
     for (const m of stains) if (m.isVisible && m.metadata) m.position.y = y
   }
+  function alignStain(m: (typeof stains)[number], flat: boolean) {
+    m.rotation.x = 0
+    if (!flat) return
+    const p = m.position
+    p.y += elevation(p)
+    const ahead = elevation({ x: p.x, z: p.z + 0.01 })
+    const behind = elevation({ x: p.x, z: p.z - 0.01 })
+    m.rotation.x = -Math.atan2(ahead - behind, 0.02)
+  }
   function stainHeight(height: number, size: number) {
     return size + Math.random() * (Math.min(height, 2) - 2 * size)
   }
@@ -90,6 +99,7 @@ export function impacts(scene: Scene) {
         ? walls(g.power).find(
             (b) =>
               b.kind !== 'wall' &&
+              b.kind !== 'rail' &&
               b.kind !== 'gate' &&
               Math.abs(hitX - b.x) <= b.w / 2 + 0.0001 &&
               Math.abs(hitZ - b.z) <= b.d / 2 + 0.0001,
@@ -101,6 +111,7 @@ export function impacts(scene: Scene) {
     m.isVisible = true
     const horizontal = wall && Math.abs(Math.abs(hitX - wall.x) - wall.w / 2) < 0.0001
     m.position.set(p.x + x * d, wall ? stainHeight(wall.h, size) : 0.012, p.z + z * d)
+    alignStain(m, !wall)
     m.metadata = !wall && onLift(m.position)
     m.scaling.set(
       horizontal ? 0.045 : size,
@@ -122,9 +133,10 @@ export function impacts(scene: Scene) {
         s.v.y -= 19 * dt
         s.m.position.addInPlace(s.v.scale(dt))
         s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
-        if (s.m.position.y < 0.03) {
+        const ground = elevation(s.m.position) + 0.03
+        if (s.m.position.y < ground) {
           s.v.y = Math.abs(s.v.y) * 0.3
-          s.m.position.y = 0.03
+          s.m.position.y = ground
         }
         if (s.life <= 0) s.m.isVisible = false
       }

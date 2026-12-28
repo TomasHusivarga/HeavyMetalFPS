@@ -2,7 +2,9 @@
 
 ## House Lights concept review
 
-[Round 01](HOUSE-LIGHTS-ROUND-01.md) awaits owner selection. The field guide informed the dock and gantry tradeoff in 01C. No runtime edits or deployment for this review.
+The owner selected [01C and sheets 02–06](HOUSE-LIGHTS-ROUND-01.md). The rebuilt venue has a sheltered cargo lane with health, an elevated ammo route with a walkable descent, a wired breaker and lift, and a view back into the vanished audience. Keep the low shutter for over-cover shots. The raised walkway uses continuous slopes with shallow tread strips. The stage face is a textured relief and the brief audience is a transparent layer in the scene. The runtime art stays local in outputs and travels inside the browser package.
+
+Shared incline and sightline checks verified in GameDevToolkit 233f92c. The first gantry geometry test exceeded the 35 mm trim tolerance. After correcting deck placement and tread height, 81 samples along the ramp and landing measured a maximum difference below 19 mm. The route and pursuit tests cover movement, alternate approaches and guards. Both browser scripts exercise standard inventory and skip the optional pass. Separate checks cover the pass and empty-ammo melee. Full low-resource playthroughs, user comfort, real hardware performance and creative acceptance remain open.
 
 ## House Lights level integrity
 

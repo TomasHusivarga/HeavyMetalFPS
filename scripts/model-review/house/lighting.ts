@@ -18,7 +18,7 @@ import { rgb } from './steel'
 
 export function sunlight(scene: Scene) {
   const sky = new HemisphericLight('house', V.Up(), scene)
-  sky.intensity = 0.59
+  sky.intensity = 0.56
   sky.diffuse = rgb('#bbcdff')
   sky.groundColor = rgb('#893e31')
   const key = new DirectionalLight('sun', new V(0.85, -0.54, 0.38).normalize(), scene)
@@ -26,10 +26,10 @@ export function sunlight(scene: Scene) {
   key.shadowMinZ = 1
   key.shadowMaxZ = 166
   key.shadowFrustumSize = 79
-  key.intensity = 2.15
+  key.intensity = 1.84
   key.diffuse = rgb('#ffb473')
   const rim = new DirectionalLight('rim', new V(-0.42, -0.34, -1), scene)
-  rim.intensity = 0.96
+  rim.intensity = 0.76
   rim.diffuse = rgb('#91acff')
   const spots = [-1, 1].map((s) => {
     const spot = new SpotLight(
@@ -45,7 +45,7 @@ export function sunlight(scene: Scene) {
     return spot
   })
   return (g: Game) => {
-    for (const l of spots) l.intensity = g.power ? 6.4 : 1.6
+    for (const l of spots) l.intensity = g.power ? 8.2 : 3.1
   }
 }
 
@@ -53,7 +53,7 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
   const engine = scene.getEngine()
   const caps = engine.getCaps()
   for (const m of scene.materials)
-    if (m instanceof StandardMaterial && !m.disableLighting) m.maxSimultaneousLights = 6
+    if (m instanceof StandardMaterial && !m.disableLighting) m.maxSimultaneousLights = 8
   if (location.hash === '#lite' || (engine as Engine).webGLVersion < 2 || !caps.textureFloatRender)
     return () => {}
   const sun = scene.getLightByName('sun') as DirectionalLight

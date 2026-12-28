@@ -45,11 +45,14 @@ vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
     ash+=density*low;
     float drop=10.22-p.y;
     vec2 axis=vec2(abs(p.x)-4.+.32*drop,p.z+15.+.04*drop);
-    float radius=.24+.31*drop;
+    float radius=.24+.29*drop;
+    vec2 sideAxis=vec2(abs(p.x)-6.7+.26*drop,p.z+15.-.57*drop);
+    float cone=.14+.16*drop;
+    blue+=1.75*density*max(0.,1.-dot(sideAxis,sideAxis)/max(.01,cone*cone))*step(0.,drop)*step(0.,p.y);
     blue+=density*max(0.,1.-dot(axis,axis)/max(.01,radius*radius))*step(0.,drop)*step(0.,p.y);
   }
   float glare=pow(max(0.,dot(ray,normalize(vec3(-.85,.54,-.38)))),6.);
-  return stride*(sun*vec3(1.,.51,.19)*(.006+.021*glare)+ash*vec3(.008,.002,.001)+blue*vec3(.23,.77,1.)*mix(.055,.175,power));
+  return stride*(sun*vec3(1.,.51,.19)*(.006+.021*glare)+ash*vec3(.008,.002,.001)+blue*vec3(.23,.77,1.)*mix(.078,.149,power)*smoothstep(0.,4.,length(eye.xz-vec2(0.,-16.))+1.8));
 }
 
 void main(){

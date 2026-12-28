@@ -158,53 +158,50 @@ export function workshop(scene: Scene) {
 }
 export type Shop = ReturnType<typeof workshop>
 export function crest(c: CanvasRenderingContext2D) {
-  c.translate(512, 512)
-  c.shadowColor = '#ff2400'
-  c.shadowBlur = 32
-  for (const r of [376, 401]) {
-    c.strokeStyle = '#ff722c'
-    c.lineWidth = r === 401 ? 5 : 18
-    c.beginPath()
-    c.arc(0, 0, r, 0, 7)
-    c.stroke()
+  c.fillStyle = '#871520'
+  c.fillRect(0, 0, 512, 1024)
+  for (let i = 0; i < 512; i++) {
+    c.fillStyle = `rgba(15,4,9,${0.23 + 0.14 * Math.sin(i / 15) + 0.09 * Math.cos(i / 6)})`
+    c.fillRect(i, 0, 1, 1024)
   }
-  for (let i = 0; i < 48; i++) {
-    c.rotate(Math.PI / 24)
-    c.fillStyle = '#ff8542'
-    c.fillRect(-4, 414, 8, i % 4 ? 21 : 76)
-  }
-  c.shadowBlur = 0
-  const ivory = c.createLinearGradient(0, -300, 0, 370)
-  ivory.addColorStop(0, '#fff6d8')
-  ivory.addColorStop(0.55, '#cb9773')
-  ivory.addColorStop(1, '#75220b')
+  c.save()
+  c.translate(256, 390)
+  c.fillStyle = '#e6c496'
+  c.strokeStyle = '#e6c496'
+  c.lineWidth = 15
+  c.beginPath()
+  c.arc(0, -153, 23, 0, Math.PI * 2)
+  c.stroke()
+  c.fill(
+    new Path2D(
+      'M-144 112 C-79 24 -134 -144 0 -144 C134 -144 79 24 144 112 Q0 77 -144 112 M-18 105 L-18 150 L18 150 L18 105',
+    ),
+  )
+  c.beginPath()
+  c.ellipse(0, 119, 143, 28, 0, 0, Math.PI * 2)
+  c.stroke()
+  c.beginPath()
+  c.arc(0, 154, 24, 0, Math.PI * 2)
+  c.fill()
   for (const s of [-1, 1]) {
     c.save()
     c.scale(s, 1)
-    function shape(path: string, fill: string | CanvasGradient) {
-      const p = new Path2D(path)
-      c.fillStyle = fill
-      c.strokeStyle = '#180b0b'
-      c.lineWidth = 12
-      c.stroke(p)
-      c.fill(p)
-    }
-    shape('M120 -83 Q375 -100 445 -454 Q492 -110 194 24 L345 -38 L212 108 L77 153 Z', ivory)
-    shape('M-8 -293 Q230 -296 251 -71 L215 22 L256 75 L194 154 L155 131 L102 221 L-8 225 Z', ivory)
-    shape('M32 29 Q152 -10 198 -63 Q212 86 83 92 Z', '#140e10')
-    shape('M-9 141 L12 79 L40 156 L0 145Z', '#190c0b')
-    shape('M93 158 L158 140 L138 343 L80 238Z', ivory)
-    shape('M75 41 L160 1 L133 46 Z', '#ff4200')
-    for (let j = 0; j < 3; j++) shape(`M${j * 31} 190 l29 -6 l-14 112 Z`, ivory)
-    for (let i = 0; i < 1300; i++) {
-      c.fillStyle = '#15080740'
-      c.fillRect(
-        Math.random() * 450,
-        Math.random() * 730 - 390,
-        Math.random() * 6,
-        Math.random() * 18,
-      )
-    }
+    c.fill(new Path2D('M115 -65 L211 -106 L175 -70 L205 -70 L119 -37 L145 -60 Z'))
     c.restore()
+  }
+  c.fillStyle = '#350d14'
+  c.fill(new Path2D('M-62 51 Q-58 -100 0 -100 Q58 -100 62 51 Q0 31 -62 51'))
+  c.fillStyle = '#e6c496'
+  for (let i = -2; i <= 2; i++) {
+    c.beginPath()
+    c.moveTo(i * 15 - 8, -74)
+    c.lineTo(i * 14, -40 + Math.abs(i) * 7)
+    c.lineTo(i * 15 + 7, -78)
+    c.fill()
+  }
+  c.restore()
+  for (let i = 0; i < 24000; i++) {
+    c.fillStyle = i % 4 ? '#180a0c55' : '#e7c2a025'
+    c.fillRect(Math.random() * 512, Math.random() * 1024, Math.random() * 2, Math.random() * 9)
   }
 }
