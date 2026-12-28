@@ -2,13 +2,13 @@
 
 ## Player experience and core loop
 
-The working concept is a fast, retro first-person shooter for browsers, with heavy metal monsters and an original metal soundtrack.
+The working concept is a browser shooter with the fast movement and combat of classic DOOM, heavy metal monsters and an original metal soundtrack.
 
 ## World, characters and mechanics
 
 ## Art, camera, sound and interaction
 
-Model, rig and animate monsters in Blender first. Keep the editable 3D source and render transparent 2D animation frames for the browser. The [Factorio production example](https://factorio.com/blog/post/fff-19) illustrates the method. Use first-person viewing angles for this game.
+Use [Factorio](https://factorio.com/blog/post/fff-19) as the reference for detailed, smoothly animated pre-rendered sprites. Model, rig and animate monsters in Blender. Keep the editable 3D source and render transparent frames from first-person viewing angles. Preserve smooth edges, subtle shading and material detail through export. Skip pixelation, palette reduction and deliberately choppy animation.
 
 Trial one monster from eight directions. Pack the frames into sprite sheets with a fixed ground anchor. Pick the view from the player's position relative to the monster's facing. Preserve the current animation time as the player circles it, including through attack contact. Keep collision and damage independent of the displayed frame.
 
@@ -23,7 +23,7 @@ Proposed first encounter
 
 ## First playable milestone and acceptance criteria
 
-Circle the first monster during a charge and an attack. Check foot placement, weapon reach and uninterrupted timing up close and from stairs. Test overlapping enemies, texture memory and frame times in the browser before increasing the number of views or repeating the workflow across the roster.
+Circle the first monster during a charge and an attack. At the closest fighting distance, compare the browser sprite with the Blender render. Check that leather creases and metal highlights survive and that hair and chains follow the body smoothly. Watch for sudden angle changes, shimmering edges and visible flatness from stairs. Check foot placement, weapon reach and attack timing. Measure texture memory and frame times with a crowd before choosing the final resolution, frame rate and direction count.
 
 Play the same encounter twice, once aggressively and once defensively. Check that the score follows both runs, avoids restarting between waves and resolves exactly once. Repeat after pause and browser tab switching. Listen for drift, gaps and masked attack warnings.
 

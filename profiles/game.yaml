@@ -20,9 +20,11 @@ development:
 
 art_direction:
   summary: "A gritty heavy metal power fantasy for guys, with adult pin-up glamour and a brash sense of humor."
-  visual_references: []
+  visual_references:
+    - "Factorio for modern, detailed pre-rendered sprites and fluid animation at gameplay scale."
   approved_assets: []
-  avoid: []
+  avoid:
+    - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 
 technical:
   target_platforms: []
