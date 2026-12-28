@@ -33,3 +33,18 @@ Record one real player action from launch through visible feedback and recovery.
 | Restart and repeat result | |
 | Actual result and evidence paths | |
 | Remaining checks | |
+
+## Pit Razor real-time review
+
+Open [Pit-Razor.html](../outputs/pit-razor-runtime/Pit-Razor.html) offline in Chrome. Step through all eight buttons or arrow keys. Drag the right side for free orbit. Reset to the matched pose. Zoom and drag the left image to compare the jaw, blindfold, cleavers, wrist edges, ribs and hem. Toggle wireframe and return. The lighting is renderer-specific. Only the left panel uses source images.
+
+Rebuild from the game root with Blender 5.2.5 in factory background mode, auto-execution disabled and Python errors fatal. Use a single export job at a time. Open the unmodified forged pit-razor-model.blend and run scripts/pit_razor_runtime.py. On a fresh load of the same source run scripts/review_pit_razor.py with -- --masks. The regular reference PNGs come from running that review script without arguments. Run the following after root dependency setup and with FFmpeg on PATH.
+
+```powershell
+npm ci --prefix scripts/model-review --ignore-scripts
+python -B scripts/model-review/compact.py
+node scripts/model-review/capture.mjs --masks --benchmark
+python -B scripts/model-review/sheets.py
+```
+
+For the lossless variant use --master on capture.mjs before running the default web capture. Check both imports in an empty Blender background process using scripts/model-review/check_import.py. Verify the resulting sheets and viewer, then release the .keep marker in outputs/disposable/razor-bake-v1. Keep generated binaries and media outside Git.

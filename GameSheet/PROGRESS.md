@@ -14,6 +14,12 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+[Compare the real-time Pit Razor](../outputs/pit-razor-runtime/Pit-Razor.html) in desktop Chrome. [Main views](../outputs/pit-razor-runtime/Primary.jpg) and [diagonals](../outputs/pit-razor-runtime/Diagonal.jpg) pair Cycles on the left with Babylon.js on the right. Source count including swept curves is 1,336,364 triangles. Both GLBs have 79,388 triangles, two meshes and a 17-bone hierarchy rooted at Hips. The crouched pose is the bind pose, scaled to 2.135 m including hair. Parent links follow the existing rig labels. The frozen source was left intact. No animation, ragdoll or demo integration.
+
+Blender 5.2.5 reopened both models and checked weights and bounds. Khronos validation returned zero errors and warnings, with an informational 3072px non-power-of-two color atlas. Normal and occlusion/roughness/metal maps use 2048px. The web GLB uses 4:4:4 JPEG textures (17,071,540 bytes). The PNG variant is 25,123,688 bytes. Mean absolute RGB channel error on the character between the two runtime exports was 1.11 to 1.30 out of 255 by angle. Hair wisps, chipped metal, shadow softness and muscle sheen differ visibly from Cycles. Check close-ups and distant mip levels in game lighting before production.
+
+Eight matched 1080px mask comparisons against Cycles gave 97.17 to 98.00 percent silhouette intersection over union, weakest at front-right. Single static model orbit in headless Chrome on RTX 5070 via ANGLE D3D11 with shadows and 1080 square canvas gave median 10.8 ms and p95 13.8 ms between animation frames over 180 samples after 60 warmup frames. No crowd, physics, mobile, game-level or deformation benchmark yet.
+
 [Revised Pit Razor](../outputs/pit-razor-forged/pit-razor-model.blend) and matched [primary](../outputs/pit-razor-forged/four-views.jpg) and [diagonal](../outputs/pit-razor-forged/diagonals.jpg) views are for model review. From the charge file run scripts/forge_pit_razor.py with -- --save in background Blender, then scripts/review_pit_razor.py on the saved copy. Original keys preserved. No fall correction in this version. Expect floor intersections during the old fall, especially leather and cheek hardware. Animation changes are paused pending a technology decision.
 
 The source has 1,472 visible character mesh objects and 705,692 evaluated mesh triangles at frame 1, excluding unconverted curves. Its 17 unparented bones need a separate single-root game skeleton. The headless Chrome physics proxy passed neutral and opposed impulse trials, bounded span and disposal. No rendered character, frame budget, pin or recovery has been validated.
@@ -77,6 +83,8 @@ Windows task `AI Game Lab - disposable files` runs daily at 03:00 local time und
 All 13 starter utility tests passed. For an engine trial, use [the playtest record](PLAYTEST.md) to check movement, one interaction, inventory feedback, save and reload, repeatable inputs, screenshots and a standalone build. Record manual interventions and verify the exported game independently. Check portability before relying on engine-specific features.
 
 ## Shared toolkit contributions and adopted revisions
+
+Adopted real-time source comparison checks from 2e05676. The asset converter and browser review tools are local.
 
 Adopted the whole-character review section from 92edda4 and game-ragdoll with its automatic routing from aeaed82. The engine experiment stays local to this game.
 

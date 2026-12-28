@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pit Razor • Model review</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;width:min(96vw,150vh,1800px);background:#121212;color:#e8e2d9;font:15px system-ui}
+header,footer,nav,figcaption,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,figcaption{justify-content:space-between}header{padding:18px 0 14px}
+h1{font:900 clamp(24px,3vw,42px)/1 Arial;margin:0;letter-spacing:-.04em}
+small,figcaption,output{font:bold 12px monospace;text-transform:uppercase;letter-spacing:.1em;color:#d9cabb}
+small{color:#f37f59}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+figure{margin:0}figure div{overflow:hidden;aspect-ratio:1;background:#0c0c0b}
+canvas,img{width:100%;display:block;touch-action:none;user-select:none;cursor:grab}figcaption{padding:10px 12px;background:#232221}
+nav{gap:4px;margin-bottom:8px}button{background:#292725;border:1px solid #393634;color:inherit;padding:9px 13px;font:600 14px system-ui;cursor:pointer}
+nav button{flex:auto;text-transform:capitalize}button[aria-pressed=true]{background:#e57149;color:#150d09}button:hover{border-color:#fbbd94}
+footer{padding:12px 0 18px;font-size:14px;color:#cfc6ba}input{accent-color:#e57149}footer span{flex:1;min-width:220px}
+@media(max-width:680px){main{grid-template-columns:1fr}small{font-size:10px}button{padding:7px}output{letter-spacing:0}}
+</style>
+<header><h1>PIT RAZOR</h1><small>Character review &nbsp; / &nbsp; 08 angles</small></header>
+<nav aria-label="Viewing angle"></nav>
+<main><figure><figcaption>Blender <span>Cycles</span></figcaption><div><img draggable="false" alt="Blender reference"></div></figure>
+<figure><figcaption>Real-time 3D <output>Loading</output></figcaption><div><canvas width="1080" height="1080" aria-label="Interactive GLB model"></canvas></div></figure></main>
+<footer><span id="loading">Loading local model…</span><span>Drag the 3D model to orbit. Zoom, then drag the Blender image to pan both views.</span>
+<label>Zoom <input type="range" min="1" max="4" step=".1" value="1"></label>
+<button id="wire" aria-pressed="false">Wireframe</button><button id="reset">Reset view</button></footer>
+<script>/*DATA*/</script><script>/*RENDER*/</script></html>

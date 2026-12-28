@@ -52,6 +52,21 @@ views = [('front',forward),('back',-forward),('left',left),('right',-left),
          ('rear-right',-left-forward),('front-right',forward-left)]
 center = s.objects['Pit Razor motion'].pose.bones['Hips'].head+forward*.32-left*.22
 center.z = 3.12
+if '--masks' in sys.argv:
+    out = root/'outputs/disposable/razor-bake-v1'
+    assert out.resolve().is_relative_to(root) and (out/'.keep').is_file()
+    s.objects['Concrete'].hide_render = True
+    s.render.film_transparent = True
+    s.render.image_settings.color_mode = 'RGBA'
+    s.cycles.samples = 2
+    s.cycles.use_denoising = False
+    s.render.use_persistent_data = True
+    mask = bpy.data.materials.new('Silhouette')
+    mask.use_nodes = True
+    tree = mask.node_tree
+    tree.links.new(tree.nodes.new('ShaderNodeEmission').outputs[0],
+                   tree.nodes['Material Output'].inputs['Surface'])
+    bpy.context.view_layer.material_override = mask
 for name,axis in views:
     direction = axis.normalized()
     cam.location = center+direction*16+up*.85
