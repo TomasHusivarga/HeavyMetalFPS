@@ -1,5 +1,23 @@
 # Hand cannon study
 
+## Jawbreaker 02 motion review
+
+Use the [profile](../outputs/concepts/hand-cannon/02-bare-steel.png) for proportions and the [ready, recoil and reload storyboard](../outputs/concepts/hand-cannon/02-motion-study.png) for poses. The panels are unusually wide. Check framing in the actual 16:9 camera before committing to the screen position.
+
+- **Ready.** The top edge reads clearly against the bridge. The rear skull still hides the hammer silhouette. Keep the skull fixed to the frame and lower its crown just enough to see the moving spur in profile. Check the apparent barrel direction against the reticle at close and middle distances. The drawing cannot establish internal alignment.
+- **Shot.** Keep the right palm registered to the leather. Drive the flash, recoil and brief eye flare from one accepted shot. Track a silver flute through the cylinder turn. Let the wrist rise and settle while the camera remains free to follow the target.
+- **Reload.** The open cylinder appears to float in the bottom panel. Keep its connecting arm visible through the turn and hold the drum at the same scale throughout. Move the left fingertips into contact without crossing the frame. Avoid hiding the monster with the supporting wrist.
+- **Return.** Check the closed silhouette against the starting pose, then fire a second shot. Review in real time and frame by frame from the player's view and the side. Check hand contact, clipping, target visibility and the correspondence between the ready cue and game input. These checks await a rigged model.
+
+### Storyboard prompt
+
+Create a cinematic video game animation storyboard for Jawbreaker 02, the fictional fantasy hand cannon from the supplied two-panel concept. Show THREE wide horizontal gameplay panels stacked vertically, large and equally sized, same first-person camera on the bridge looking at the same horned stage at sunset, same fantasy monster approaching in the middle distance. Use the RIGHT half as the player's viewpoint. Use the LEFT half only as the reference for artistic continuity. NO technical drawings, no internal views or instructions. Reproduce the same compact dark worn squared steel silhouette with the scooped crest, a distinct raised line along its top, bright fluted silver cylinder, dark red leather grip, and single small snarling red-eyed cast metal demon face integrated low over the grip, with a little silhouetted dark spur visible above it. Keep the top silhouette clear and the barrel visually tracking toward the target in the first pose. No bone cladding, no fangs on barrel, no second skull, no wings. Right hand in a distressed studded leather biker glove stays wrapped around the same grip in every panel. Frame the action on the right so the center of the arena remains readable.
+TOP: calm hip-fire ready pose seen from directly behind and slightly left of weapon, matching the original player's view.
+MIDDLE: dramatic instant just AFTER the fantasy shot. The whole heavy prop has kicked sharply up and back toward camera, wrist follows, amber light washes over the metal and knuckles, soft muzzle smoke, few glowing sparks, demon eyes briefly glowing, the monster recoils. No large fireball hiding the pose.
+BOTTOM: dramatic mid-reload animation key pose. The same hand cannon tips inward across the lower right of frame, its shiny silver cylinder swung visibly out to the side in silhouette, the black leather left glove entering from below reaching toward it with a visible gap, right hand still holding the red grip. Natural anatomy. No tutorials, no text, no overlay, no extra objects. Visually consistent fantasy AAA game art, fine tactile scratches and rich counterlight. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Bare steel design
+
 The [bare steel 02 study](../outputs/concepts/hand-cannon/02-bare-steel.png) returns to the middle row of the [original sheet](../outputs/concepts/hand-cannon/01-03.png). The bone cover and three fangs are gone. Compare the exposed steel profile and first-person mockup before modeling.
 
 ## Bare steel 02 prompt

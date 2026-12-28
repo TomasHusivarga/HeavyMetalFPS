@@ -4,7 +4,7 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
-The owner revisited the original [hand cannon](HAND-CANNON.md) sheet. The newest study shows 02 without the bone cover or fangs in profile and first person. The playable shotgun is unchanged.
+The [Jawbreaker 02 motion study](HAND-CANNON.md) covers ready, recoil and reload. The open cylinder support and hammer silhouette need a side check in Blender. Actual camera alignment, moving contacts and follow-up fire remain unverified. The playable shotgun is unchanged.
 
 House Lights now uses a shadowed sunset, depth-based ambient occlusion, drifting embers and volumetric light through the haze. Compare the [old lift](../outputs/qa/house-before-light/trip280.jpg) with the [powered lift](../outputs/qa/house/trip280.jpg). Both routes, retry and pause passed in desktop Chrome with full and reduced effects. A short 1280×720 opening sample measured 7.0 ms median frame interval and 13.7 ms at the 95th percentile. Lower-end hardware and sustained combat performance remain unmeasured. Local toolkit commit 63d8548 adds the actor light budget check to both lighting guides. Starter verification passed.
 
