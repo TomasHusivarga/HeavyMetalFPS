@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellbreaker · The Black Mass Unbound</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0 auto; padding: 1rem; max-width: 70rem; background: #0c0b0c; color: #eee6d9; font: 1rem system-ui }
+  h1 { font-size: 1.4rem; margin: .25rem 0 1rem }
+  video { display: block; width: 100%; max-height: 68vh; background: black }
+  nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .8rem }
+  button { font: inherit; background: #211e20; border: 1px solid #62575a; color: inherit; padding: .65rem .8rem; border-radius: .25rem; cursor: pointer }
+  button:hover, button[aria-pressed=true] { border-color: #ff914c; background: #492116 }
+  output { margin-left: auto; font-variant-numeric: tabular-nums }
+</style>
+<h1>Bellbreaker · The Black Mass Unbound</h1>
+<video src="../../../outputs/black-mass/motion/bellbreaker.mp4" controls autoplay muted loop playsinline></video>
+<nav aria-label="Pause at a pose">
+  <button value="25">Brace</button>
+  <button value="55">Aim lock</button>
+  <button value="67">First hit</button>
+  <button value="71">Second hit</button>
+  <button value="85">Chest opening</button>
+  <button value="103">Pull free</button>
+</nav>
+<footer>
+  <button id="speed" aria-pressed="false">Half speed</button>
+  <button id="replay">Replay attack</button>
+  <output></output>
+</footer>
+<script>
+  const clip = document.querySelector('video');
+  const speed = document.querySelector('#speed');
+  const counter = document.querySelector('output');
+  const fps = 24;
+  for (const button of document.querySelectorAll('nav button')) {
+    button.onclick = () => {
+      clip.pause();
+      clip.currentTime = (Number(button.value) - .5) / fps;
+    };
+  }
+  speed.onclick = () => {
+    clip.playbackRate = clip.playbackRate === 1 ? .5 : 1;
+    speed.setAttribute('aria-pressed', String(clip.playbackRate === .5));
+  };
+  document.querySelector('#replay').onclick = () => {
+    clip.currentTime = 0;
+    clip.play();
+  };
+  function displayFrame() {
+    counter.value = 'Frame ' + Math.min(144, Math.floor(clip.currentTime * fps) + 1) + ' / 144';
+    requestAnimationFrame(displayFrame);
+  }
+  displayFrame();
+</script>
+</html>

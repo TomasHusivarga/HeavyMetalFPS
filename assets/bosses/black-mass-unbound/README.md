@@ -2,11 +2,15 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Bellbreaker motion review](bellbreaker.html) · [MP4](../../../outputs/black-mass/motion/bellbreaker.mp4) · [Animation scene](black-mass-bellbreaker.blend) · [Proposed moves](fight.md)
+
+The [motion study](../../../scripts/black_mass_bellbreaker.py) starts from [Crucible](black-mass-crucible.blend). Review the Cold Steel timeline at 24 fps. The [contact check](../../../scripts/check_black_mass_bellbreaker.py) evaluates the saved scene in Blender. The pose controls and weighted deformations are specific to this stationary strike. Falling droplets are hidden for this take because their original paths assume stationary tips.
+
 [Lighting comparison](black-mass-lighting.blend) · [01 Cold Steel](../../../outputs/black-mass/lighting/steel-portrait.png) · [02 Furnace](../../../outputs/black-mass/lighting/furnace-portrait.png)
 
 Switch scenes in Blender to compare lighting on the same boss. Cold Steel opens first. Both share the model, corrected basalt floor and cameras. The [lighting builder](../../../scripts/black_mass_lighting.py) starts from the talon scene. Lighting selection remains open.
 
-[Current Blender scene](black-mass-talons.blend) · [Feet](../../../outputs/black-mass/talons/detail.png) · [Front](../../../outputs/black-mass/talons/front.png) · [Profile](../../../outputs/black-mass/talons/profile.png) · [Rear](../../../outputs/black-mass/talons/rear.png) · [Three-quarter](../../../outputs/black-mass/talons/portrait.png)
+[Talon study](black-mass-talons.blend) · [Feet](../../../outputs/black-mass/talons/detail.png) · [Front](../../../outputs/black-mass/talons/front.png) · [Profile](../../../outputs/black-mass/talons/profile.png) · [Rear](../../../outputs/black-mass/talons/rear.png) · [Three-quarter](../../../outputs/black-mass/talons/portrait.png)
 
 The [foot pass](../../../scripts/black_mass_talons.py) starts from the [muscle study](black-mass-fibers.blend). Three splayed front toes, a rear digit and a raised ankle spur replace each original foot. The new anatomy supersedes the reference toe layout. Keep the four toe soles planted in the rest pose. Check the rear hooks during lift and the leading tips during planted turns when rigging.
 
