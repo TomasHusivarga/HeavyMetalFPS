@@ -1,5 +1,13 @@
 # First repeatable playtest
 
+## First-person showcase
+
+Open [HeavyMetalFPS](https://tomashusivarga.github.io/HeavyMetalFPS/) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
+
+Install dependencies with `npm ci --ignore-scripts` at the root and `npm ci --ignore-scripts --prefix scripts/model-review`. With both web GLBs in their runtime folders, run `node scripts/model-review/build-showcase.mjs`, then `node tests/showcase.mjs`. Pass the Pages URL as the first test argument to check the published version. The build writes the offline HTML and the four web files in outputs/showcase-pages.
+
+For an approved update, zip index.html, showcase.js, Pit-Razor.glb and Black-Mass.glb at the archive root. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and repeat the live browser test. The previous tag and digest allow rollback.
+
 ## Pit Razor duel
 
 Open [Pit-Razor.html](../outputs/browser-demo/Pit-Razor.html) in desktop Chrome. Press Enter. Wait about 0.8 seconds and fire twice with Space, about half a second apart. One centered hit should stagger him. The second should finish him. Press Enter for a rematch and let him swing. Check for 75 health, then pause with Escape. Repeat with a sidestep as he draws back his cleavers. A clean close hit during wind-up should interrupt the attack.

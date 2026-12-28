@@ -1,0 +1,50 @@
+name: Publish showcase
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Showcase release tag
+        required: true
+      sha256:
+        description: SHA256 of showcase.zip
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: showcase-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the reviewed build
+        env:
+          TAG: ${{ inputs.tag }}
+          DIGEST: ${{ inputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [[ "$TAG" =~ ^showcase-[a-zA-Z0-9.-]+$ ]]
+          [[ "$DIGEST" =~ ^[0-9a-fA-F]{64}$ ]]
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern showcase.zip
+          echo "$DIGEST  showcase.zip" | sha256sum --check
+          unzip showcase.zip index.html showcase.js Pit-Razor.glb Black-Mass.glb -d site
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: site
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

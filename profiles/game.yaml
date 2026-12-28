@@ -46,6 +46,14 @@ art_direction:
   avoid:
     - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 
+showcase:
+  engine: "Babylon.js 9.40.0"
+  source: "scripts/model-review/showcase.ts"
+  entry_point: "outputs/browser-demo/Dakka-Showcase.html"
+  site: "https://tomashusivarga.github.io/HeavyMetalFPS/"
+  build: "node scripts/model-review/build-showcase.mjs"
+  test: "node tests/showcase.mjs"
+
 technical:
   target_platforms: [desktop-browser]
   input_devices: [keyboard, mouse]

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heavy Metal FPS • The proving ground</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09090b;color:#f5eee4;overflow:hidden;font:600 14px system-ui}
+canvas{display:block;width:100vw;height:100dvh;cursor:grab;outline:0;touch-action:none}
+aside{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 51%,#03030580 100%)}
+header{position:absolute;top:4%;left:3%;text-shadow:0 2px 6px black}
+small{font:bold 11px monospace;letter-spacing:.18em;color:#ff9063}
+h1{font:italic 900 clamp(20px,2.4vw,40px)/1 Impact,Arial,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:5px 0}
+footer{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 21px;padding:38px 12px 20px;background:linear-gradient(transparent,#030305cc);text-shadow:0 2px 3px #000}
+kbd{font:700 14px monospace;color:#ff9969;margin-right:5px}
+output{position:fixed;inset:0;display:grid;place-items:center;background:#0e0e10;color:#ff9969;text-transform:uppercase;letter-spacing:.14em}
+[hidden]{display:none}
+strong{color:#ff9969}
+.playing header,.playing footer{display:none}
+.playing aside::after{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 3px 1px #000}
+</style>
+<canvas tabindex="0" aria-label="First person model showcase"></canvas>
+<aside><header><small>HEAVY METAL FPS &nbsp; / &nbsp; MODEL SHOWCASE</small><h1>Proving ground</h1></header>
+<footer><strong>Click to play · Esc to release</strong><span><kbd>WASD</kbd>Walk</span><span><kbd>Shift</kbd>Run</span><span><kbd>Space</kbd>Jump</span><span><kbd>C</kbd>Crouch</span><span><kbd>1</kbd>Pit Razor</span><span><kbd>2</kbd>Black Mass</span><span><kbd>3</kbd>Both</span><span><kbd>G</kbd>Gust</span><span><kbd>H</kbd>Hide HUD</span><span><kbd>F</kbd>Fullscreen</span></footer></aside>
+<output>Loading the proving ground…</output>
+<script>/*BUILD*/</script></html>
