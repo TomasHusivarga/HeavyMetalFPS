@@ -10,7 +10,7 @@ from mathutils import Vector as V
 
 root = Path(__file__).resolve().parents[1]
 assert Path.cwd() == root and not bpy.data.filepath
-target = root / 'assets/bosses/black-mass-unbound/black-mass-worn.blend'
+target = root / 'assets/bosses/black-mass-unbound/black-mass-axilla.blend'
 if target.exists():
     raise FileExistsError(target)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -307,19 +307,27 @@ for side in (1,-1):
             plate(iron,[p+V((-.36,-.29,.21)),p+V((0,-.43,.34)),p+V((.36,-.29,.21)),
                         p+V((0,-.51,-.24))],p+V((0,-.56,.1)),.021)
     group = 'Reaper'
-    tendon([(2.17,-.68,5.12),(3.16,-1.25,4.49),(4.47,-3.26,3.54),
+    socket = (1.76,-1.79,4.13)
+    oval(dark,socket,(.51,.49,.53))
+    for i in range(7):
+        a = i*pi/6
+        tube(red,[(1.43,-1.62,4.43+.19*cos(a)),
+                  (1.85+.43*cos(a),-1.95,4.12+.51*sin(a)),
+                  (2.24+.32*cos(a),-2.27,4.02+.36*sin(a))],
+             [.095,.134,.061],9)
+    tendon([socket,(2.43,-2.27,4.05),(3.42,-2.65,3.85),(4.47,-3.26,3.54),
             (5.24,-4.83,4.45),(5.62,-5.27,4.92),(6.19,-5.89,4.15),
-            (6.34,-6.15,3.13)],[.73,.65,.46,.54,.49,.5,.36],21)
+            (6.34,-6.15,3.13)],[.41,.45,.56,.46,.54,.49,.5,.36],21)
     for x,y,z in [(4.42,-3.24,3.63),(5.56,-5.17,4.93),(5.97,-5.7,4.56),(6.32,-6.07,3.89)]:
         oval(iron,(x,y,z),(.506,.51,.51))
         plate(iron,[(x-.53,y-.48,z+.26),(x-.34,y-.28,z+.58),
                     (x+.4,y-.32,z+.41),(x+.55,y-.56,z-.07),(x+.18,y-.66,z-.72)],
               (x,y-.76,z+.07))
     for i in range(3):
-        x,y,z = 3.17+i*.43,-1.62-i*.63,4.93-i*.31
-        plate(iron,[(x-.32,y+.24,z-.31),(x+.23,y+.1,z+.165),
-                    (x+.59,y-.66,z-.14),(x+.32,y-.93,z-.73),
-                    (x-.09,y-.46,z-.57)],(x+.23,y-.51,z+.05),.022)
+        x,y,z = 2.85+i*.49,-2.68-i*.24,4.64-i*.15
+        plate(iron,[(x-.29,y+.12,z-.28),(x+.19,y+.08,z+.13),
+                    (x+.66,y-.28,z-.14),(x+.46,y-.69,z-.76),
+                    (x-.08,y-.46,z-.53)],(x+.23,y-.51,z+.02),.022)
     blade = [(6.33,-6.05,3.99),(6.57,-6.4,3.28),(6.65,-6.53,2.38),
              (6.47,-6.63,1.49),(6.12,-6.72,.68),(5.66,-6.81,.018)]
     widths = [.39,.53,.47,.334,.17,.008]
@@ -518,7 +526,7 @@ scene.cycles.max_bounces = 2
 scene.cycles.use_denoising = True
 scene.render.resolution_x,scene.render.resolution_y = 1536,1024
 scene.render.resolution_percentage = 100
-scene.render.filepath = '//../../../outputs/black-mass/worn/front.png'
+scene.render.filepath = '//../../../outputs/black-mass/axilla/front.png'
 scene.camera = scene.objects['Front']
 scene['role'] = 'BOSSFIGHT'
 bpy.ops.wm.save_as_mainfile(filepath=str(target),compress=True)

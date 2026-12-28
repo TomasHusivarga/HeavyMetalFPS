@@ -14,7 +14,7 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
-The current [weathered study](../assets/bosses/black-mass-unbound/black-mass-worn.blend) keeps one coffin on the outside of each shoulder. Reopened in Blender 5.2.5 and checked both plates, mesh validation and four Cycles views. Material wear and silhouette await owner review.
+The [revised scythe study](../assets/bosses/black-mass-unbound/black-mass-axilla.blend) mounts both arms under the shoulders beside the ribs. Blender mesh intersection checks found the arms clear of the forelegs and coffins in the resting pose. Both blade tips retain their previous coordinates. Reviewed four Cycles views. The roots overlap the torso and ribs at the attachment. Check deformation there when rigging.
 
 [The Black Mass Unbound](../assets/bosses/black-mass-unbound/README.md) is tagged BOSSFIGHT. The front concept is approved. Side and rear are inferred modeling references pending review.
 
