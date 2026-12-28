@@ -1,0 +1,6 @@
+interface:
+  display_name: "Weapon Designer"
+  short_description: "Balance shot mechanics, range, damage and ammunition"
+  default_prompt: "Use $game-weapon-designer to compare weapon roles and verify damage and reload timing."
+policy:
+  allow_implicit_invocation: true

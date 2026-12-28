@@ -1,0 +1,6 @@
+interface:
+  display_name: "Progression Balance"
+  short_description: "Tune campaign economy, unlocks and difficulty curves"
+  default_prompt: "Use $game-progression-balance to check low-resource and upgraded routes through a chapter."
+policy:
+  allow_implicit_invocation: true

@@ -20,3 +20,9 @@ Name the decision the fight should force. For example, rush the exposed gunner w
 Use [the tuning worksheet](references/tuning.md) for timings, resource budgets, difficulty variants and a worked example. Test each approach with weak and strong plausible inventories. Avoid requiring secrets or perfect accuracy. In boss fights rehearse the widest attack, phase transitions, adds and safe recovery under the actual camera. Verify that damage bursts cannot skip a required exit event.
 
 Compare target order, movement, damage sources, pickups and remaining inventory across aggressive and cautious runs with [FPS playtesting](../game-fps-playtester/SKILL.md). Change one cause at a time. Report the intended decision, what players actually did, the smallest justified revision and any untested entry state.
+
+## Test the fight's central promise
+
+Decide what the player should do under pressure. Study [forward aggression](https://gdcvault.com/play/1024940/Embracing-Push-Forward-Combat-in), [mobility and enemy pressure](https://www.gamedeveloper.com/design/q-a-evolving-the-combat-design-of-id-software-s-i-doom-eternal-i-) and [grounded counters](https://slayersclub.bethesda.net/en-US/news/doom-the-dark-ages-developer-direct) as different approaches. Choose what fits this game. Count simultaneous decisions separately from required buttons.
+
+Hold placement constant and test whether a player can explain the first threat before the second commits. Tie escalation to an observable event such as the first attack resolving or its owner dying. Test delayed engagement, early kills and retreat. If a promise to attack never clears, inspect [AI scheduling](../game-enemy-ai/SKILL.md). If a dominant tactic persists, change one cost, angle or reward and measure target order again.

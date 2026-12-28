@@ -17,3 +17,7 @@ Start with a current player view and the intended mood. Mark the route, target s
 Run both directions through bright and dark transitions. Turn quickly, fire, trigger the densest effects and observe exposure recovery. Compare fixed exposure, base light, shadows, fog and post effects separately to isolate failures. Check quality fallbacks with effects disabled. Capture matching frames and motion with frame times. State which cue failed, from where and for how long.
 
 When adding lights, check the per-material light limit on the enemy, weapon and environment. Compare a moving target at the same distance with fixtures off, fixtures on and a muzzle flash. Even a dim light can displace an important rim light when the renderer selects lights by list order. Filter unrelated fixtures before raising the limit. Check both the full and reduced effects paths.
+
+## Check recognition at the worst instant
+
+Compare the darkest attacking silhouette against its darkest reachable background and the brightest muzzle effect against an exit. Hold camera, pose and exposure constant while isolating fog, then release exposure during a rapid transition. Check the first recognizable attack frame against the actual dodge deadline. Retain the cue on lower settings. Review simultaneous flashes with [accessibility](../game-fps-accessibility/SKILL.md) before relying on player testing.

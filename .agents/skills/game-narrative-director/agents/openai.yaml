@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Narrative Director"
+  short_description: "Plan playable story beats, reveals and payoffs"
+  default_prompt: "Use $game-narrative-director to turn a story reveal into a playable consequence."
+policy:
+  allow_implicit_invocation: true

@@ -24,3 +24,7 @@ For a gate that depends on a pursuer, sweep a grid of legal player positions plu
 ## Check containment and continuity
 
 Follow [level integrity QA](../astra-build-world/references/level-integrity.md) for movement and progression checks. Compare intended boundaries with the actual swept player body. Find the first invalid step before any rescue or respawn. Separate body motion, camera motion and authorized transitions. Record coverage and preserve a minimal reproducible case. A successful finish cannot clear an earlier escape.
+
+## Evaluate the whole player journey
+
+Use the [FPS evidence matrix](references/evidence.md) to choose tests by the affected decisions and failure modes. Check setup and downstream consequences. State the smallest observation that would overturn the recommendation before a comparison. Use fresh players for discovery and matched inputs for mechanics. A completed route, muted capture or passing script cannot establish comfort, perceived sound balance or comprehension.

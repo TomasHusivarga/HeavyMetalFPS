@@ -26,3 +26,7 @@ Use [the timing and interruption guide](references/timing.md) to map visible con
 ## Judge the result
 
 Use [FPS playtesting](../game-fps-playtester/SKILL.md) for an uninterrupted fight. First watch at normal speed with the whole screen visible. Then inspect adjacent frames around input, shot, grip transfer and recovery. Test a rapid retarget, moving reload, switch and retry with reduced motion and at low frame rate. Compare one variable at a time with the same input and loudness. Report timing, visible defects and player preference separately. For advice or unavailable builds give the proposed test and leave runtime results open.
+
+## Separate weight from damage
+
+Replay identical hits with fixed [weapon mechanics](../game-weapon-designer/SKILL.md). Compare weapon motion alone, then target reaction, then matched-level audio and finally the full view. Record the first visible kick, strongest displacement, contact and first legal follow-up. If a heavier return changes the hit point when tracking a second target, inspect aim ownership. If hits look weak only against a crowded background, check [combat impact](../game-combat-impact/SKILL.md) before extending recoil. Include an empty trigger and a swap at the exact transfer frame.

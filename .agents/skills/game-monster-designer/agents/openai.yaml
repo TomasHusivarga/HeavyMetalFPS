@@ -1,0 +1,6 @@
+interface:
+  display_name: "Monster Designer"
+  short_description: "Design readable enemy roles, tells and counterplay"
+  default_prompt: "Use $game-monster-designer to design a distinct enemy role with a readable counter."
+policy:
+  allow_implicit_invocation: true

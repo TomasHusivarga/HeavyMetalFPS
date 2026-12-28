@@ -25,3 +25,9 @@ For a new design show the route sketch, key views, gate changes, combat beats an
 ## Verify the playable space
 
 Apply [level integrity QA](../astra-build-world/references/level-integrity.md) during blockout, at each new connection and on the dressed build. Map allowed volumes and transitions per floor. Give every critical join a legal traversal and an attempted escape. Hand the route and state inventory to [FPS playtesting](../game-fps-playtester/SKILL.md). Keep approval open for unexplained position jumps, escapes, softlocks or missing critical checks. For plans, describe these tests without running them.
+
+## Prove why a route matters
+
+State the survival decision before drawing the arena. Crossing for supplies, airborne pursuit and grounded interception put different demands on cover, reach and overhead space. Use the actual [movement envelope](../game-fps-movement/SKILL.md). When a new ability shortens travel, remeasure first contact, pursuit and the usefulness of shortcuts.
+
+For two routes give coordinates or dimensions, elevation, sightlines, exposure and the first useful reward. At 7 units/s, paths of 14 and 21 units differ by one second before turns. Plot the attack window against each arrival. If both miss the same opening, the geometric difference may buy nothing. Remove the pickup in a comparison run. Check whether a better angle alone still draws the player inside. Verify the return after objectives change in either order with [progression](../game-progression-balance/SKILL.md).

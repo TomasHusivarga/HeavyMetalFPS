@@ -16,3 +16,7 @@ Start with the intended player action and current gameplay view. Identify who ow
 - Test the final eye and near plane at walls, stairs, ceilings, moving doors and ledges. Bound cosmetic translation against nearby solids. If the body also escapes, use [level integrity QA](../astra-build-world/references/level-integrity.md). Moving the camera alone cannot repair invalid body motion.
 
 Use [the camera rehearsal](references/rehearsal.md) for action framing, transitions and comfort. Review in continuous first-person play at normal speed and with optional motion disabled. Follow the project's input and capture restrictions. Separate deterministic playback evidence from a player's judgment of latency and comfort.
+
+## Check the relationship between projections
+
+For a rectilinear camera, horizontal FOV is twice the arctangent of aspect ratio times the tangent of half the vertical angle. A 70 degree vertical view at 16:9 spans about 102.4 degrees horizontally. Compare equivalent projections before blaming sensitivity. Recheck the sight and near obstacle with independent weapon projection, during a rapid turn and after resize. Track where the next accepted shot lands with optional shake on and off. Compare input and body traces with [movement](../game-fps-movement/SKILL.md) before smoothing away a simulation hitch.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game VFX Artist"
+  short_description: "Build readable real-time effects within frame budgets"
+  default_prompt: "Use $game-vfx-artist to build and stress-test a readable effect at gameplay scale."
+policy:
+  allow_implicit_invocation: true

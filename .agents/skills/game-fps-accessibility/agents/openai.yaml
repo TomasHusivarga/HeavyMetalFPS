@@ -1,0 +1,6 @@
+interface:
+  display_name: "FPS Accessibility"
+  short_description: "Remove control, sensory and comfort barriers in shooters"
+  default_prompt: "Use $game-fps-accessibility to test whether combat information survives reduced effects."
+policy:
+  allow_implicit_invocation: true

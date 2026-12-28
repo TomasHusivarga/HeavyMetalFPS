@@ -37,7 +37,7 @@ For the Pit Razor duel run `npm run check` from the game root. See GameSheet/PLA
 
 Infer the job from the current game and previous turn, including short follow-ups. Open the matching local guides automatically before work. For a full FPS level ("build the next map"), use all six, with layout and encounters leading. Prove the blockout before dressing it. For narrow requests use only relevant specialists. Keep reviews read-only and proposals unbuilt unless implementation was requested.
 
-- [FPS level designer](.agents/skills/game-fps-level-designer/SKILL.md) owns shooter routes, geometry, progression and secrets. Pair with [combat encounter designer](.agents/skills/game-combat-encounter-designer/SKILL.md) for combat spaces, including "make this arena more interesting". Use encounters alone for enemy or pickup tuning within fixed geometry.
+- [FPS level designer](.agents/skills/game-fps-level-designer/SKILL.md) owns shooter routes, geometry, progression and secrets. Pair with [combat encounter designer](.agents/skills/game-combat-encounter-designer/SKILL.md) for combat spaces, including "make this arena more interesting". Use encounters alone for placement within fixed geometry. For behavior and campaign economy use the specialists below.
 - Use [environment artist](.agents/skills/game-environment-artist/SKILL.md) for architecture, props and scenery, [skybox and vistas](.agents/skills/game-skybox-and-vistas/SKILL.md) for skies and distant scenery, and [lighting and atmosphere](.agents/skills/game-lighting-and-atmosphere/SKILL.md) for light, fog and visibility. These also apply outside shooters.
 - Use [FPS playtester](.agents/skills/game-fps-playtester/SKILL.md) for shooter level reviews and to verify affected routes and fights after changes. For plans, specify the test without claiming a playthrough.
 
@@ -55,6 +55,16 @@ Open the matching guides automatically, including follow-ups like "make it punch
 
 - Use [sound effects](.agents/skills/game-sound-effects/SKILL.md) for individual sounds and spatial behavior. Use [audio mixing](.agents/skills/game-audio-mixing/SKILL.md) for competing sounds, routing, dynamics and output levels. Pair them when an effect loses its identity in context. Keep game-sound for adaptive score and event integration.
 - Use [FPS camera](.agents/skills/game-fps-camera/SKILL.md) for first-person look, framing, motion, shake and comfort. Pair with FPS weapon animation when sights or recoil affect the view, and FPS playtesting for in-game verification.
+
+## Automatic FPS specialists
+
+For FPS work infer the active problem from the request and previous turn. Open the relevant local guides automatically, including short follow-ups. Combine specialists when the problem crosses boundaries. Preserve advice, review or skills-only scope. For a plan describe evidence needed without claiming gameplay results.
+
+- Use [movement](.agents/skills/game-fps-movement/SKILL.md) for body control and collisions, [weapon design](.agents/skills/game-weapon-designer/SKILL.md) for gun rules and damage, and [progression](.agents/skills/game-progression-balance/SKILL.md) for resource and power curves across fights.
+- Use [monster design](.agents/skills/game-monster-designer/SKILL.md) for enemy roles and tells, [enemy AI](.agents/skills/game-enemy-ai/SKILL.md) for decisions and pursuit, and [boss design](.agents/skills/game-boss-designer/SKILL.md) for phases and victory. Pair with encounter design for placement.
+- Use [combat impact](.agents/skills/game-combat-impact/SKILL.md) for hit consequences, [VFX](.agents/skills/game-vfx-artist/SKILL.md) for visible effects and [combat audio](.agents/skills/game-combat-audio/SKILL.md) for timed and directional cues. For ambiguous feedback such as “the hit feels weak”, isolate damage, motion, audio and target response before tuning.
+- Use [FPS HUD](.agents/skills/game-fps-hud/SKILL.md) for combat information, [accessibility](.agents/skills/game-fps-accessibility/SKILL.md) for control, sensory and comfort barriers, and [narrative direction](.agents/skills/game-narrative-director/SKILL.md) for story, onboarding through play and campaign payoffs.
+- For broad FPS work start with the player decision and end with applicable checks from [FPS playtesting](.agents/skills/game-fps-playtester/SKILL.md). Keep specialist work proportional. A narrow edit does not require the entire set.
 
 ## Production
 

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Combat Impact"
+  short_description: "Direct hits, stagger, breakage and physical aftermath"
+  default_prompt: "Use $game-combat-impact to make distinct hit outcomes readable in motion."
+policy:
+  allow_implicit_invocation: true

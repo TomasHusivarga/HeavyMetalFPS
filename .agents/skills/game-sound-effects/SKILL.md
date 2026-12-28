@@ -16,3 +16,7 @@ Start with what the player must hear, where it comes from and what they should d
 5. Register positional emitters at contact, not at a moving actor's later location. Inspect distance falloff, obstruction, room changes and listener orientation. Test left, right, behind and above with the player rotating. Keep local mechanical cues stable. Coordinate [mix priorities](../game-audio-mixing/SKILL.md) for rapid repetition.
 
 Use [the effects bench](references/effects.md) for weapons, collisions, footsteps and moving machines. Review a single action, sustained use and an abrupt stop. Compare event time against the rendered waveform and animation. Report source, processing, event timing, variation and listening evidence. Keep system audio muted during background work. Mark perception unverified without an approved private audition.
+
+## Test recognition without a loudness advantage
+
+Compare matched-level dry contacts on two materials. Play the shortest interval the weapon permits. If distinction vanishes when the tail overlaps the next shot, move material information into the onset or shorten a competing resonance. Test a moving source with a stationary listener, then reverse roles. Confirm a contact stays at its surface after the emitter leaves. Use [combat audio](../game-combat-audio/SKILL.md) when a correctly authored cue still arrives too late to act.

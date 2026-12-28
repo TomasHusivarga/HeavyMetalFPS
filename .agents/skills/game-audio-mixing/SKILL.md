@@ -16,3 +16,7 @@ Define the cue the player must recognize in each state and the sounds allowed to
 5. Assign concurrency limits from measured overlap. Preserve nearby threats and unique confirmations before distant repeats. Fade displaced tails. Test pool reuse, pause, restore, menu transitions and restart for leaked loops, doubled returns or stuck attenuation.
 
 Follow [the mix review](references/mix-review.md). Record the build, scenario, routing change, before and after measurements, listening verdict and missing checks. Keep background playback muted. Meter readings alone cannot establish clarity.
+
+## Protect the decision under load
+
+Run identical inputs through a single threat, repeated shots, dense score and a sudden quiet interval. Record the warning event, emitter allocation, bus gain and final output. If a warning fails with the music muted, investigate timing and spatial routing before adding ducking. If it disappears only at peak density, compare a shorter competing tail against targeted attenuation. Verify the [warning window](../game-combat-audio/SKILL.md) and check that pausing during a duck or changing a user slider restores the intended mix.

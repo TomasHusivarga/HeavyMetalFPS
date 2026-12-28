@@ -1,0 +1,6 @@
+interface:
+  display_name: "FPS Movement"
+  short_description: "Tune movement, collision and dodge response"
+  default_prompt: "Use $game-fps-movement to test whether a full-speed reversal can clear the attack."
+policy:
+  allow_implicit_invocation: true

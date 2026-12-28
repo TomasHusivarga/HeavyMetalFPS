@@ -1,0 +1,6 @@
+interface:
+  display_name: "Boss Designer"
+  short_description: "Design boss patterns, transitions and recoverable phases"
+  default_prompt: "Use $game-boss-designer to test a boss transition under burst damage and retry."
+policy:
+  allow_implicit_invocation: true

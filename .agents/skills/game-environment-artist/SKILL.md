@@ -15,3 +15,7 @@ Read the approved references and inspect the whole route at gameplay height, spe
 - Distinguish walkable surfaces, barriers and usable doors through consistent shapes and materials. Reconcile collision with apparent openings. Keep decorative cables and trim from catching movement.
 
 Compare the bare and dressed route with the same camera and light. Sprint, reverse and strafe past the busiest corner. Check target silhouettes, pickup visibility, collision, repeated modules, popping and frame cost. If the route disappears, simplify the competing shape first. Record matched views and any remaining defect by location.
+
+## Teach the surface vocabulary
+
+Assign a consistent visible difference to sealed, usable, breakable and passable surfaces. Present a fresh module without a prompt and record the first attempted action. Check the reverse approach after destruction or a power change. Compare apparent gaps against body and shot clearance separately. If a decorative rail stops fire, trace the first blocker before changing the player's aim. Verify critical story evidence with [narrative direction](../game-narrative-director/SKILL.md) after the player returns from an unexpected route.
