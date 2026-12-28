@@ -1,0 +1,27 @@
+# Game workspace
+
+Work from the root of this game's own Git repository. Read profiles/game.yaml, GameSheet/DESIGN.md and GameSheet/PROGRESS.md first. A blank field means undecided. Current owner instructions and this game's approved direction govern the work. Never import another game's briefs, approvals, schedule, partner roles, contacts or pending tasks.
+
+## Shared improvements
+
+Whenever the owner adds or improves a skill, tool, technique, workflow or recurring fix, check D:\GameDevToolkit for the shared source. In the same task, update that source and its relevant checks with the reusable part, even when a local skill also needs an update. Follow the toolkit's AGENTS.md, test the change and commit it separately. Keep game content, creative choices, private data, paths and bindings local. If access or verification fails, record the pending contribution and report it. Never propagate updates into another game automatically.
+
+Use the local snapshot recorded in TOOLKIT_REVISION for production. Review incoming improvements separately with the owner and test them here before adoption. Keep project-specific overrides in this guide or the profile. Record the shared commit, any local adaptations and unresolved contributions in GameSheet/PROGRESS.md.
+
+## Isolation
+
+Verify the current Git root, branch, remote and working changes before writing. Each target must resolve inside this game except for the explicit shared toolkit contribution above. Keep caches in .runtime and captures and generated files under outputs. Do not copy service settings, global defaults, secrets, engine caches, saves or source assets from other games. No engine connection is preconfigured.
+
+Before launching or controlling any runtime, verify the project directory, save path, process and active scene or browser tab belong here. Check the Blender file and export destination independently. Use a project-specific endpoint and a separate local knowledge index if configured. If a tool points elsewhere or its target is unknown, stop that operation. Never use a default connection to another game. Build and save identifiers must be unique before the first run.
+
+## Production
+
+Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.
+
+For new visual directions show numbered concepts and wait for owner selection. For revisions use a current gameplay reference. Use hosted GPT image generation for concepts and save outputs here. Include the following in image prompts.
+
+> Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+Inspect real subject references and approved art before modeling. Verify rights before reusing assets. Prove one representative example before repetition. Preserve existing behavior and metadata. Start and finish QA with the whole player journey. Compare matched views in muted play, inspect motion and relevant fallbacks and record limitations. Distinguish technical checks from creative acceptance.
+
+Keep scope, decisions, evidence and next steps in GameSheet. Reproduce nontrivial bugs with a failing test where practical. Run affected tests, review the diff and commit only task-owned files. Preserve other work. Keep publishing and paid actions subject to explicit approval.

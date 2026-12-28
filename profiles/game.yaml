@@ -1,0 +1,42 @@
+game:
+  name: ""
+  genre: ""
+  core_loop: ""
+  camera_perspective: ""
+
+development:
+  engine_or_framework: ""
+  version: ""
+  language: ""
+  project_directory: ""
+  entry_point: ""
+  save_namespace: ""
+  commands:
+    setup: ""
+    launch: ""
+    test: ""
+    capture: ""
+    build: ""
+
+art_direction:
+  summary: ""
+  visual_references: []
+  approved_assets: []
+  avoid: []
+
+technical:
+  target_platforms: []
+  input_devices: []
+  renderer: ""
+  world_units: ""
+  scale_conventions: ""
+  material_conventions: ""
+  texture_formats: []
+  performance_constraints: ""
+
+production:
+  priority_assets: []
+  placeholders: []
+  accepted_assets: []
+  rejected_assets: []
+  decisions: []

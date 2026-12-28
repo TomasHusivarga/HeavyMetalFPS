@@ -1,0 +1,5 @@
+interface:
+  display_name: "Game Art Director"
+  short_description: "Turn everyday feedback into game art and sound decisions"
+policy:
+  allow_implicit_invocation: true
