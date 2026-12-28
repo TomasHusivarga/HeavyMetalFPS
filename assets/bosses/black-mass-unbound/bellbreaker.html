@@ -37,6 +37,7 @@
     <option value="recoil">Counterroll</option>
     <option value="brace">Brace</option>
     <option value="profile">Brace · Side</option>
+    <option value="full">Full run</option>
   </select>
   <output></output>
 </footer>
@@ -54,6 +55,7 @@
   const rise = [[30,'Shoulder hit'],[109,'First hook'],[127,'Second hook'],[145,'Brace'],[155,'Rip free'],[166,'Bellow']];
   const recoil = [[30,'Shot'],[45,'Overturn'],[65,'Kick'],[86,'Hip drive'],[106,'Footing'],[128,'Bellow']];
   const brace = [[94,'First hand'],[119,'Second hand'],[126,'Compress'],[136,'Strain'],[146,'Push up'],[156,'Release']];
+  const full = [[25,'Launch'],[30,'Shot'],[36,'Impact'],[76,'On back'],[119,'Both hands'],[146,'Push up']];
   const moves = {
     bellbreaker: {file:'bellbreaker', first:1, last:144, sequence:taunt},
     maul: {file:'maul-hunt', first:1, last:60, sequence:maul},
@@ -62,7 +64,8 @@
     rise: {file:'derailment-rise', first:10, last:192, sequence:rise},
     recoil: {file:'recoil', first:10, last:153, sequence:recoil},
     brace: {file:'brace', first:76, last:183, sequence:brace},
-    profile: {file:'brace-side', first:76, last:183, sequence:brace}
+    profile: {file:'brace-side', first:76, last:183, sequence:brace},
+    full: {file:'full-run', first:1, last:183, sequence:full}
   };
   let move = moves.bellbreaker;
   function showMove() {

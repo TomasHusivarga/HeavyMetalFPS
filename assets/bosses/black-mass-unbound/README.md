@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Full run with sound](../../../outputs/black-mass/motion/full-run.mp4) · [Blender](black-mass-full-run.blend) · [Pose viewer](bellbreaker.html?full)
+
+The [combined scene](../../../scripts/black_mass_full_run.py) carries the running jump through the shot, shoulder impact and two-handed recovery. The [mix script](../../../scripts/mix_black_mass_full_run.py) adds the Counterroll riff and retimed effects to the rendered frames. Sound is in the MP4. The viewer starts muted.
+
 [Brace](../../../outputs/black-mass/motion/brace.mp4) · [Side view](../../../outputs/black-mass/motion/brace-side.mp4) · [Blender](black-mass-brace.blend) · [Pose viewer](bellbreaker.html?brace)
 
 The [silent recovery study](../../../scripts/black_mass_brace.py) starts on the back at frame 76. The near scythe catches at frame 94 and the far one at 119. Both hold while the chest drops at 126, strains at 136 and clears the floor at 146. The feet take over before the blades lift in sequence. Pause and switch between Brace and Brace · Side to compare the same pose.
