@@ -79,7 +79,13 @@ try {
     window.requestAnimationFrame = (cb) => next.push(cb)
     window.frame = ({ dx = 0, dy = 0, forward = 0, side = 0, fire = false, use = false } = {}) => {
       const canvas = document.querySelector('canvas')
-      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, movementY: dy }))
+      const samples = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 96))
+      for (let i = 1; i <= samples; i++) {
+        const part = (d) => Math.round((d * i) / samples) - Math.round((d * (i - 1)) / samples)
+        document.dispatchEvent(
+          new MouseEvent('mousemove', { movementX: part(dx), movementY: part(dy) }),
+        )
+      }
       for (const [code, on] of Object.entries({
         KeyW: forward > 0,
         KeyS: forward < 0,
@@ -113,7 +119,15 @@ try {
     }, n)
   await start('Enter the pit')
   await advance(2)
-  await page.evaluate(() => window.frame({ fire: true }))
+  await page.evaluate(() => {
+    document.dispatchEvent(new MouseEvent('mousemove', { movementX: 1337, movementY: 720 }))
+    window.frame({ fire: true })
+  })
+  assert.notEqual(
+    await page.locator('#reticle').evaluate((m) => m.style.borderColor),
+    'ivory',
+    'one mouse spike must not spoil the opening shot',
+  )
   assert.equal(await page.locator('#count').textContent(), '5')
   await page.keyboard.press('Escape')
   const restart = page.getByRole('button', { name: 'Restart level', exact: true })

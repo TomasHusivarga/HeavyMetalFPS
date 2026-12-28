@@ -20,3 +20,5 @@ For an authored camera move, define entry pose, path, focus, cut or blend, contr
 4. **Break the transition.** Reverse zoom during a landing, interrupt a reveal and retry after a cut. Check the first rendered frame, next accepted input and stable pose. No stale shake, duplicate listener or interpolated flight across the map should survive.
 
 Record frame times, input source, camera settings, aspect ratio and matched footage. If a smaller movement fixes discomfort but loses the cue, try moving the emphasis into animation, sound or environment feedback.
+
+Replay the same large turn as one outlier during steady aim and as a deliberate sequence of normal packets. Compare yaw, pitch and the next shot after capture and resume. Preserve ordinary movement across frame batching. Keep fault injection separate from the input splitter in scripted routes. Distinguish authored reveals from normal control and synthetic tests from native device evidence.

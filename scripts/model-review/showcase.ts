@@ -6,6 +6,7 @@ import {
   Scene,
   Vector3 as V,
 } from '@babylonjs/core'
+import { isLookSpike, radiansPerPixel } from './look'
 import { animateMass } from './mass-motion'
 import { animateRazor } from './razor-motion'
 import '@babylonjs/loaders/glTF/2.0/index.js'
@@ -198,8 +199,9 @@ function controls(
   }
   document.onmousemove = (e) => {
     if (document.pointerLockElement !== canvas && !(e.buttons & 1)) return
-    yaw += e.movementX * 0.00235
-    pitch -= e.movementY * 0.00235
+    if (isLookSpike(e)) return
+    yaw += e.movementX * radiansPerPixel
+    pitch -= e.movementY * radiansPerPixel
   }
   const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
   return (dt: number) => {

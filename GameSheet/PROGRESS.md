@@ -155,3 +155,7 @@ Toolkit 7894260 shares the disposable folder convention, script and regression c
 Shared directional sprite guidance and visual checks in toolkit commit 15c52ba. The working design records the Blender-first requirement. The eight-view trial and browser measurements are pending.
 
 Created from GameDevToolkit b44b8a2 with 22 local skills. See TOOLKIT_REVISION for the exact snapshot. Contribute reusable improvements to the shared source per AGENTS.md and keep adoption in other games separate.
+
+### Mouse look spikes
+
+An injected 1337 × 720 mouse event spoiled the first shot on the previous build. House Lights and Proving Ground now ignore individual reports exceeding 45 degrees while retaining normal sensitivity. A very large coalesced flick can be dropped. Native device cause unconfirmed. Both windowless level routes passed in normal and lite builds with the spike check and scripted multi-event turns. The stage lift still turns the view deliberately. Camera QA lesson mirrored from GameDevToolkit 8ac3d33.

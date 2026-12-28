@@ -1,4 +1,5 @@
 import { Engine, FreeCamera, Scene, Vector3 as V } from '@babylonjs/core'
+import { isLookSpike, radiansPerPixel } from '../look'
 import { armory } from './armory'
 import { weapon } from './gun'
 import { hall } from './hall'
@@ -120,8 +121,9 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
   }
   document.onmousemove = (e) => {
     if (!playing || g.exit || (!document.pointerLockElement && !(e.buttons & 2))) return
-    g.yaw += e.movementX * 0.00235
-    g.pitch = Math.max(-1.32, Math.min(1.32, g.pitch - e.movementY * 0.00235))
+    if (isLookSpike(e)) return
+    g.yaw += e.movementX * radiansPerPixel
+    g.pitch = Math.max(-1.32, Math.min(1.32, g.pitch - e.movementY * radiansPerPixel))
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
 }
