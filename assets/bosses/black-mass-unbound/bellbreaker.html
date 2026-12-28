@@ -34,6 +34,7 @@
     <option value="original">Original Maul</option>
     <option value="derailment">Derailment</option>
     <option value="rise">Derailment + Rise</option>
+    <option value="recoil">Counterroll</option>
   </select>
   <output></output>
 </footer>
@@ -49,12 +50,14 @@
   const maul = [[22,'Coil'],[25,'Push off'],[30,'Reach'],[34,'Hook'],[35,'Forefoot'],[40,'Rear catch']];
   const fall = [[30,'Shoulder hit'],[34,'Bank'],[36,'First contact'],[40,'Halo scrape'],[51,'Overturn'],[68,'Exposed ribs']];
   const rise = [[30,'Shoulder hit'],[109,'First hook'],[127,'Second hook'],[145,'Brace'],[155,'Rip free'],[166,'Bellow']];
+  const recoil = [[30,'Shot'],[45,'Overturn'],[65,'Kick'],[86,'Hip drive'],[106,'Footing'],[128,'Bellow']];
   const moves = {
     bellbreaker: {file:'bellbreaker', first:1, last:144, sequence:taunt},
     maul: {file:'maul-hunt', first:1, last:60, sequence:maul},
     original: {file:'maul', first:1, last:60, sequence:original},
     derailment: {file:'derailment', first:10, last:96, sequence:fall},
-    rise: {file:'derailment-rise', first:10, last:192, sequence:rise}
+    rise: {file:'derailment-rise', first:10, last:192, sequence:rise},
+    recoil: {file:'recoil', first:10, last:153, sequence:recoil}
   };
   let move = moves.bellbreaker;
   function showMove() {

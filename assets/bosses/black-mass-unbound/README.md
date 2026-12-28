@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Counterroll](../../../outputs/black-mass/motion/recoil.mp4) · [Blender](black-mass-counterroll.blend) · [Pose viewer](bellbreaker.html?recoil) · [Stereo mix](../../../outputs/black-mass/motion/recoil.wav)
+
+The [alternate take](../../../scripts/black_mass_recoil.py) starts from Maul Hunt. The legs kick against the roll, then the hips turn the body over and the feet take the load in sequence. The blades fold forward with the shoulders. The [Blender check](../../../scripts/check_black_mass_recoil.py) tests the distal arms against the body and legs, and checks for foot drift after the catch. The [new score and effects mix](../../../scripts/mix_black_mass_recoil.py) runs six seconds.
+
 [Derailment + Rise](../../../outputs/black-mass/motion/derailment-rise.mp4) · [Blender](black-mass-rise.blend) · [Pose viewer](bellbreaker.html?rise) · [Recovery loop](../../../outputs/black-mass/motion/rise.gif) · [Stereo mix](../../../outputs/black-mass/motion/derailment-rise.wav)
 
 [Rise](../../../scripts/black_mass_rise.py) continues the overturned pose at frame 96. The hooks strike at 109 and 127 and hold through 149. Both blades dig deeper before tearing loose. The [mix](../../../scripts/mix_black_mass_rise.py) uses the original cut followed by four seconds of extended score and retimed effects. Enable sound in the viewer to hear the mix.
