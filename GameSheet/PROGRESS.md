@@ -14,4 +14,6 @@ All 13 starter utility tests passed. For an engine trial, use [the playtest reco
 
 ## Shared toolkit contributions and adopted revisions
 
+Shared directional sprite guidance and visual checks in toolkit commit 15c52ba. The working design records the Blender-first requirement. The eight-view trial and browser measurements are pending.
+
 Created from GameDevToolkit b44b8a2 with 22 local skills. See TOOLKIT_REVISION for the exact snapshot. Contribute reusable improvements to the shared source per AGENTS.md and keep adoption in other games separate.

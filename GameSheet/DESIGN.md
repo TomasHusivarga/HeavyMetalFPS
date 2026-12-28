@@ -8,6 +8,10 @@ The working concept is a fast, retro first-person shooter for browsers, with hea
 
 ## Art, camera, sound and interaction
 
+Model, rig and animate monsters in Blender first. Keep the editable 3D source and render transparent 2D animation frames for the browser. The [Factorio production example](https://factorio.com/blog/post/fff-19) illustrates the method. Use first-person viewing angles for this game.
+
+Trial one monster from eight directions. Pack the frames into sprite sheets with a fixed ground anchor. Pick the view from the player's position relative to the monster's facing. Preserve the current animation time as the player circles it, including through attack contact. Keep collision and damage independent of the displayed frame.
+
 The score must respond to events during play. Use modern DOOM as a reference for responsiveness. The player can shoot, dodge and reload freely.
 
 Proposed first encounter
@@ -18,6 +22,8 @@ Proposed first encounter
 - Keep layers aligned to the audio clock. Change riffs at phrase boundaries and leave enemy attack cues audible over the loudest mix.
 
 ## First playable milestone and acceptance criteria
+
+Circle the first monster during a charge and an attack. Check foot placement, weapon reach and uninterrupted timing up close and from stairs. Test overlapping enemies, texture memory and frame times in the browser before increasing the number of views or repeating the workflow across the roster.
 
 Play the same encounter twice, once aggressively and once defensively. Check that the score follows both runs, avoids restarting between waves and resolves exactly once. Repeat after pause and browser tab switching. Listen for drift, gaps and masked attack warnings.
 
