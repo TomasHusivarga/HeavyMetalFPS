@@ -1,6 +1,15 @@
 # Hand cannon study
 
-Keep the skull, cylinder and wrapped grip. Choose a [solid front](../outputs/concepts/hand-cannon/solid-fronts.png) from 01 long round, 02 angular or 03 short silver. These are inspection poses. Check the actual firing pose separately.
+The [owner reference](../outputs/concepts/hand-cannon/owner-reference.jpg) guides the long, swept profile. The [inspection concept](../outputs/concepts/hand-cannon/swept-iron.png) layers blackened iron over crimson enamel and retains the skull, worn cylinder and wrapped grip. Check the firing pose separately after review.
+
+## Swept iron prompt
+
+A single widescreen concept painting for our original heavy metal fantasy video game. First-person hero inspecting their magical hand cannon on a bridge facing a concert stage built in the colossal fossil jaws of a dead leviathan. Follow the fiery sunset arena and studded leather glove in the right half of reference 2. A monster is snarling on the left in the distance. The hero's fingerless black leather glove holds the fantasy revolver up diagonally across the center-right foreground in a side-on inspection pose, muzzle toward upper left. Show the complete silhouette.
+The artistic change is to use the long swept, elegant shape in the black-and-white first reference for this hero's hand cannon. Match that reference's proportions, slender extended silhouette, overlapping dragon scales sweeping forward in long pointed layers with small thorns rising along the spine. Render them like a folded wing of black iron feathers with engraved silver edges and deep crimson enamel glimpsed in the creases. The rear retains the little glowing red-eyed demon skull, worn silver cylinder and red leather wrap from reference 2. No glowing windows or gold architecture on the weapon. Make this feel like a legendary item from a thrash metal album cover. Cold silver edge light tracing the layered wing over warm copper sunset reflected in battered black steel, dark cinematic atmosphere with flying embers. Highly detailed stylized game art. One cohesive scene only, no panels or writing or UI. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Rejected solid fronts
+
+The [three solid fronts](../outputs/concepts/hand-cannon/solid-fronts.png) are retired.
 
 ## Solid front study prompt
 
