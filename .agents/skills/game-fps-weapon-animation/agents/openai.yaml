@@ -1,0 +1,6 @@
+interface:
+  display_name: "FPS Weapon Animation"
+  short_description: "Animate first-person hands, gunfire, recoil and reloads"
+  default_prompt: "Use $game-fps-weapon-animation to improve this weapon's handling and verify its timing in first person."
+policy:
+  allow_implicit_invocation: true

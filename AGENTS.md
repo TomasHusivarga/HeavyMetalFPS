@@ -35,6 +35,10 @@ Infer the job from the current game and previous turn, including short follow-up
 - Use [environment artist](.agents/skills/game-environment-artist/SKILL.md) for architecture, props and scenery, [skybox and vistas](.agents/skills/game-skybox-and-vistas/SKILL.md) for skies and distant scenery, and [lighting and atmosphere](.agents/skills/game-lighting-and-atmosphere/SKILL.md) for light, fog and visibility. These also apply outside shooters.
 - Use [FPS playtester](.agents/skills/game-fps-playtester/SKILL.md) for shooter level reviews and to verify affected routes and fights after changes. For plans, specify the test without claiming a playthrough.
 
+## Automatic first-person animation
+
+Open [FPS weapon animation](.agents/skills/game-fps-weapon-animation/SKILL.md) automatically for player-view hands, gun handling, shooting feel, recoil, aiming, locomotion sway, equip, swaps, reloads and interruptions. Infer follow-ups such as "give it more punch" from the active weapon. Use it alongside game-animation for rigs and blends, game-sound for timed cues and FPS playtesting for in-game verification. Skip pure damage or ammo arithmetic, enemy-only animation and unrelated map work.
+
 ## Production
 
 Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Use [game-ragdoll](.agents/skills/game-ragdoll/SKILL.md) for skeletal physics, knockdowns and physical hit reactions. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.

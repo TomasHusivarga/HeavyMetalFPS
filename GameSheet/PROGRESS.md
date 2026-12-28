@@ -98,6 +98,8 @@ All 13 starter utility tests passed. For an engine trial, use [the playtest reco
 
 ## Shared toolkit contributions and adopted revisions
 
+Selectively adopted GameDevToolkit `ce54d68` for automatic first-person weapon animation guidance. The guide and its pose and timing references match the shared files. The base pin is unchanged and no shared contribution is pending. Verified skill metadata, local routing and the fresh starter export. Apply the [weapon feel playtest](PLAYTEST.md#weapon-feel) to shotgun retargeting and nailgun bursts, including a moving reload and a switch across the ammo transfer. The skill adds guidance only. Weapon animation and player approval remain pending.
+
 Selectively adopted GameDevToolkit `bb628c1` for FPS level design, combat encounters, environment art, skyboxes and vistas, lighting and atmosphere, and FPS playtesting. Full shooter maps use all six automatically. Narrow revisions use the relevant guides. The files match the shared source and the base snapshot stays pinned. No shared contribution is pending.
 
 Verified the starter export, local routing and implicit invocation settings, skill metadata and the existing duel checks. For the first playable map, time both approaches at actual movement speed, try clearing fights from the doorway and test the return without narration. Campaign play remains unverified.
