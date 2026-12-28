@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+[Derailment + Rise](../outputs/black-mass/motion/derailment-rise.mp4) extends the roll with a two-hook recovery, strained pull, bellow and low fighting stance. The [Blender source](../assets/bosses/black-mass-unbound/black-mass-rise.blend) holds the evaluated tips at their contacts from frames 109 and 127 through 149. The raised hook briefly leaves the top of frame on the backswing. Verified the first 87 decoded frames and original PCM prefix, inspected the join, auditioned the extended score and effects, and checked all five moves and frame controls in headless Chrome. Both streams run 7.625 seconds. The mix measures −11.5 LUFS and −1.7 dBTP. Creative review and in-game playback remain open.
+
 The [Derailment effects cut](../outputs/black-mass/motion/derailment-full.mp4) adds the creature roar, shotgun, ground collision, scraping blade and chains to the metal cue. Sound blocked the separate bone fracture effect. Auditioned the encoded stereo track, verified matching 3.625-second streams and confirmed an identical video stream hash. The fixed mix measures −11.5 LUFS integrated and −1.8 dBTP. In-game mixing remains untested.
 
 [Derailment metal edit](../outputs/black-mass/motion/derailment-metal.mp4) pairs the unchanged animation with an original instrumental cue. The owner's Riff-Ascension reference informed the guitar tone, bass and double kicks. Verified the drop at frame 36 in the decoded stereo mix and matched the original video stream hash. This is a fixed preview. Live score transitions and gameplay sound effects remain open.

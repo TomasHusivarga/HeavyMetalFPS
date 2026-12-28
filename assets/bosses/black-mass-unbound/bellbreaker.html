@@ -33,6 +33,7 @@
     <option value="maul">Maul</option>
     <option value="original">Original Maul</option>
     <option value="derailment">Derailment</option>
+    <option value="rise">Derailment + Rise</option>
   </select>
   <output></output>
 </footer>
@@ -47,11 +48,13 @@
   const original = [[14,'Running rake'],[23,'Coil'],[32,'Pounce'],[38,'Hook'],[41,'Landing'],[46,'Skid']];
   const maul = [[22,'Coil'],[25,'Push off'],[30,'Reach'],[34,'Hook'],[35,'Forefoot'],[40,'Rear catch']];
   const fall = [[30,'Shoulder hit'],[34,'Bank'],[36,'First contact'],[40,'Halo scrape'],[51,'Overturn'],[68,'Exposed ribs']];
+  const rise = [[30,'Shoulder hit'],[109,'First hook'],[127,'Second hook'],[145,'Brace'],[155,'Rip free'],[166,'Bellow']];
   const moves = {
     bellbreaker: {file:'bellbreaker', first:1, last:144, sequence:taunt},
     maul: {file:'maul-hunt', first:1, last:60, sequence:maul},
     original: {file:'maul', first:1, last:60, sequence:original},
-    derailment: {file:'derailment', first:10, last:96, sequence:fall}
+    derailment: {file:'derailment', first:10, last:96, sequence:fall},
+    rise: {file:'derailment-rise', first:10, last:192, sequence:rise}
   };
   let move = moves.bellbreaker;
   function showMove() {

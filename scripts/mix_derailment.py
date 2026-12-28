@@ -29,9 +29,9 @@ def envelope(*points):
     return np.interp(time, *zip(*points))[:, None]
 
 
-def hit(name, frame, onset, speed=1, pan=0):
+def hit(name, frame, onset, speed=1, pan=0, *, length=samples, first=10):
     data = read(source / (name + '.wav'))
-    positions = (np.arange(samples) - (frame - 10) * (rate // 24)) * speed + onset
+    positions = (np.arange(length) - (frame - first) * (rate // 24)) * speed + onset
     axis = np.arange(len(data))
     stereo = np.column_stack([np.interp(positions, axis, channel, left=0, right=0)
                               for channel in data.T])

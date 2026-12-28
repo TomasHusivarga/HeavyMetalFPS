@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Derailment + Rise](../../../outputs/black-mass/motion/derailment-rise.mp4) · [Blender](black-mass-rise.blend) · [Pose viewer](bellbreaker.html?rise) · [Recovery loop](../../../outputs/black-mass/motion/rise.gif) · [Stereo mix](../../../outputs/black-mass/motion/derailment-rise.wav)
+
+[Rise](../../../scripts/black_mass_rise.py) continues the overturned pose at frame 96. The hooks strike at 109 and 127 and hold through 149. Both blades dig deeper before tearing loose. The [mix](../../../scripts/mix_black_mass_rise.py) uses the original cut followed by four seconds of extended score and retimed effects. Enable sound in the viewer to hear the mix.
+
 [Derailment with music and effects](../../../outputs/black-mass/motion/derailment-full.mp4) · [Stereo mix](../../../outputs/black-mass/motion/derailment-full.wav) · [MP3](../../../outputs/black-mass/motion/derailment-full.mp3)
 
 The [mix script](../../../scripts/mix_derailment.py) places the shotgun at frame 30, the shoulder impact at 36 and scraping steel at 40. It uses the original stereo cue and five local Sound recordings in `outputs/black-mass/motion/foley/source`. The picture is unchanged.
