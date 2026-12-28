@@ -4,6 +4,19 @@
 
 The working concept is a browser shooter with the fast movement and combat of classic DOOM, heavy metal monsters and an original metal soundtrack.
 
+The current preference is a handcrafted single-player campaign with a brutal story and a definite ending. Exclude endless procedural horde survival. Build each map around a destination, routes that loop back through familiar ground, finite enemy placements, secrets and a deliberate exit. Give the player quiet stretches to hear what changed after a fight.
+
+### Campaign pitch — Dead Air
+
+Working story only. You ran sound for your sister's band. At a sold-out show in a converted steel mill, she screamed at you to kill the power. You threw the breaker. When the emergency lights came on, the crowd was gone. The applause kept going.
+
+1. **House Lights.** Start at the mixing desk with the skull stage in sight. The direct route is blocked by a crushed barricade. Take the loading dock or the lighting gantry to restore power to the stage lift. Both routes bring you behind the barricade. Hit the lift switch and the empty floor fills with people for half a second. Every one of them is screaming. The lift descends with bloody handprints on its underside.
+2. **The Pressing Plant.** Below the mill, a living press stamps the crowd's last second into hot iron discs. Each playback kills them again. Trace the speaker cables through the cooling galleries to silence the playback decks in either order. The applause thins until you can hear your sister counting you in. Through the fire door's narrow window you see her fighting the brake wheel on the master disc. If the needle reaches the final groove, the massacre goes out live to every venue on the tour.
+3. **The Black Mass.** Follow the master drive chains back up through the stage. The Black Mass Unbound is hauling the needle toward the broadcast groove. Killing it buys your sister time. Its weight tears the stage open and exposes the transmission shaft. Boss placement and the optional coffin reveal are still open.
+4. **Dead Air.** Descend through the shaft, fight through the transmitter and reverse its feed. Your sister gives you the count again. Throw the same breaker from the opening to drive the whole recording back through the creature inside the press. The machine bursts, the crowd returns and the PA goes dead. Walk back into the hall to find your sister tapping four beats on the other side of the buckled fire door. Pry it open yourself. Roll credits.
+
+Test the first map without narration. The player should recognize the stage on the return route and connect the lift switch to the missing crowd. If they only see a random flash, hold the silhouettes longer and match them to the abandoned shoes on the floor. Keep the clue readable with audio muted. No timed input is required.
+
 ## World, characters and mechanics
 
 All enemies must be nonhuman. Design original creatures whose anatomy suggests their attack, even in silhouette. The [Metal Beast](https://www.doublefine.com/news/nice) and [Hate Cage studies](https://www.doublefine.com/games/brutal-legend/making) are references for exaggerated proportions and movement.

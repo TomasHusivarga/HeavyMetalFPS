@@ -4,6 +4,8 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
+The owner favors a finite, story-driven FPS campaign. [Dead Air](DESIGN.md#campaign-pitch--dead-air) is a working pitch. Plot, locations and boss order are open. Check for narrative skills before expanding it. The current snapshot includes environmental storytelling in game-art-director, with no dedicated campaign-writing skill found.
+
 Prove weapon feel on one monster with the shotgun and nailgun before expanding the roster. The effects and wall attachment described in the design are untested.
 
 Evaluate [Ludra](https://github.com/ersingvn/ludra) for browser play. Check first-person controls, performance under enemy load and timed audio transitions before committing to an engine. The earlier desktop shortlist remains optional. No engine has been selected or tested here.
