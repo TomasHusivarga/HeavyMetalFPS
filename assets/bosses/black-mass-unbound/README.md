@@ -2,7 +2,11 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
-[Bellbreaker motion review](bellbreaker.html) · [MP4](../../../outputs/black-mass/motion/bellbreaker.mp4) · [Animation scene](black-mass-bellbreaker.blend) · [Proposed moves](fight.md)
+[Maul motion review](bellbreaker.html?maul) · [Running pounce](../../../outputs/black-mass/motion/maul.mp4) · [Maul scene](black-mass-maul.blend) · [Proposed moves](fight.md)
+
+The [Maul builder](../../../scripts/black_mass_maul.py) starts from the Bellbreaker controls, adds independent leg movement and replaces the stationary action. The [motion check](../../../scripts/check_black_mass_maul.py) evaluates the saved scene. The camera follows a single forward attack. Replaying cuts back to the start.
+
+[Bellbreaker taunt](bellbreaker.html) · [MP4](../../../outputs/black-mass/motion/bellbreaker.mp4) · [Animation scene](black-mass-bellbreaker.blend)
 
 The [motion study](../../../scripts/black_mass_bellbreaker.py) starts from [Crucible](black-mass-crucible.blend). Review the Cold Steel timeline at 24 fps. The [contact check](../../../scripts/check_black_mass_bellbreaker.py) evaluates the saved scene in Blender. The pose controls and weighted deformations are specific to this stationary strike. Falling droplets are hidden for this take because their original paths assume stationary tips.
 

@@ -25,7 +25,8 @@
 </nav>
 <footer>
   <button id="speed" aria-pressed="false">Half speed</button>
-  <button id="replay">Replay attack</button>
+  <button id="replay">Replay</button>
+  <button id="switch">Watch Maul</button>
   <output></output>
 </footer>
 <script>
@@ -33,6 +34,26 @@
   const speed = document.querySelector('#speed');
   const counter = document.querySelector('output');
   const fps = 24;
+  const toggle = document.querySelector('#switch');
+  const poses = [...document.querySelectorAll('nav button')];
+  const taunt = poses.map(button => [button.value, button.textContent]);
+  const maul = [[14,'Running rake'],[23,'Coil'],[32,'Pounce'],[38,'Hook'],[41,'Landing'],[46,'Skid']];
+  let hunting = false;
+  function showMove(attack) {
+    hunting = attack;
+    const name = attack ? 'Maul' : 'Bellbreaker';
+    const sequence = attack ? maul : taunt;
+    document.title = document.querySelector('h1').textContent = name + ' · The Black Mass Unbound';
+    poses.forEach((button, i) => {
+      [button.value, button.textContent] = sequence[i];
+    });
+    toggle.textContent = attack ? 'Watch Bellbreaker' : 'Watch Maul';
+    clip.defaultPlaybackRate = clip.playbackRate;
+    clip.src = '../../../outputs/black-mass/motion/' + name.toLowerCase() + '.mp4';
+    clip.play();
+  }
+  toggle.onclick = () => showMove(!hunting);
+  if (location.search === '?maul') showMove(true);
   for (const button of document.querySelectorAll('nav button')) {
     button.onclick = () => {
       clip.pause();
@@ -48,7 +69,8 @@
     clip.play();
   };
   function displayFrame() {
-    counter.value = 'Frame ' + Math.min(144, Math.floor(clip.currentTime * fps) + 1) + ' / 144';
+    const frames = hunting ? 60 : 144;
+    counter.value = 'Frame ' + Math.min(frames, Math.floor(clip.currentTime * fps) + 1) + ' / ' + frames;
     requestAnimationFrame(displayFrame);
   }
   displayFrame();

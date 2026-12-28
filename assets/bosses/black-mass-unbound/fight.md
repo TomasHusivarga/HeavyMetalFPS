@@ -1,6 +1,6 @@
 # The Black Mass Unbound
 
-The player reads the blades first, then the chest. Keep both hooks visible before a committed strike. Leave room to strafe with a shotgun. Aim and fire stay live throughout. These are encounter proposals for the browser shooter.
+The beast hunts low, changes distance quickly and carries its weight through the strike. The player reads the loaded hind legs and the direction of the hooks. Leave room to strafe with a shotgun. Aim and fire stay live throughout. These are encounter proposals for the browser shooter.
 
 ## What informs the fight
 
@@ -14,15 +14,17 @@ These are written move descriptions. All timings below are original tuning targe
 
 | Move | What the player sees | Response | Opening |
 | --- | --- | --- | --- |
-| Bellbreaker | Both hooks rise high and the head stops tracking. The far hook drops first, then the near one. | Strafe outside the pair before the first hit. Stay clear of the second point. | Both blades lodge. Shoot through the glowing ribs while the head lifts. |
+| Maul | The beast rakes on the run, bunches its haunches and springs forward with both blades wide. | Clear the running hook and strafe across its heading at takeoff. | Catch the flank while its hooks scrape past. |
 | Rake | One elbow flares and its blade turns flat at floor level for 0.6 seconds. | Back out of the arc. A raised opposite elbow promises one return cut. | After the last cut the loaded shoulder turns toward the player for 0.65 seconds. |
 | Coffin Run | At range the beast hops back, lowers its skull between the coffins and digs its talons in for 0.9 seconds. | Move sideways once the skull locks on. Keep the rush straight. | It skids broadside for 1.1 seconds. Aim for the exposed shoulder. |
 | Chain Reversal | When flanked, the nearer coffin lifts and pulls its chain taut for 0.75 seconds. | Leave that flank or move toward the opposite shoulder. | The turning beast drags the chain back for 0.8 seconds. |
 
-Start with single moves. Below half health, allow Coffin Run to lead into Rake only when the elbow visibly flares during the skid. Keep Bellbreaker's opening intact. Never schedule an unseen follow-up behind the player. Reserve the central lane for the rush and keep escape routes on both sides.
+Start with single moves. Below half health, allow Coffin Run to lead into Rake only when the elbow visibly flares during the skid. Never schedule an unseen follow-up behind the player. Reserve the central lane for the rush and keep escape routes on both sides.
 
-## Bellbreaker motion study
+## Maul
 
-At 24 fps the six-second loop starts with the beast watching its target. It braces at frame 25, raises both arms from 35, locks its aim at 55 and drops from 60. The two floor strikes occur at 67 and 71. Frames 75–94 give about 0.83 seconds to shoot the chest. The beast pulls free at 95 and resets from 127. Only the descending blade paths should deal impact damage. The extraction is safe.
+The 60-frame take opens in full stride. Frame 14 brings a running cut. At 23 the beast compresses, leaving the ground after 25 and flying through 38. The lead blade strikes at 38, the first forefoot catches at 39 and the second hook arrives at 40. The rear feet catch from 44. Momentum carries the body past the first landing while both hooks rake the floor. Test the first-person view with heading locked at takeoff. The player should be able to bait a miss and fire into the flank.
 
-This is a stationary animation study. Test the first-person view against a wall and in open space before setting damage volumes. Check that the player can see both warnings, sidestep both blades without a dodge roll, return one shotgun blast and escape. Tie impact sounds and score accents to actual contact during integration.
+## Bellbreaker taunt
+
+Keep the six-second stationary double slam as a proposed entrance display. The owner read the raised blades as a taunt. Reserve the actual attack for the moving beast.
