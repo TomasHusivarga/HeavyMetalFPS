@@ -22,7 +22,12 @@ art_direction:
   summary: "A gritty heavy metal power fantasy for guys, with adult pin-up glamour and a brash sense of humor."
   visual_references:
     - "Factorio for modern, detailed pre-rendered sprites and fluid animation at gameplay scale."
-  approved_assets: []
+  approved_assets:
+    - id: black-mass-unbound
+      name: The Black Mass Unbound
+      tags: [bossfight]
+      approval: front-concept
+      reference: outputs/references/bosses/black-mass-unbound/front.png
   avoid:
     - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 

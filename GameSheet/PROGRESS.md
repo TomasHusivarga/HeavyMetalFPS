@@ -12,9 +12,15 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+[The Black Mass Unbound](../assets/bosses/black-mass-unbound/README.md) is tagged BOSSFIGHT. The front concept is approved. Side and rear are inferred modeling references pending review.
+
+Windows task `AI Game Lab - disposable files` runs daily at 03:00 local time under the signed-in user. The first run returned 0. Only `outputs/disposable` and `.runtime/disposable` are eligible. See AGENTS.md for retention and active job markers. This is a soft limit on disposable files only. Disable the task before relocating this checkout.
+
 All 13 starter utility tests passed. For an engine trial, use [the playtest record](PLAYTEST.md) to check movement, one interaction, inventory feedback, save and reload, repeatable inputs, screenshots and a standalone build. Record manual interventions and verify the exported game independently. Check portability before relying on engine-specific features.
 
 ## Shared toolkit contributions and adopted revisions
+
+Toolkit 7894260 shares the disposable folder convention, script and regression checks. Scheduling is local to this game.
 
 Shared directional sprite guidance and visual checks in toolkit commit 15c52ba. The working design records the Blender-first requirement. The eight-view trial and browser measurements are pending.
 

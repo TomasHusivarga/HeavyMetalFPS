@@ -8,7 +8,7 @@ The working concept is a browser shooter with the fast movement and combat of cl
 
 All enemies must be nonhuman. Design original creatures whose anatomy suggests their attack, even in silhouette. The [Metal Beast](https://www.doublefine.com/news/nice) and [Hate Cage studies](https://www.doublefine.com/games/brutal-legend/making) are references for exaggerated proportions and movement.
 
-The owner rejected Concept 02 and the literal animal direction. Avoid animal enemies dressed up with musical instruments. Concept 03 in `outputs/concepts/03-black-mass.png` explores a chained iron reliquary with a living core. This boss proposal awaits review.
+The owner rejected Concept 02's literal animal and instrument combinations. Concept 03's chained reliquary led to the hybrid in Concept 04. Concept 05 is the approved front design for [The Black Mass Unbound](../assets/bosses/black-mass-unbound/README.md), tagged **BOSSFIGHT**. A transformation from the reliquary remains a proposal.
 
 ### Weapon impact
 
