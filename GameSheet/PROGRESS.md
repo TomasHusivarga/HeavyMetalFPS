@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [comparison viewer](../assets/bosses/black-mass-unbound/comparison.html) pairs Cold Steel, the [generated repaint](../assets/bosses/black-mass-unbound/repaint.md) and [Crucible](../assets/bosses/black-mass-unbound/black-mass-crucible.blend). The repaint shifts the jaw and blades slightly. The separate Blender study fuses the skull plates, carves sockets, stains the teeth and recesses the heat behind the ribs. Reopened both lighting scenes and inspected four static Cold Steel views. All three viewer pairs passed the browser check. Review the eye sockets and tooth spacing next. No rig or gameplay test yet.
+
 The [lighting study](../assets/bosses/black-mass-unbound/black-mass-lighting.blend) corrects a nearly white floor shader and compares Cold Steel and Furnace with matched front and three-quarter views. Both scenes survived reopening and share the same 536 non-light objects. Awaiting owner choice. No in-game lighting test yet.
 
 The [talon study](../assets/bosses/black-mass-unbound/black-mass-talons.blend) replaces the round feet with four scaled, vulture-inspired feet. All 16 toe soles contact the floor and all hooks clear it in the static pose. Walking and turning checks await rigging.

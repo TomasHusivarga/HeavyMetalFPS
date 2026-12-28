@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Black Mass Unbound — Cold Steel study</title>
+<style>
+  body { margin: 2vw; background: #101012; color: #eee; font: 16px system-ui; }
+  header, main { display: flex; gap: 1rem; align-items: center; }
+  header { flex-wrap: wrap; margin-bottom: 1rem; }
+  h1 { font-size: 1.2rem; margin: 0 auto 0 0; }
+  button, select { background: #342928; color: inherit; border: 1px solid #bc7961; border-radius: 4px; padding: .6rem 1rem; font: inherit; }
+  figure { margin: 0; min-width: 0; flex: 1; }
+  img { display: block; width: 100%; }
+  figcaption { margin-bottom: .5rem; }
+  #wipe { position: relative; margin: auto; width: min(100%, 123vh); }
+  #wipe img:last-of-type { position: absolute; inset: 0; height: 100%; clip-path: inset(0 0 0 var(--split, 50%)); }
+  input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: .01; cursor: ew-resize; }
+  #wipe:focus-within { outline: 2px solid #bc7961; }
+  #wipe::after { content: ""; position: absolute; left: var(--split, 50%); top: 0; bottom: 0; border-left: 2px solid white; pointer-events: none; }
+  [hidden] { display: none; }
+  @media (max-width: 760px) { main { flex-direction: column; } }
+</style>
+<header>
+  <h1>The Black Mass Unbound</h1>
+  <select aria-label="Comparison pair">
+    <option value="02">Original / New Blender</option>
+    <option value="12">Repaint / New Blender</option>
+    <option value="01">Original / Repaint</option>
+  </select>
+  <button type="button">Compare with slider</button>
+</header>
+<main>
+  <figure><figcaption>01 / Cold Steel</figcaption><a href="../../../outputs/black-mass/lighting/steel-portrait.png"><img src="../../../outputs/black-mass/lighting/steel-portrait.png" alt="Original Blender render"></a></figure>
+  <figure><figcaption>02 / Generated repaint</figcaption><a href="../../../outputs/black-mass/comparison/01-repaint.png"><img src="../../../outputs/black-mass/comparison/01-repaint.png" alt="Repaint with cracked bone mask and recessed chest glow"></a></figure>
+</main>
+<div id="wipe" hidden>
+  <input type="range" aria-label="Percentage of left image visible" value="50">
+</div>
+<script>
+  const wipe = document.querySelector('#wipe');
+  const slider = wipe.querySelector('input');
+  const button = document.querySelector('button');
+  const pair = document.querySelector('main');
+  const selector = document.querySelector('select');
+  const sources = [...pair.children].map(figure => [figure.querySelector('img').src, figure.querySelector('figcaption').textContent]);
+  sources.push(['../../../outputs/black-mass/comparison/crucible-portrait.png', '03 / Crucible Blender']);
+  function showPair() {
+    wipe.querySelectorAll('img').forEach(image => image.remove());
+    [...pair.children].forEach((figure, index) => {
+      const [url, label] = sources[selector.value[index]];
+      const image = figure.querySelector('img');
+      figure.querySelector('figcaption').textContent = image.alt = label;
+      figure.querySelector('a').href = image.src = url;
+      wipe.insertBefore(image.cloneNode(), slider);
+    });
+  }
+  selector.onchange = showPair;
+  showPair();
+  slider.oninput = () => wipe.style.setProperty('--split', slider.value + '%');
+  button.onclick = () => {
+    pair.hidden = !pair.hidden;
+    wipe.hidden = !pair.hidden;
+    button.textContent = wipe.hidden ? 'Compare with slider' : 'Side by side';
+    if (!wipe.hidden) slider.focus();
+  };
+</script>
+</html>
