@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [lighting study](../assets/bosses/black-mass-unbound/black-mass-lighting.blend) corrects a nearly white floor shader and compares Cold Steel and Furnace with matched front and three-quarter views. Both scenes survived reopening and share the same 536 non-light objects. Awaiting owner choice. No in-game lighting test yet.
+
 The [talon study](../assets/bosses/black-mass-unbound/black-mass-talons.blend) replaces the round feet with four scaled, vulture-inspired feet. All 16 toe soles contact the floor and all hooks clear it in the static pose. Walking and turning checks await rigging.
 
 The [muscle study](../assets/bosses/black-mass-unbound/black-mass-fibers.blend) adds directional grain, varied wetness and a separate collection of raised fibers. Checked four views and matched shoulder close-ups. The 354 existing meshes retain their vertex positions and topology. The 18 drops still loop. Motion of the added fibers awaits rigging.
