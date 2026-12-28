@@ -1,6 +1,6 @@
 ---
 name: game-fps-playtester
-description: Playtest or audit first-person shooter levels, encounters, progression, stuck spots, navigation, difficulty, exploits and performance. Preserve review-only scope.
+description: Playtest or audit first-person shooter levels, encounters, progression, unintended teleports, out-of-bounds movement, clipping, stuck spots, navigation, difficulty, exploits and performance. Preserve review-only scope.
 ---
 
 # FPS Playtester
@@ -20,3 +20,7 @@ Start with an uninterrupted journey from the intended entry to the exit. Verify 
 For each failure give location, starting state, shortest input sequence, expected and actual outcome, frequency, impact and capture or log. Prioritize blocked progress, unavoidable damage and lost state. Route findings to layout, encounter or art owners. Retest the original failure, a neighboring route and the whole journey after changes. Separate observed results, design judgments and gaps.
 
 For a gate that depends on a pursuer, sweep a grid of legal player positions plus corners, edges and secret returns. From each required spawn, let the actual steering and collision rules run until a valid attack or a bounded timeout. Report the spawn, destination, last position and waypoint for each stall. A smaller player can stand closer to a wall than the pursuer can travel. Verify an attack from a reachable approach instead of demanding the same center point. Repeat with the whole group to expose crowding, then finish the gate through normal player input.
+
+## Check containment and continuity
+
+Follow [level integrity QA](../astra-build-world/references/level-integrity.md) for movement and progression checks. Compare intended boundaries with the actual swept player body. Find the first invalid step before any rescue or respawn. Separate body motion, camera motion and authorized transitions. Record coverage and preserve a minimal reproducible case. A successful finish cannot clear an earlier escape.
