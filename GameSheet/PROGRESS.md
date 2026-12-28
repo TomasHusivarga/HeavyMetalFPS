@@ -14,7 +14,9 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
-The [boss fight proposal](../assets/bosses/black-mass-unbound/fight.md) now lists eight attacks, hit reactions by movement and target, and a shotgun rollover called Derailment. The proposed counter runs from the final push through frame 33 of revised Maul. Prototype the shoulder break, ground collision and slide together before tuning the opening. The reactions and impact mix remain design notes.
+[Derailment](../assets/bosses/black-mass-unbound/black-mass-derailment.blend) branches from Maul in midair. [Review the monster alone](../assets/bosses/black-mass-unbound/bellbreaker.html?derailment) from frame 10 through 96 at 24 fps. No weapon or audio in this pass. The shoulder hit at 30 leads into the coffin catch at 36 and the halo scrape at 40. The body rolls past upside down and rocks back with the ribs exposed. Checked the saved take for ground clearance, slide, rotation and rest. This is a keyed reaction. The get-up, game collision and counter timing remain untested.
+
+The [boss fight proposal](../assets/bosses/black-mass-unbound/fight.md) lists eight attacks and hit reactions by movement and target. The proposed counter runs from the final push through frame 33 of revised Maul. Other reactions and the impact mix remain design notes.
 
 The [revised Maul pounce](../assets/bosses/black-mass-unbound/black-mass-maul-hunt.blend) uses the [lioness hunt and cat biomechanics references](../assets/bosses/black-mass-unbound/fight.md#maul). The original is on the left in the [half-speed comparison](../outputs/black-mass/motion/maul-compare.mp4). The hips gather and extend, the head reaches forward and the shoulders compress before the rear feet catch. Checked both saved versions. The revision clears the ground on frames 26–34 and rises 1.3 units over 11 forward. The lead blade strikes at 34. Front and rear contact start at 35 and 40. Delaying the toe rotation fixed a ground intersection on the far hind foot. Review timing and lower leg deformation before first-person integration.
 

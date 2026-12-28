@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Derailment motion review](bellbreaker.html?derailment) · [Full speed](../../../outputs/black-mass/motion/derailment.mp4) · [Half speed](../../../outputs/black-mass/motion/derailment-slow.mp4) · [Blender scene](black-mass-derailment.blend)
+
+The [reaction builder](../../../scripts/black_mass_derailment.py) starts from the revised hunting pounce. Review Cold Steel frames 10–96. The shoulder hit at 30 interrupts the normal landing. The coffin hits at 36, the halo scrapes at 40 and the beast rolls past vertical before rocking back. The [saved scene check](../../../scripts/check_black_mass_derailment.py) measures travel, rotation and stage contact. The take ends in the exposed position. Weapon, sound, recovery and playable combat are outside this pass.
+
 [Maul motion review](bellbreaker.html?maul) · [Hunting pounce](../../../outputs/black-mass/motion/maul-hunt.mp4) · [Hunting scene](black-mass-maul-hunt.blend) · [Proposed moves](fight.md)
 
 [Original Maul](../../../outputs/black-mass/motion/maul.mp4) · [Original scene](black-mass-maul.blend) · [Half-speed comparison, original on left](../../../outputs/black-mass/motion/maul-compare.mp4)

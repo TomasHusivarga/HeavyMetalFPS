@@ -9,7 +9,7 @@
   h1 { font-size: 1.4rem; margin: .25rem 0 1rem }
   video { display: block; width: 100%; max-height: 68vh; background: black }
   nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .8rem }
-  button { font: inherit; background: #211e20; border: 1px solid #62575a; color: inherit; padding: .65rem .8rem; border-radius: .25rem; cursor: pointer }
+  button, select { font: inherit; background: #211e20; border: 1px solid #62575a; color: inherit; padding: .65rem .8rem; border-radius: .25rem; cursor: pointer }
   button:hover, button[aria-pressed=true] { border-color: #ff914c; background: #492116 }
   output { margin-left: auto; font-variant-numeric: tabular-nums }
 </style>
@@ -25,9 +25,15 @@
 </nav>
 <footer>
   <button id="speed" aria-pressed="false">Half speed</button>
+  <button id="previous" aria-label="Previous frame">−1 frame</button>
+  <button id="next" aria-label="Next frame">+1 frame</button>
   <button id="replay">Replay</button>
-  <button id="switch">Watch Maul</button>
-  <button id="original">Original Maul</button>
+  <select aria-label="Animation">
+    <option value="bellbreaker">Bellbreaker</option>
+    <option value="maul">Maul</option>
+    <option value="original">Original Maul</option>
+    <option value="derailment">Derailment</option>
+  </select>
   <output></output>
 </footer>
 <script>
@@ -35,35 +41,46 @@
   const speed = document.querySelector('#speed');
   const counter = document.querySelector('output');
   const fps = 24;
-  const toggle = document.querySelector('#switch');
+  const selector = document.querySelector('select');
   const poses = [...document.querySelectorAll('nav button')];
   const taunt = poses.map(button => [button.value, button.textContent]);
   const original = [[14,'Running rake'],[23,'Coil'],[32,'Pounce'],[38,'Hook'],[41,'Landing'],[46,'Skid']];
   const maul = [[22,'Coil'],[25,'Push off'],[30,'Reach'],[34,'Hook'],[35,'Forefoot'],[40,'Rear catch']];
-  let hunting = false;
-  function showMove(attack, previous = false) {
-    hunting = attack;
-    const name = previous ? 'Original Maul' : attack ? 'Maul' : 'Bellbreaker';
-    const sequence = previous ? original : attack ? maul : taunt;
+  const fall = [[30,'Shoulder hit'],[34,'Bank'],[36,'First contact'],[40,'Halo scrape'],[51,'Overturn'],[68,'Exposed ribs']];
+  const moves = {
+    bellbreaker: {file:'bellbreaker', first:1, last:144, sequence:taunt},
+    maul: {file:'maul-hunt', first:1, last:60, sequence:maul},
+    original: {file:'maul', first:1, last:60, sequence:original},
+    derailment: {file:'derailment', first:10, last:96, sequence:fall}
+  };
+  let move = moves.bellbreaker;
+  function showMove() {
+    move = moves[selector.value];
+    const name = selector.selectedOptions[0].textContent;
     document.title = document.querySelector('h1').textContent = name + ' · The Black Mass Unbound';
     poses.forEach((button, i) => {
-      [button.value, button.textContent] = sequence[i];
+      [button.value, button.textContent] = move.sequence[i];
     });
-    toggle.textContent = attack && !previous ? 'Watch Bellbreaker' : 'Watch Maul';
-    document.querySelector('#original').hidden = previous;
     clip.defaultPlaybackRate = clip.playbackRate;
-    const file = previous ? 'maul' : attack ? 'maul-hunt' : 'bellbreaker';
-    clip.src = '../../../outputs/black-mass/motion/' + file + '.mp4';
+    clip.src = '../../../outputs/black-mass/motion/' + move.file + '.mp4';
     clip.play();
   }
-  toggle.onclick = () => showMove(!hunting || document.querySelector('#original').hidden);
-  document.querySelector('#original').onclick = () => showMove(true, true);
-  if (location.search === '?maul') showMove(true);
-  for (const button of document.querySelectorAll('nav button')) {
-    button.onclick = () => {
-      clip.pause();
-      clip.currentTime = (Number(button.value) - .5) / fps;
-    };
+  selector.onchange = showMove;
+  const requested = location.search.slice(1);
+  selector.value = Object.hasOwn(moves, requested) ? requested : 'bellbreaker';
+  showMove();
+  function currentFrame() {
+    return Math.min(move.last, Math.floor(clip.currentTime * fps) + move.first);
+  }
+  function seek(frame) {
+    clip.pause();
+    const target = Math.min(move.last, Math.max(move.first, frame));
+    clip.currentTime = (target - move.first + .5) / fps;
+  }
+  document.querySelector('#previous').onclick = () => seek(currentFrame() - 1);
+  document.querySelector('#next').onclick = () => seek(currentFrame() + 1);
+  for (const button of poses) {
+    button.onclick = () => seek(Number(button.value));
   }
   speed.onclick = () => {
     clip.playbackRate = clip.playbackRate === 1 ? .5 : 1;
@@ -74,8 +91,7 @@
     clip.play();
   };
   function displayFrame() {
-    const frames = hunting ? 60 : 144;
-    counter.value = 'Frame ' + Math.min(frames, Math.floor(clip.currentTime * fps) + 1) + ' / ' + frames;
+    counter.value = 'Frame ' + currentFrame() + ' / ' + move.last;
     requestAnimationFrame(displayFrame);
   }
   displayFrame();
