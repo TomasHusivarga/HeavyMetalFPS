@@ -2,6 +2,14 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Derailment with music](../../../outputs/black-mass/motion/derailment-metal.mp4) · [Stereo cue](../../../outputs/black-mass/motion/music/derailment-metal.wav) · [MP3](../../../outputs/black-mass/motion/music/derailment-metal.mp3)
+
+The music edit keeps frames 10–96 intact. The pickup cuts out around frame 30. The breakdown hits the shoulder collision on frame 36, sample 52,000 at 48 kHz. The local Sound source was trimmed by 525 samples at the head, cut before sample 171,360, multiplied by 1.28, faded from 3.36 to 3.54 seconds and padded to 174,000 stereo frames.
+
+Sound prompt
+
+> Original instrumental heavy metal breakdown for a vicious boss knockdown, 120 BPM with double-time kick runs. Real high-gain guitar amps, huge wide double-tracked low tuned rhythm guitars, snarling picked bass, punchy acoustic metal drums. Open with a fast ascending muted guitar gallop and a snare pickup. Abrupt dead stop. At 1.08 seconds the entire band slams into a gigantic low grinding power chord, bass, kick and crashing china together. Follow with vicious tightly gated syncopated chugs, a squealing harmonic and a rapid double kick burst, ending in a heavy ringing stab. Modern brutal groove metal production, thick and clear low mids, unmistakable stop and drop. No vocals, no orchestral or electronic backing, no sound effects.
+
 [Derailment motion review](bellbreaker.html?derailment) · [Full speed](../../../outputs/black-mass/motion/derailment.mp4) · [Half speed](../../../outputs/black-mass/motion/derailment-slow.mp4) · [Blender scene](black-mass-derailment.blend)
 
 The [reaction builder](../../../scripts/black_mass_derailment.py) starts from the revised hunting pounce. Review Cold Steel frames 10–96. The shoulder hit at 30 interrupts the normal landing. The coffin hits at 36, the halo scrapes at 40 and the beast rolls past vertical before rocking back. The [saved scene check](../../../scripts/check_black_mass_derailment.py) measures travel, rotation and stage contact. The take ends in the exposed position. Weapon, sound, recovery and playable combat are outside this pass.
