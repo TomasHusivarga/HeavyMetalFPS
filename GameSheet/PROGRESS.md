@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [Derailment effects cut](../outputs/black-mass/motion/derailment-full.mp4) adds the creature roar, shotgun, ground collision, scraping blade and chains to the metal cue. Sound blocked the separate bone fracture effect. Auditioned the encoded stereo track, verified matching 3.625-second streams and confirmed an identical video stream hash. The fixed mix measures −11.5 LUFS integrated and −1.8 dBTP. In-game mixing remains untested.
+
 [Derailment metal edit](../outputs/black-mass/motion/derailment-metal.mp4) pairs the unchanged animation with an original instrumental cue. The owner's Riff-Ascension reference informed the guitar tone, bass and double kicks. Verified the drop at frame 36 in the decoded stereo mix and matched the original video stream hash. This is a fixed preview. Live score transitions and gameplay sound effects remain open.
 
 [Derailment](../assets/bosses/black-mass-unbound/black-mass-derailment.blend) branches from Maul in midair. [Review the monster alone](../assets/bosses/black-mass-unbound/bellbreaker.html?derailment) from frame 10 through 96 at 24 fps. No weapon or audio in this pass. The shoulder hit at 30 leads into the coffin catch at 36 and the halo scrape at 40. The body rolls past upside down and rocks back with the ribs exposed. Checked the saved take for ground clearance, slide, rotation and rest. This is a keyed reaction. The get-up, game collision and counter timing remain untested.

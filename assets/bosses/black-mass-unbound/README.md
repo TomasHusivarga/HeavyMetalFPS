@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Derailment with music and effects](../../../outputs/black-mass/motion/derailment-full.mp4) · [Stereo mix](../../../outputs/black-mass/motion/derailment-full.wav) · [MP3](../../../outputs/black-mass/motion/derailment-full.mp3)
+
+The [mix script](../../../scripts/mix_derailment.py) places the shotgun at frame 30, the shoulder impact at 36 and scraping steel at 40. It uses the original stereo cue and five local Sound recordings in `outputs/black-mass/motion/foley/source`. The picture is unchanged.
+
 [Derailment with music](../../../outputs/black-mass/motion/derailment-metal.mp4) · [Stereo cue](../../../outputs/black-mass/motion/music/derailment-metal.wav) · [MP3](../../../outputs/black-mass/motion/music/derailment-metal.mp3)
 
 The music edit keeps frames 10–96 intact. The pickup cuts out around frame 30. The breakdown hits the shoulder collision on frame 36, sample 52,000 at 48 kHz. The local Sound source was trimmed by 525 samples at the head, cut before sample 171,360, multiplied by 1.28, faded from 3.36 to 3.54 seconds and padded to 174,000 stereo frames.
