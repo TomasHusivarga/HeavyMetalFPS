@@ -84,12 +84,14 @@ export function weapon(scene: Scene, camera: FreeCamera) {
   }
   for (const m of root.getChildMeshes()) m.renderingGroupId = 1
   return (g: Game) => {
+    root.setEnabled(g.weapon === 'shotgun')
+    if (g.weapon !== 'shotgun') return
     const k = g.kick / 0.31,
       load = g.reload ? Math.sin((Math.PI * g.reload) / 1.12) : 0,
       punch = Math.sin((Math.PI * g.bash) / 0.44)
     root.position.set(
       0.174 + 0.013 * Math.sin(g.pace * 1.85) - 0.12 * load,
-      -0.281 + 0.008 * Math.cos(g.pace * 3.7) + 0.003 * Math.sin(g.time * 3) - 0.02 * load,
+      -0.281 - g.draw + 0.008 * Math.cos(g.pace * 3.7) + 0.003 * Math.sin(g.time * 3) - 0.02 * load,
       -0.39 + 0.083 * k - 0.16 * punch,
     )
     root.rotation.set(

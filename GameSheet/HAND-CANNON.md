@@ -1,5 +1,15 @@
 # Hand cannon study
 
+## Playable version
+
+[Jawbreaker 02](../outputs/jawbreaker/Jawbreaker-02.blend) starts equipped in [House Lights](../outputs/browser-demo/House-Lights.html). The [browser preview](../outputs/jawbreaker/Jawbreaker-preview.mp4) shows hip fire, aiming, reload, follow-up and a weapon swap. The [side render](../outputs/jawbreaker/side.png) shows the Blender geometry without hands. The saved Blender file hides the glove meshes for inspection. Babylon drives the animation and adds the finish, smoke and glow at runtime.
+
+I reviewed the public storyboard for [Eriana's Vow](https://www.youtube.com/watch?v=KtfF9at8onE) and [Bungie's firing animation notes](https://www.bungie.net/7/en/News/Article/48198). The source frames show the silhouette and hand movement at intervals. The timing here is original. The barrel rises fast, holds briefly, falls past neutral and settles by the next shot. The camera moves much less than the weapon. Holding aim tightens the arc. A separate guide keeps the left hand independent of the drum's rotation.
+
+The six-round hand cannon starts with 24 spare rounds. Hold fire for a 140 RPM cadence. A centered high hit kills a Razor, while a body hit takes 60 health. Reload takes 1.48 seconds. The animation shows a full cylinder exchange even on partial reloads. The simulation charges only the missing rounds and keeps the shotgun ammo separate.
+
+Rebuild with Blender 5.2.5 from the game root using `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/jawbreaker.py`. The generator writes the blend and GLB to outputs/jawbreaker and verifies the imported hierarchy. The standalone build embeds the GLB. The skull and hands are stylized first-person geometry. Review close-up surfaces and contact during rapid camera changes before final art approval.
+
 ## Jawbreaker 02 motion review
 
 Use the [profile](../outputs/concepts/hand-cannon/02-bare-steel.png) for proportions and the [ready, recoil and reload storyboard](../outputs/concepts/hand-cannon/02-motion-study.png) for poses. The panels are unusually wide. Check framing in the actual 16:9 camera before committing to the screen position.

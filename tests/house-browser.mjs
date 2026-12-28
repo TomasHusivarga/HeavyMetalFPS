@@ -6,7 +6,7 @@ import { clear, distance, lift, point } from '../scripts/model-review/house/map.
 import { guards, neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 
 function plan(side) {
-  const g = newGame(),
+  const g = newGame('jaw'),
     frames = []
   function frame(goal, use = false) {
     const a = g.player
@@ -140,6 +140,32 @@ try {
   await start()
   await advance(5)
   assert.equal(await page.locator('#hp').textContent(), '100')
+  const ammo = async (n) => assert.equal(await page.locator('#count').textContent(), String(n))
+  await ammo(6)
+  await page.mouse.down({ button: 'right' })
+  await advance(5)
+  await snap('aim')
+  await page.evaluate(() => window.frame({ fire: true }))
+  await ammo(5)
+  await snap('kick')
+  await page.mouse.up({ button: 'right' })
+  await advance(10)
+  await page.keyboard.down('r')
+  await advance(1)
+  await page.keyboard.up('r')
+  await advance(17)
+  await snap('reload')
+  await ammo(5)
+  await advance(14)
+  await ammo(6)
+  await page.evaluate(() => window.frame({ fire: true }))
+  await ammo(5)
+  await page.keyboard.press('2')
+  await advance(16)
+  await ammo(2)
+  await page.keyboard.press('1')
+  await advance(7)
+  await ammo(5)
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('h1').textContent(), 'Paused')
   assert.deepEqual(errors, [])

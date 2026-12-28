@@ -221,7 +221,8 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     stage.material = platform
     for (const strip of strips) strip.material = ready.isVisible ? green : fire
     flash.position.set(g.player.x + Math.sin(g.yaw), g.y, g.player.z - Math.cos(g.yaw))
-    flash.intensity = Math.max(0, g.kick - 0.21) * 90
+    flash.intensity =
+      g.weapon === 'jaw' ? Math.max(0, g.kick - 0.246) * 37 : Math.max(0, g.kick - 0.21) * 90
     drops.forEach((m, i) => {
       m.setEnabled(!g.items[i].taken)
       m.rotation.y = g.time * 1.8

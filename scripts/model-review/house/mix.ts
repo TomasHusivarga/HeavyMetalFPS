@@ -81,6 +81,12 @@ export function mix(files: Record<string, string>) {
     }
     switch (name) {
       case 'shot':
+        if (g.weapon === 'jaw') {
+          hit('shot', 0.064, 1.22, 1.33, 0.58)
+          hit('shot', 0.078, 0.85, 0.66, 0.54, 0.009)
+          hit('iron', 1.64, 0.33, 1.65, 0.14, 0.12)
+          break
+        }
         hit('shot', 0.064, 1.35, 1, 0.95)
         hit('crash', 0.04, 0.58, 0.68, 0.65, 0.028)
         break

@@ -23,3 +23,5 @@ Test only supported actions. Combine a turn, direction change and shot during ea
 ## Check the camera boundary
 
 Compare narrow and wide aspect ratios, supported fields of view and any handedness options. Look down at stairs, up under a ledge and close against a wall. Check near-plane cuts, forearm ends, optic occlusion and flash appearing beyond cover. If the weapon uses a separate projection, compare the rendered muzzle effect with the world shot path at near and far distances. Preserve collision and hit rules when fixing a cosmetic mismatch.
+
+For reloads with rotating parts, repeat the reach after different shot counts, including a partial and empty reload. Compare wrist paths at the same action time. If the hand changes approach side with the index of the drum, attach the contact target to a guide that follows the opening movement independently of the spin. Verify contact and withdrawal in both the gameplay and side cameras.

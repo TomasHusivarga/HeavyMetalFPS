@@ -11,7 +11,12 @@ import {
   spawns,
   supplies,
 } from './map.ts'
+export type Weapon = 'jaw' | 'shotgun'
+export const jawCycle = 60 / 140
+export const jawReload = 1.48
 export type Input = {
+  equip?: Weapon
+  aim?: boolean
   forward: number
   side: number
   sprint: boolean
@@ -33,7 +38,8 @@ export const neutral: Input = {
   use: false,
   reload: false,
 }
-export function newGame() {
+export function newGame(weapon: Weapon = 'shotgun') {
+  const jaw = weapon === 'jaw'
   return {
     player: point(0, 27),
     yaw: 0,
@@ -43,8 +49,13 @@ export function newGame() {
     vy: 0,
     pace: 0,
     hp: 100,
-    loaded: 2,
-    reserve: 8,
+    weapon,
+    loaded: jaw ? 6 : 2,
+    reserve: jaw ? 24 : 8,
+    spare: { loaded: jaw ? 2 : 6, reserve: jaw ? 8 : 24 },
+    draw: 0,
+    aim: 0,
+    shots: 0,
     power: false,
     time: 0,
     exit: 0,
@@ -133,6 +144,10 @@ function use(g: Game, emit: Emit) {
     emit('lift', lift)
   } else tell(g, prompt(g) || objective(g))
 }
+function addAmmo(g: Game, shells: number) {
+  g.reserve += g.weapon === 'jaw' ? shells * 2 : shells
+  g.spare.reserve += g.weapon === 'jaw' ? shells : shells * 2
+}
 function pickups(g: Game, emit: Emit) {
   for (const i of g.items) {
     if (i.taken || distance(i, g.player) > 1.45) continue
@@ -140,18 +155,22 @@ function pickups(g: Game, emit: Emit) {
     if (i.kind === 'secret') {
       g.secret = true
       g.hp = 150
-      g.reserve += 8
+      addAmmo(g, 8)
       tell(g, 'Secret   /   Backstage pass')
     } else if (i.kind === 'health') {
       g.hp = Math.min(100, g.hp + 40)
       tell(g, 'Trauma kit   +40')
     } else {
-      g.reserve += 6
-      tell(g, 'Shells   +6')
+      addAmmo(g, 6)
+      tell(g, 'Rounds +12   /   Shells +6')
     }
     i.taken = true
     emit('pickup', i)
   }
+}
+function tolerance(g: Game, melee: boolean, d: number) {
+  if (melee) return 1
+  return g.weapon === 'jaw' ? 0.56 : 0.64 + d * 0.044
 }
 function target(g: Game, melee: boolean, emit: Emit) {
   const dx = Math.sin(g.yaw),
@@ -174,7 +193,7 @@ function target(g: Game, melee: boolean, emit: Emit) {
     if (
       d <= 0 ||
       d >= range ||
-      miss > (melee ? 1 : 0.64 + d * 0.044) ||
+      miss > tolerance(g, melee, d) ||
       height < 0 ||
       height > 2.32 ||
       !clear(g.player, f, g.power)
@@ -204,7 +223,13 @@ function strike(
   melee: boolean,
   emit: Emit,
 ) {
-  const damage = melee ? 45 : Math.max(28, 153 - 8 * range - 55 * edge) + (height > 1.78 ? 32 : 0)
+  const damage = melee
+    ? 45
+    : g.weapon === 'jaw'
+      ? height > 1.78 && edge < 0.36
+        ? 128
+        : 60
+      : Math.max(28, 153 - 8 * range - 55 * edge) + (height > 1.78 ? 32 : 0)
   f.hp -= damage
   f.awake = true
   f.stun = melee ? 0.23 : 0.39
@@ -216,19 +241,42 @@ function strike(
   emit(g.kill ? 'gib' : 'blood', f, height)
 }
 function weapon(g: Game, i: Input, dt: number, emit: Emit) {
+  const jaw = g.weapon === 'jaw'
+  const capacity = jaw ? 6 : 2
+  const aiming = jaw && i.aim && !g.reload && !g.draw && !g.bash
+  g.aim = Math.min(1, Math.max(0, g.aim + (aiming ? 1 : -1) * dt * 7))
+  if (g.reload > 0) {
+    reload(g, capacity, dt, emit)
+    return
+  }
+  if (g.cool > 0) return
+  if (i.equip && i.equip !== g.weapon) {
+    const { loaded, reserve } = g.spare
+    g.spare = { loaded: g.loaded, reserve: g.reserve }
+    g.loaded = loaded
+    g.reserve = reserve
+    g.weapon = i.equip
+    g.draw = g.cool = 0.26
+    g.aim = 0
+    emit('snap', g.player)
+    return
+  }
+  attack(g, i, capacity, emit)
+}
+function reload(g: Game, capacity: number, dt: number, emit: Emit) {
   if (g.reload > 0) {
     const old = g.reload
     g.reload = Math.max(0, old - dt)
     if (old > 0.32 && g.reload <= 0.32) {
-      const n = Math.min(2 - g.loaded, g.reserve)
+      const n = Math.min(capacity - g.loaded, g.reserve)
       g.loaded += n
       g.reserve -= n
       emit('load', g.player)
     }
     if (!g.reload) emit('snap', g.player)
-    return
   }
-  if (g.cool > 0) return
+}
+function attack(g: Game, i: Input, capacity: number, emit: Emit) {
   if (i.melee) {
     g.bash = 0.44
     g.cool = 0.52
@@ -236,8 +284,8 @@ function weapon(g: Game, i: Input, dt: number, emit: Emit) {
     target(g, true, emit)
     return
   }
-  if ((i.reload || !g.loaded) && g.reserve && g.loaded < 2) {
-    g.reload = 1.12
+  if ((i.reload || !g.loaded) && g.reserve && g.loaded < capacity) {
+    g.reload = g.weapon === 'jaw' ? jawReload : 1.12
     emit('open', g.player)
     return
   }
@@ -249,7 +297,8 @@ function weapon(g: Game, i: Input, dt: number, emit: Emit) {
     return
   }
   g.loaded--
-  g.cool = 0.32
+  if (g.weapon === 'jaw') g.shots++
+  g.cool = g.weapon === 'jaw' ? jawCycle : 0.32
   g.kick = 0.31
   emit('shot', g.player)
   target(g, false, emit)
@@ -343,7 +392,7 @@ export function step(g: Game, i: Input, dt: number, emit: Emit) {
     return
   }
   g.time += dt
-  for (const k of ['message', 'kick', 'hit', 'cool', 'hurt', 'bash'] as const)
+  for (const k of ['message', 'kick', 'hit', 'cool', 'draw', 'hurt', 'bash'] as const)
     g[k] = Math.max(0, g[k] - dt)
   travel(g, i, dt)
   pickups(g, emit)

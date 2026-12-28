@@ -2,10 +2,11 @@ import { Engine, FreeCamera, Scene, Vector3 as V } from '@babylonjs/core'
 import { weapon } from './gun'
 import { hall } from './hall'
 import { impacts } from './impact'
+import { jawbreaker, recoil } from './jawbreaker'
 import { atmosphere } from './lighting'
 import { mix } from './mix'
 import { spawn } from './razors'
-import { type Emit, newGame, objective, prompt, step } from './rules'
+import { type Emit, type Game, newGame, objective, prompt, step } from './rules'
 
 declare global {
   interface Window {
@@ -18,7 +19,9 @@ const find = (id: string) => document.getElementById(id) as HTMLElement
 const title = document.querySelector('h1') as HTMLElement
 const veil = find('veil'),
   hud = find('hud')
-let g = newGame(),
+let equip: Game['weapon'] | undefined
+let aiming = false
+let g = newGame('jaw'),
   playing = false,
   held = false,
   tapped = false,
@@ -29,6 +32,8 @@ function panel() {
   playing = false
   held = tapped = interact = jump = false
   keys.clear()
+  equip = undefined
+  aiming = false
   if (document.pointerLockElement) document.exitPointerLock()
   veil.hidden = false
   hud.hidden = true
@@ -41,6 +46,7 @@ function panel() {
   button.textContent = pause ? 'Resume' : 'Replay track'
 }
 function display() {
+  find('current').textContent = g.weapon === 'jaw' ? '01  JAWBREAKER' : '02  SHOTGUN'
   find('hp').textContent = String(g.hp)
   find('count').textContent = String(g.loaded)
   find('reserve').textContent = `/ ${g.reserve}`
@@ -65,7 +71,7 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
   }
   button.onclick = () => {
     if (g.result !== 'playing') {
-      g = newGame()
+      g = newGame('jaw')
       reset()
     }
     sound.start()
@@ -84,6 +90,8 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
     keys.add(e.code)
     if (e.repeat) return
     if (e.code === 'Escape') pause()
+    if (e.code === 'Digit1') equip = 'jaw'
+    if (e.code === 'Digit2') equip = 'shotgun'
     if (e.code === 'KeyE') interact = true
     if (e.code === 'Space') jump = true
     if (e.code === 'KeyM') {
@@ -93,10 +101,12 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
   }
   window.onkeyup = (e) => keys.delete(e.code)
   canvas.onmousedown = (e) => {
+    if (playing && e.button === 2) aiming = true
     if (playing && e.button === 0) held = tapped = true
   }
-  window.onmouseup = () => {
-    held = false
+  window.onmouseup = (e) => {
+    if (e.button === 2) aiming = false
+    if (e.button === 0) held = false
   }
   document.onmousemove = (e) => {
     if (!playing || (!document.pointerLockElement && !(e.buttons & 2))) return
@@ -116,6 +126,8 @@ function advance(dt: number, emit: Emit) {
       sprint: keys.has('ShiftLeft'),
       crouch: keys.has('KeyC'),
       jump,
+      equip,
+      aim: aiming,
       fire: held || tapped,
       melee: keys.has('KeyF'),
       reload: keys.has('KeyR'),
@@ -124,6 +136,7 @@ function advance(dt: number, emit: Emit) {
     dt,
     emit,
   )
+  if (g.weapon === equip) equip = undefined
   tapped = interact = jump = false
 }
 async function start() {
@@ -135,9 +148,10 @@ async function start() {
   camera.minZ = 0.025
   camera.maxZ = 270
   camera.fov = 1.12
-  const { model, canyon, material, ...files } = window.house
+  const { model, cannon, canyon, material, ...files } = window.house
   const room = await hall(scene, canyon, material),
     gun = weapon(scene, camera),
+    jaw = await jawbreaker(scene, camera, cannon),
     fx = impacts(scene)
   window.house = {}
   const sound = mix(files)
@@ -164,12 +178,14 @@ async function start() {
     room(g)
     cast(g, dt)
     gun(g)
+    jaw(g)
+    camera.fov = 1.12 - 0.23 * g.aim
     fx.update(dt)
     const dip = Math.min(1, Math.max(0, g.exit - 1.1))
     camera.position.set(g.player.x, g.y + 0.026 * Math.sin(g.pace * 3.7) - dip * 1.15, g.player.z)
     const reveal = Math.min(1, g.exit * 1.5)
     const pitch = playing
-      ? (g.pitch + 0.89 * g.kick ** 2 + 0.047 * g.hurt) * (1 - reveal) + 0.43 * reveal
+      ? (g.pitch + recoil(g) + 0.047 * g.hurt) * (1 - reveal) + 0.43 * reveal
       : 0.23
     const yaw = playing ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) : -0.29
     camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))

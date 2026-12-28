@@ -4,7 +4,7 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
-The [Jawbreaker 02 motion study](HAND-CANNON.md) covers ready, recoil and reload. The open cylinder support and hammer silhouette need a side check in Blender. Actual camera alignment, moving contacts and follow-up fire remain unverified. The playable shotgun is unchanged.
+[Jawbreaker 02](HAND-CANNON.md) is the default in the local House Lights build. The shotgun is on 2. Reviewed the reimported Blender model, side render, hip fire, aim, recoil and reload in the browser. The first reload inherited drum rotation and sent the hand across the wrong side. Shared toolkit 8b3a880 documents the check, verified in the starter and mirrored locally. Public showcase unchanged. Art and handling await player feedback.
 
 House Lights now uses a shadowed sunset, depth-based ambient occlusion, drifting embers and volumetric light through the haze. Compare the [old lift](../outputs/qa/house-before-light/trip280.jpg) with the [powered lift](../outputs/qa/house/trip280.jpg). Both routes, retry and pause passed in desktop Chrome with full and reduced effects. A short 1280×720 opening sample measured 7.0 ms median frame interval and 13.7 ms at the 95th percentile. Lower-end hardware and sustained combat performance remain unmeasured. Local toolkit commit 63d8548 adds the actor light budget check to both lighting guides. Starter verification passed.
 

@@ -2,6 +2,8 @@
 
 ## House Lights
 
+Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active. Fire once from the bridge, move while reloading and fire again. Press 2 for the shotgun and 1 to return. Check that each gun keeps its ammo. Ammo boxes give 12 rounds and six shells. Run `node tests/jawbreaker.mjs` to check cadence, damage, reloads and inventory. The standalone build also requires the [Jawbreaker GLB](HAND-CANNON.md#playable-version).
+
 Compare the bridge, breaker and lift in the default build and with `#lite` appended to the file URL. Reload after changing the hash. Lite retains distance fog and direct lights but skips dynamic shadows, volumetric scattering and screen-space ambient occlusion. Run `node tests/house-browser.mjs --lite` for separate captures in outputs/qa/house-lite.
 
 Open [House Lights](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
