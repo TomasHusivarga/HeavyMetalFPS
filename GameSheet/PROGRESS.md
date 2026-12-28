@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [muscle study](../assets/bosses/black-mass-unbound/black-mass-fibers.blend) adds directional grain, varied wetness and a separate collection of raised fibers. Checked four views and matched shoulder close-ups. The 354 existing meshes retain their vertex positions and topology. The 18 drops still loop. Motion of the added fibers awaits rigging.
+
 The [battle damage study](../assets/bosses/black-mass-unbound/black-mass-scarred.blend) adds persistent wounds and weapon strikes. Checked four Cycles views and the existing 18 animated drops. Only one blade, its rim and one coffin changed among the original meshes. The added details still need rig attachment.
 
 The [blood and texture study](../assets/bosses/black-mass-unbound/black-mass-blood.blend) adds material-specific wear and animated blood in a separate collection. The 72-frame loop uses 18 staggered drops at 24 fps. Each strand stays anchored during stretching and each bead reaches the floor. The boss itself remains unrigged. Test moving attachments and sprite readability after rigging.

@@ -2,7 +2,9 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
-[Current Blender scene](black-mass-scarred.blend) · [Front](../../../outputs/black-mass/scars/front.png) · [Profile](../../../outputs/black-mass/scars/profile.png) · [Rear](../../../outputs/black-mass/scars/rear.png) · [Three-quarter](../../../outputs/black-mass/scars/portrait.png)
+[Current Blender scene](black-mass-fibers.blend) · [Front](../../../outputs/black-mass/fibers/front.png) · [Profile](../../../outputs/black-mass/fibers/profile.png) · [Rear](../../../outputs/black-mass/fibers/rear.png) · [Three-quarter](../../../outputs/black-mass/fibers/portrait.png)
+
+The [muscle pass](../../../scripts/black_mass_fibers.py) runs on the [scarred scene](black-mass-scarred.blend). Compare the shoulder [before](../../../outputs/black-mass/fibers/before.png) and [after](../../../outputs/black-mass/fibers/after.png) under identical lighting. Keep the Bundle and Rest attributes when rigging. Bind the raised fascia curves to their host muscles and check for sliding on a full swing.
 
 The [damage pass](../../../scripts/black_mass_damage.py) starts from the [blood study](black-mass-blood.blend). The scythe notches and coffin punctures are mesh cuts. The Battle damage collection holds the brow fracture, stapled shoulder, impact rims and embedded nails. Bind these details with their host surfaces during rigging. The [drip preview](../../../outputs/black-mass/blood/drip.mp4) predates the scars.
 
