@@ -2,7 +2,9 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
-[Maul motion review](bellbreaker.html?maul) · [Running pounce](../../../outputs/black-mass/motion/maul.mp4) · [Maul scene](black-mass-maul.blend) · [Proposed moves](fight.md)
+[Maul motion review](bellbreaker.html?maul) · [Hunting pounce](../../../outputs/black-mass/motion/maul-hunt.mp4) · [Hunting scene](black-mass-maul-hunt.blend) · [Proposed moves](fight.md)
+
+[Original Maul](../../../outputs/black-mass/motion/maul.mp4) · [Original scene](black-mass-maul.blend) · [Half-speed comparison, original on left](../../../outputs/black-mass/motion/maul-compare.mp4)
 
 The [Maul builder](../../../scripts/black_mass_maul.py) starts from the Bellbreaker controls, adds independent leg movement and replaces the stationary action. The [motion check](../../../scripts/check_black_mass_maul.py) evaluates the saved scene. The camera follows a single forward attack. Replaying cuts back to the start.
 

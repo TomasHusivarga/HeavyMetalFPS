@@ -27,6 +27,7 @@
   <button id="speed" aria-pressed="false">Half speed</button>
   <button id="replay">Replay</button>
   <button id="switch">Watch Maul</button>
+  <button id="original">Original Maul</button>
   <output></output>
 </footer>
 <script>
@@ -37,22 +38,26 @@
   const toggle = document.querySelector('#switch');
   const poses = [...document.querySelectorAll('nav button')];
   const taunt = poses.map(button => [button.value, button.textContent]);
-  const maul = [[14,'Running rake'],[23,'Coil'],[32,'Pounce'],[38,'Hook'],[41,'Landing'],[46,'Skid']];
+  const original = [[14,'Running rake'],[23,'Coil'],[32,'Pounce'],[38,'Hook'],[41,'Landing'],[46,'Skid']];
+  const maul = [[22,'Coil'],[25,'Push off'],[30,'Reach'],[34,'Hook'],[35,'Forefoot'],[40,'Rear catch']];
   let hunting = false;
-  function showMove(attack) {
+  function showMove(attack, previous = false) {
     hunting = attack;
-    const name = attack ? 'Maul' : 'Bellbreaker';
-    const sequence = attack ? maul : taunt;
+    const name = previous ? 'Original Maul' : attack ? 'Maul' : 'Bellbreaker';
+    const sequence = previous ? original : attack ? maul : taunt;
     document.title = document.querySelector('h1').textContent = name + ' · The Black Mass Unbound';
     poses.forEach((button, i) => {
       [button.value, button.textContent] = sequence[i];
     });
-    toggle.textContent = attack ? 'Watch Bellbreaker' : 'Watch Maul';
+    toggle.textContent = attack && !previous ? 'Watch Bellbreaker' : 'Watch Maul';
+    document.querySelector('#original').hidden = previous;
     clip.defaultPlaybackRate = clip.playbackRate;
-    clip.src = '../../../outputs/black-mass/motion/' + name.toLowerCase() + '.mp4';
+    const file = previous ? 'maul' : attack ? 'maul-hunt' : 'bellbreaker';
+    clip.src = '../../../outputs/black-mass/motion/' + file + '.mp4';
     clip.play();
   }
-  toggle.onclick = () => showMove(!hunting);
+  toggle.onclick = () => showMove(!hunting || document.querySelector('#original').hidden);
+  document.querySelector('#original').onclick = () => showMove(true, true);
   if (location.search === '?maul') showMove(true);
   for (const button of document.querySelectorAll('nav button')) {
     button.onclick = () => {

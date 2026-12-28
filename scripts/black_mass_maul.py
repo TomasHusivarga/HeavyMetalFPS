@@ -11,17 +11,17 @@ folder = root / 'assets/bosses/black-mass-unbound'
 scene = bpy.context.scene
 assert Path.cwd() == root and Path(bpy.data.filepath) == folder / 'black-mass-bellbreaker.blend'
 assert scene.name == '01 | Cold steel' and scene['role'] == 'BOSSFIGHT'
-target = folder / 'black-mass-maul.blend'
+target = folder / 'black-mass-maul-hunt.blend'
 draft = '--draft' in sys.argv
 if not draft and target.exists():
     raise FileExistsError(target)
-job = root / 'outputs/disposable/maul'
+job = root / 'outputs/disposable/stalk'
 job.mkdir(parents=True, exist_ok=True)
 (job / '.keep').touch()
 scene.frame_set(1)
 scene.frame_end = 60
 scene.timeline_markers.clear()
-scene.render.filepath = '//../../../outputs/disposable/maul/hunt-'
+scene.render.filepath = '//../../../outputs/disposable/stalk/hunt-'
 scene.cycles.samples = 4
 objects = scene.objects
 rig = bpy.data.collections['Bellbreaker | controls']
@@ -72,17 +72,19 @@ def key(obj,matrix,f):
 
 
 def travel(f):
+    if f <= 21:
+        return (21-f)*.73+16.26
     if f <= 25:
-        return (25-f)*.73+12.6
-    if f <= 39:
-        return (39-f)*.9
-    t = min(1,(f-39)/12)
-    return -5.4*t*(2-t)
+        return 16.26-.73*(f-21)-.04625*(f-21)**2
+    if f <= 35:
+        return 12.6-1.1*(f-25)
+    t = min(1,(f-35)/(14/1.1))
+    return 1.6-7*t*(2-t)
 
 
 def flight(f):
-    t = max(0,min(1,(f-25)/14))
-    return 12.6*t*(1-t)
+    t = max(0,min(1,(f-25)/10))
+    return 5.2*t*(1-t)
 
 
 def bind_leg(obj,control,weight):
@@ -96,6 +98,21 @@ def bind_leg(obj,control,weight):
     mod.vertex_group = group.name
     mod.matrix_inverse = obj.matrix_world.copy()
 
+
+pelvis = driver('Haunches')
+pelvis.parent = objects['Load']
+for obj in list(bpy.data.collections['Trunk'].objects):
+    group = obj.vertex_groups.new(name='Lumbar flex')
+    for v in obj.data.vertices:
+        group.add([v.index],smooth((v.co.y-.1)/3.3),'REPLACE')
+    mod = obj.modifiers.new('Lumbar flex','HOOK')
+    mod.object = pelvis
+    mod.vertex_group = group.name
+    mod.matrix_inverse = Matrix.Identity(4)
+for obj in bpy.data.collections['Battle damage'].objects:
+    center = sum((Vector(v) for v in obj.bound_box),Vector())/8
+    if (obj.matrix_world @ center).y>4:
+        obj.parent = pelvis
 
 legs = []
 for side,sign in [('L',1),('R',-1)]:
@@ -111,12 +128,12 @@ for side,sign in [('L',1),('R',-1)]:
             else:
                 obj.modifiers.clear()
                 obj.parent = knee
-                bind_leg(obj,objects['Load'],lambda z:smooth((z-2.45)/1.66))
+                bind_leg(obj,pelvis if rear else objects['Load'],lambda z:smooth((z-2.45)/1.66))
                 bind_leg(obj,foot,lambda z:smooth((2.26-z)/1.37))
         shift = 0 if sign==1 else -2
         contacts = [(a+shift,b+shift) for a,b in (
-            [(-2,1),(10,13),(22,25),(46,49),(55,68)] if rear else
-            [(-8,-5),(4,7),(16,19),(41,44),(51,68)])]
+            [(-2,1),(10,13),(22,25),(42,45),(51,68)] if rear else
+            [(-8,-5),(4,7),(16,19),(37,40),(46,49),(55,68)])]
         legs.append((foot,knee,rear,sign,contacts))
 
 
@@ -135,22 +152,28 @@ def gait(f,leg):
             t = (f-b)/(start-b)
             arc = math.sin(math.pi*t)
             if start-b>14:
+                lead = f+(1 if sign<0 else 0)
                 if rear:
-                    reach = curve(f,(b,plant(a,b)-travel(b)),(29,2.4),(34,1.9),(41,-1.15),(start,plant(start,end)-travel(start)))
-                    height = flight(f)*.82 + 1.32*arc
+                    reach = curve(lead,(b+(sign<0),plant(a,b)-travel(b)),(28,3.05),(31,2.25),(36,-1.04),(start+(sign<0),plant(start,end)-travel(start)))
+                    height = flight(f)*.86 + .94*arc + .45*math.sin(math.pi*t)**4
                 else:
-                    reach = curve(f,(b,plant(a,b)-travel(b)),(23,1.6),(26,.2),(32,-2.36),(37,-2.18),(start,plant(start,end)-travel(start)))
-                    height = flight(f)+1.48*arc
+                    reach = curve(lead,(b+(sign<0),plant(a,b)-travel(b)),(22,1.4),(25,.54),(31,-1.92+.32*sign),(start+(sign<0),plant(start,end)-travel(start)))
+                    height = flight(f)*.82 + 1.22*arc + .52*math.exp(-((lead-25)/2.3)**2)
                 y = travel(f)+reach
             else:
                 y = plant(a,b)+(plant(start,end)-plant(a,b))*smooth(t)
                 height = (1.34 if rear else 1.56)*arc*min(1,.17+abs(plant(a,b)-plant(start,end))*.22)
             angle = min(30,26*height)*arc*math.cos(math.pi*t)
+            if start-b>14:
+                angle = arc*27*math.cos(math.pi*t)
+                if rear:
+                    angle = curve(f,(25,0),(29,53),(32,38),(start-3,-18),(start,0))
             break
     key(foot,pose(base,(angle,0,0),(0,y,height)),f)
-    bend = (y-travel(f))*.54+(.31 if rear else -.32)*math.sin((f-1)*math.tau/12)
+    bend = (y-travel(f))*.73+(.31 if rear else -.32)*math.sin((f-1)*math.tau/12)
     pivot = (sign*1.74,3.04,2.52) if rear else (sign*2.99,.23,2.53)
-    key(knee,pose(pivot,(-bend*18,0,0),(0,travel(f)+bend,.54*height+.46*flight(f))),f)
+    flex = curve(f,(19,0),(23,-.52),(27,0),(34,0),(38,-.4),(44,0))
+    key(knee,pose(pivot,(bend*12,0,0),(0,travel(f)+bend,.55*height+.45*flight(f)+flex)),f)
 
 
 camera = scene.camera
@@ -184,8 +207,8 @@ for i in range(-5,12):
 
 tips = {side:min(objects['Reaper '+side+' Honed steel'].data.vertices,key=lambda v:v.co.z).co.copy() for side in ('L','R')}
 hits = {}
-for label,frame in [('Gallop',1),('Rake',14),('Coil',22),('Launch',25),('Full reach',32),
-                    ('Hook',38),('Front catch',39),('Rear catch',44),('Reset',55)]:
+for label,frame in [('Gallop',1),('Rake',14),('Coil',22),('Launch',25),('Full reach',30),
+                    ('Hook',34),('Front catch',35),('Rear catch',40),('Reset',55)]:
     scene.timeline_markers.new(label,frame=frame)
 
 for f in range(1,61):
@@ -193,27 +216,31 @@ for f in range(1,61):
     air = flight(f)
     phase = (f-3)*math.tau/12
     run = 1-smooth((f-19)/6)
-    compression = curve(f,(1,-.28),(19,-.28),(23,-.88),(26,0),(38,0),(42,-.91),(49,-.18),(55,-.56),(60,-.41))
-    pitch = run*6*math.sin(phase)+curve(f,(1,3),(20,3),(23,6),(26,-12),(32,-2),(39,10),(43,7),(49,-2),(60,4))
-    twist = run*3*math.sin(phase)+curve(f,(1,0),(10,8),(15,-9),(21,0),(30,6),(36,7),(40,-8),(46,2),(60,0))
+    compression = curve(f,(1,-.28),(19,-.28),(22,-1.08),(25,-.27),(35,-.27),(38,-1.04),(45,-.3),(55,-.56),(60,-.41))
+    pitch = run*6*math.sin(phase)+curve(f,(1,3),(20,3),(22,4),(25,-5),(30,0),(35,7),(38,10),(43,1),(50,4))
+    twist = run*3*math.sin(phase)+curve(f,(1,0),(10,8),(15,-9),(21,0),(28,3),(32,5),(36,-7),(42,3),(53,0))
     torso = pose((0,1,4),(pitch,twist*.42,twist),(0,y,air+compression-.29*run*math.cos(phase)))
     key(objects['Load'],torso,f)
+    tuck = curve(f,(18,0),(22,1),(27,-.78),(31,-.62),(37,.27),(41,.93),(47,0))
+    key(pelvis,pose((0,1.1,4),(-10*tuck,0,-twist*.46),(0,-.55*tuck,-.18*tuck)),f)
     key(light_carrier,Matrix.Translation((0,y,air*.45)),f)
-    key(objects['Track'],pose((0,-3.15,5.3),(-pitch*.7+curve(f,(1,4),(24,9),(31,6),(38,-7),(42,10),(50,-5),(60,5)),0,-twist*.9)),f)
-    key(objects['Bite'],pose((0,-4,5.12),(curve(f,(1,-25),(10,-20),(14,-2),(21,-28),(29,-21),(36,2),(41,-26),(48,-3),(60,-22)),0,0)),f)
+    reach = curve(f,(18,0),(22,.22),(28,1),(34,1),(38,.18),(44,0))
+    key(objects['Track'],pose((0,-3.15,5.3),(-pitch+curve(f,(1,4),(23,4),(30,9),(34,4),(38,7),(44,-2),(60,5)),0,-twist*.9),(0,-.49*reach,-.29*reach)),f)
+    key(objects['Bite'],pose((0,-4,5.12),(curve(f,(1,-25),(10,-20),(14,-2),(21,-28),(29,-21),(34,2),(38,-29),(46,-3),(60,-22)),0,0)),f)
     key(objects['Aftershock'],pose((0,-.8,5.8),(run*5*math.sin(phase-1)+curve(f,(1,4),(23,9),(30,-4),(39,13),(45,-8),(55,0)),0,-twist*.6)),f)
     for leg in legs:
         gait(f,leg)
     for side,sign in [('L',1),('R',-1)]:
         t = f if sign==1 else f-2
         rake = curve(f,(1,0),(9,-.35),(15,1),(20,0)) if sign==1 else 0
-        cut = curve(t,(1,0),(23,0),(29,-.48),(34,-.31),(38,1),(41,.93),(49,-.25),(60,0))
-        fold = curve(t,(1,0),(20,0),(26,.55),(33,1),(38,0),(47,0),(53,.34),(60,0))
+        cut = curve(t,(1,0),(22,0),(26,.26),(31,.47),(34,.91),(38,.95),(46,-.1),(60,0))
+        fold = curve(t,(1,0),(20,0),(25,.36),(30,.52),(34,0),(47,0),(53,.34),(60,0))
         yaw = -sign*(28*cut+34*rake+5*run*math.sin(phase))
         elbow = pose((sign*4.47,-3.86,2.88),(-12*fold,sign*(8*fold-6*rake),yaw*.52))
-        goal = air+curve(t,(1,1.52),(21,1.52),(25,1.01),(32,3.72),(34,3.47),(38,.018),(43,.018),(50,1.7),(60,.62))
+        goal = air+curve(t,(1,1.52),(21,1.52),(23,.63),(29,1.84),(31,1.62),(34,.018),(39,.018),(46,1.52),(60,.62))
+        goal -= air*smooth((t-31)/3)
         goal += run*(.68*sign*math.cos(phase)+.36*rake)
-        if t>=38 and t<=43:
+        if 34<=t<=39:
             goal = .018
         def swing(angle):
             return pose((sign*1.76,-2,4.01),(angle,-sign*(6+9*fold),yaw))
@@ -228,7 +255,7 @@ for f in range(1,61):
         assert abs(point.z-goal)<.01,(f,side,point,goal)
         key(objects['Shoulder '+side],swing(angle),f)
         key(objects['Scythe '+side],elbow,f)
-        if t in (38,40,42):
+        if t in (34,36,38):
             hits[f,side] = point
     cam_y = -29.8 + .84*y
     camera.location = (11+.94*y,cam_y,5.3+run*1.6)
@@ -269,7 +296,12 @@ else:
     bpy.ops.wm.open_mainfile(filepath=str(target))
     scene = bpy.context.scene
     scene.cycles.device = 'CPU'
-for f in ([4,14,23,30,36,39,43,51,60] if draft else range(1,61)):
+frames = [22,25,28,30,33,35,38,41,46] if draft else range(1,61)
+for f in ([] if '--scene-only' in sys.argv else frames):
     scene.frame_set(f)
+    if draft and '--profile' in sys.argv:
+        scene.camera = scene.objects['Profile']
+        scene.camera.location.y = travel(f)-1.75
+        scene.camera.data.ortho_scale = 21
     scene.render.filepath = str(job / (('test' if draft else 'hunt')+f'-{f:04d}.png'))
     bpy.ops.render.render(write_still=True)

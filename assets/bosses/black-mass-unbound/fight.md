@@ -23,7 +23,9 @@ Start with single moves. Below half health, allow Coffin Run to lead into Rake o
 
 ## Maul
 
-The 60-frame take opens in full stride. Frame 14 brings a running cut. At 23 the beast compresses, leaving the ground after 25 and flying through 38. The lead blade strikes at 38, the first forefoot catches at 39 and the second hook arrives at 40. The rear feet catch from 44. Momentum carries the body past the first landing while both hooks rake the floor. Test the first-person view with heading locked at takeoff. The player should be able to bait a miss and fire into the flank.
+The [Serengeti lioness hunt](https://lbah.com/wildlife-photography-blog/lioness-on-the-hunt/) informed the low approach and the shoulders folding forward at contact. The airborne photographs are soft. The reach and timing are artistic choices for this six-limbed boss. [Cat takeoff research](https://pubmed.ncbi.nlm.nih.gov/7241037/) informed the sequence of hip extension and toe release.
+
+The revised 60-frame take opens in full stride. The running cut comes at frame 14. The hindquarters gather at 22 and drive through 25. The body travels 11 units forward with a 1.3-unit rise. The lead blade hits at 34, the first forefoot catches at 35 and the second hook arrives at 36. The shoulders compress through 38. The first rear foot catches at 40. Test the first-person view with heading locked at takeoff. The player should be able to bait a miss and fire into the flank.
 
 ## Bellbreaker taunt
 
