@@ -30,6 +30,9 @@ try {
     await page.waitForTimeout(300)
     await page.screenshot({ path: resolve(out, `${name}.jpg`), quality: 95 })
   }
+  const play = page.getByRole('link', { name: /Play House Lights/ })
+  assert.ok(await play.isVisible())
+  assert.equal(await play.getAttribute('href'), 'House-Lights.html')
   await shot('Dakka')
   await page.locator('canvas').click()
   await page.waitForFunction(

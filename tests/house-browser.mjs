@@ -57,9 +57,10 @@ try {
   page.on('console', (m) => {
     if (m.text().includes('Unable to compile effect')) errors.push('shader failed')
   })
-  await page.goto(
-    pathToFileURL('outputs/browser-demo/House-Lights.html').href + (lite ? '#lite' : ''),
-  )
+  const url =
+    process.argv.find((arg) => arg.startsWith('https://')) ??
+    pathToFileURL('outputs/browser-demo/House-Lights.html').href
+  await page.goto(url + (lite ? '#lite' : ''), { timeout: 120000 })
   await page.waitForFunction(
     () => !document.querySelector('button').disabled,
     {},

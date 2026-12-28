@@ -74,7 +74,71 @@ def rivet(p, normal, size, bone):
          [size, size, size*.38], steel, bone, 7)
 
 
+def mouth():
+    throat = scene.objects['Open throat']
+    throat.hide_render = throat.hide_viewport = True
+    skull = scene.objects['Cranium']
+    inverse = skull.matrix_world.inverted()
+    for vertex in skull.data.vertices:
+        p = skull.matrix_world @ vertex.co
+        radius = ((p.dot(left)-.645)/.43)**2 + ((p.z-4.62)/.31)**2
+        recess = max(0, min(1, (1-radius)*1.6))
+        cheek = max(0, min(1, (.37-p.dot(left))/.10, (4.99-p.z)/.15, (p.z-4.39)/.16))
+        vertex.co = inverse @ (p - forward*max(0, p.dot(forward)-1.12)*max(recess, cheek))
+
+    rings = [(.105, .078, 1.24), (.16, .111, 1.43), (.205, .13, 1.49),
+             (.226, .151, 1.55), (.249, .18, 1.56), (.269, .209, 1.49),
+             (.356, .234, 1.30), (.382, .248, 1.12)]
+    vertices, faces = [], []
+    n = 32
+    for i, (width, height, depth) in enumerate(rings):
+        for j in range(n):
+            angle = 2*pi*j/n
+            vertices.append(point(.645+width*cos(angle), depth+.095*sin(angle),
+                                  4.62+height*sin(angle)))
+            if i:
+                a = i*n+j
+                b = i*n+(j+1)%n
+                faces.append((a-n, a, b, b-n))
+    faces.append(tuple(range(n)))
+    build('Mouth lining', vertices, faces, 'Cavity', 'Skull')
+    tongue = tube('Tongue', [point(.645, y, z) for y, z in
+                  [(1.31, 4.54), (1.45, 4.508), (1.59, 4.498), (1.68, 4.49), (1.73, 4.484)]],
+                  [.07, .126, .145, .114, .044], 'Gums', 'Jaw', 20)
+    for vertex in tongue.data.vertices:
+        vertex.co.z = 4.5 + (vertex.co.z-4.5)*.37 - .013*max(0, 1-abs(vertex.co.dot(left)-.645)/.04)
+
+
+def lower_bite():
+    for obj in list(scene.objects):
+        if obj.users_collection[0].name[:2] != '06':
+            continue
+        name = obj.name.partition('.')[0]
+        if name in ('Lower fang', 'Lower gum') or (name == 'Gum socket' and obj.vertex_groups.get('Jaw')):
+            obj.hide_render = obj.hide_viewport = True
+
+    # Both sides follow one gum line inside the iron guard.
+    half = [
+        (0, 1.858, 4.448, .147),
+        (.094, 1.845, 4.445, .13),
+        (.183, 1.822, 4.442, .139),
+        (.265, 1.785, 4.448, .186),
+        (.321, 1.713, 4.46, .13),
+        (.355, 1.63, 4.477, .12),
+        (.365, 1.546, 4.49, .113),
+    ]
+    arc = [(-x, y, z, h) for x, y, z, h in reversed(half[1:])] + half
+    centers = [point(.645+x+max(0, -x-.265)*.57, y, z) for x, y, z, _ in arc]
+    tube('Gingiva', centers, [.071]*len(arc), 'Gums', 'Jaw', 14)
+    for p, (x, _, _, height) in zip(centers, arc):
+        lean = -left*x*.058 - forward*.014
+        tube('Incisor', [p, p+up*.061, p+up*height*.72+lean*.42, p+up*height+lean],
+             [.03, .036, .025, .002], 'Tobacco ivory', 'Jaw', 12)
+
+
 def bite():
+    mouth()
+    lower_bite()
     objects = list(scene.objects)
     for obj in objects:
         if obj.users_collection[0].name[:2] != '06':
@@ -103,21 +167,16 @@ def bite():
     for obj in list(scene.objects):
         if obj.users_collection[0].name[:2] != '06' and obj not in parts.objects.values():
             continue
-        if obj.type != 'MESH' or not obj.vertex_groups.get('Jaw'):
+        if obj.type != 'MESH' or not obj.vertex_groups.get('Jaw') or obj.name.startswith(('Incisor', 'Gingiva', 'Tongue')):
             continue
         inv = obj.matrix_world.inverted()
         for v in obj.data.vertices:
             p = obj.matrix_world @ v.co
             t = max(0, min(1, (p.dot(forward)-1.38)/.58))
             v.co = inv @ (p + (up*.052-forward*.052)*t)
-    for x, length in ((.66,.142),(.88,.16),(.97,.172)):
-        p = point(x,1.93-(x-.66)*.42,4.418)
-        tube('Incisor',[p-up*.04,p,p+up*length*.45,p+up*length-forward*.025],
-             [.04,.043,.032,.003],'Tobacco ivory','Jaw',12)
-    for height, bone in [(4.81,'Skull'), (4.42,'Jaw')]:
-        row = [point(x,y,height+dz) for x,y,dz in [
-            (.62,1.91,0),(.82,1.87,-.015),(1,1.77,.01),(1.04,1.59,.035),(.98,1.38,.05)]]
-        tube('Gingiva',row,[.061,.078,.073,.078,.045],'Gums',bone)
+    row = [point(x,y,4.81+dz) for x,y,dz in [
+        (.62,1.91,0),(.82,1.87,-.015),(1,1.77,.01),(1.04,1.59,.035),(.98,1.38,.05)]]
+    tube('Gingiva',row,[.061,.078,.073,.078,.045],'Gums','Skull')
     tube('Masseter',[point(.88,1.18,4.87),point(.96,1.29,4.63),point(.96,1.49,4.44),
                      point(.83,1.74,4.31),point(.64,1.85,4.28)],
          [.1,.135,.12,.1,.085],red,'Jaw',16)

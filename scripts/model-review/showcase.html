@@ -21,11 +21,13 @@ nav{display:flex;gap:4px;position:absolute;top:4%;right:3%;pointer-events:auto}
 button{color:#f8eadd;background:#15151be6;border:1px solid #625955;padding:10px 14px;font:bold 14px system-ui;cursor:pointer}
 button:hover{border-color:#ff9969}button[aria-pressed=true]{background:#ff8952;color:#151213;border-color:#ff8952}button[aria-pressed=true] kbd{color:#32180b}
 footer button{pointer-events:auto;padding:5px 9px}
+header a{display:inline-block;margin-top:8px;padding:10px 15px;background:#ff8952;color:#151213;text-decoration:none;font:bold 14px system-ui;pointer-events:auto}
+header a:hover,header a:focus-visible{background:#ffbc83}
 .playing nav{display:none}
-@media(max-width:850px){nav{left:3%;right:auto;top:15%}button{padding:7px}}
+@media(max-width:850px){nav{left:3%;right:auto;top:calc(4% + 118px)}button{padding:7px}}
 </style>
 <canvas tabindex="0" aria-label="First person model showcase"></canvas>
-<aside><header><small>HEAVY METAL FPS &nbsp; / &nbsp; MODEL SHOWCASE</small><h1>Proving ground</h1></header>
+<aside><header><small>HEAVY METAL FPS &nbsp; / &nbsp; MODEL SHOWCASE</small><h1>Proving ground</h1><a href="House-Lights.html">Play House Lights →</a></header>
 <nav aria-label="Creature motion"><button aria-pressed="true"><kbd>4</kbd>Idle</button><button aria-pressed="false"><kbd>5</kbd>Walk</button><button aria-pressed="false"><kbd>6</kbd>Run</button><button><kbd>V</kbd>Angle</button></nav>
 <footer><strong>Click to play · Esc to release</strong><span><kbd>WASD</kbd>Walk</span><span><kbd>Shift</kbd>Run</span><span><kbd>Space</kbd>Jump</span><span><kbd>C</kbd>Crouch</span><button><kbd>1</kbd>Pit Razor</button><button><kbd>2</kbd>Black Mass</button><span><kbd>3</kbd>Both</span><span><kbd>G</kbd>Gust</span><span><kbd>H</kbd>Hide HUD</span><span><kbd>F</kbd>Fullscreen</span></footer></aside>
 <output>Loading the proving ground…</output>

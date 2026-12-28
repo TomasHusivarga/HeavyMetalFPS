@@ -6,7 +6,7 @@ Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active
 
 Compare the bridge, breaker and lift in the default build and with `#lite` appended to the file URL. Reload after changing the hash. Lite retains distance fog and direct lights but skips dynamic shadows, volumetric scattering and screen-space ambient occlusion. Run `node tests/house-browser.mjs --lite` for separate captures in outputs/qa/house-lite.
 
-Open [House Lights](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
+Open [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/House-Lights.html) or the [offline build](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
 
 Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers shells. Rigging on the right offers health. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
 
@@ -24,7 +24,9 @@ Install dependencies with `npm ci --ignore-scripts` at the root and `npm ci --ig
 
 Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` with NumPy and Pillow. Run `node tests/stride.mjs`, `node scripts/model-review/build-showcase.mjs`, then `node tests/showcase.mjs`. Pass the Pages URL as the first browser test argument to check the published version. The build writes the offline HTML and the four web files in outputs/showcase-pages.
 
-For an approved update, zip index.html, showcase.js, Pit-Razor.glb and Black-Mass.glb at the archive root. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and repeat the live browser test. The previous tag and digest allow rollback.
+Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
+
+After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 

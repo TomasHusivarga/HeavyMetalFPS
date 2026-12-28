@@ -41,6 +41,8 @@ Open [FPS weapon animation](.agents/skills/game-fps-weapon-animation/SKILL.md) a
 
 ## Production
 
+The owner authorizes publishing the browser game to this project's GitHub Pages after every finished feature or fix. Rebuild and test House Lights and the showcase, publish the reviewed package, then verify both live URLs. Keep the existing showcase URL working. This standing approval is specific to this game's browser build.
+
 Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Use [game-ragdoll](.agents/skills/game-ragdoll/SKILL.md) for skeletal physics, knockdowns and physical hit reactions. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.
 
 For new visual directions show numbered concepts and wait for owner selection. For revisions use a current gameplay reference. Use hosted GPT image generation for concepts and save outputs here. Include the following in image prompts.
