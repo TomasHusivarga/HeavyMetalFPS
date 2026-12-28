@@ -1,5 +1,14 @@
 # Hand cannon study
 
+The [bare steel 02 study](../outputs/concepts/hand-cannon/02-bare-steel.png) returns to the middle row of the [original sheet](../outputs/concepts/hand-cannon/01-03.png). The bone cover and three fangs are gone. Compare the exposed steel profile and first-person mockup before modeling.
+
+## Bare steel 02 prompt
+
+Edit only concept 02 of the provided fantasy game art. Isolate the middle row and expand it into a widescreen two-panel illustration of that ONE design. Discard rows 01 and 03 entirely. Left panel: the whole 02 side profile facing left on charcoal, tip and grip in frame. Right panel: the matching 02 first person view with the studded glove in the sunset skull concert arena and monster.
+Make just one change consistently in BOTH panels: remove the tan fossil bone covering from the entire front and remove all three dangling ivory fangs and their mounts. Reveal the simple worn dark steel underneath. Match the smoky charcoal metal, scratches and bright rubbed edges of the original frame. Keep the same compact proportions, same length and the subtly scooped upper contour of 02. Keep the lower edge clean. No replacement decorations, blades, spikes, wings, stripes or glowing lines. Preserve the enormous worn silver fluted cylinder, the snarling cast metal demon with red eyes over the grip, the dark red overlapping leather wraps, studs and all the remaining details as close as possible to the original middle row. Don't remove the small rear demon's teeth. Keep the original art direction, framing and warm light. No typography except 02. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Previous elongated design
+
 The [blackened steel inspection view](../outputs/concepts/hand-cannon/blackened-steel.png) keeps one demon skull at the rear. A narrow crimson inlay, shallow engraving and worn silver edges follow the long stepped profile. The front is free of wings and sculpted skulls.
 
 ## Blackened steel prompt
