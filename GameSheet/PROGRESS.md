@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [public build](https://tomashusivarga.github.io/HeavyMetalFPS/) passed the first-person Chrome test with both assets loaded. Deployment tag `showcase-e25c7c1`. The host's default favicon URL returned 404. See [procedural animation feasibility](PROCEDURAL.md) for the separate browser rig test. The published models remain in their standing poses.
+
 [First-person showcase](../outputs/browser-demo/Dakka-Showcase.html) uses Babylon.js to display both web GLBs on one steel floor with a standing eye height of 1.7 m. The mouse locks on click. Sprint, jump and crouch are enabled. Simple circular collision boundaries approximate the standing creatures. Only chain and fabric motion runs. No combat, AI, level or save state. The original sprite duel remains separate. GitHub Pages uses a manually selected release build to keep large files out of source history.
 
 [The Black Mass Unbound](../outputs/black-mass-runtime/Black-Mass.html) pairs the standing Crucible scene with the web GLB. See [main angles](../outputs/black-mass-runtime/Primary.jpg), [diagonals](../outputs/black-mass-runtime/Diagonal.jpg) and [wind test](../outputs/black-mass-runtime/Black-Mass-wind.mp4). The source has 971,408 triangles including curves. Both exports have 137,534 triangles, 20 bones and three meshes. The web file is 21,778,796 bytes and the PNG master is 28,080,624 bytes. Both passed glTF validation and Blender reimport. Eight rest poses had 98.70–99.12% silhouette intersection over union. The web model has brighter worn metal, less rim light and fewer raised fibers. Falling drops are omitted.
