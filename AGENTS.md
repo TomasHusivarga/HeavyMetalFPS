@@ -2,6 +2,12 @@
 
 Work from the root of this game's own Git repository. Read profiles/game.yaml, GameSheet/DESIGN.md and GameSheet/PROGRESS.md first. A blank field means undecided. Current owner instructions and this game's approved direction govern the work. Never import another game's briefs, approvals, schedule, partner roles, contacts or pending tasks.
 
+## FPS Design Field Guide
+
+Before every task in this project, including follow-ups, check the [FPS Design Field Guide](outputs/FPS-Design-Field-Guide.md) alongside the project files above. Read the opening decision sheet and the sections relevant to the task before planning, generating concepts, editing or testing. Use the applicable chapter 07 checks when evaluating work. The guide contains research and proposals. Current owner decisions and approved designs take priority.
+
+The combined guide lives in an ignored output folder. If it is missing, read the same guide in [GameSheet/FPS-Research](GameSheet/FPS-Research/), starting with 00-start.md and following the numbered chapters.
+
 ## Shared improvements
 
 Whenever the owner adds or improves a skill, tool, technique, workflow or recurring fix, check D:\GameDevToolkit for the shared source. In the same task, update that source and its relevant checks with the reusable part, even when a local skill also needs an update. Follow the toolkit's AGENTS.md, test the change and commit it separately. Keep game content, creative choices, private data, paths and bindings local. If access or verification fails, record the pending contribution and report it. Never propagate updates into another game automatically.

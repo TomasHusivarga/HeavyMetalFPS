@@ -1,5 +1,9 @@
 # AI Game Lab
 
+## House Lights concept review
+
+[Round 01](HOUSE-LIGHTS-ROUND-01.md) awaits owner selection. The field guide informed the dock and gantry tradeoff in 01C. No runtime edits or deployment for this review.
+
 ## House Lights level integrity
 
 Baseline 2d4a4cf. Pressing diagonally into the rear bridge rail near (2.61, 29.6) could push the player across the rail to x = -5.4. Axis sweeps now preserve contact and clamp forward travel. Corrected cover rays, bridge support, mounted signs and fixtures, supply placement and the moving lift opening. The stage, trim, contact shadows, fallen actors and floor marks follow the descent. Boarding requires grounded feet within the platform.
