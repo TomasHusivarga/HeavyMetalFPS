@@ -1,6 +1,12 @@
 # The Black Mass Unbound
 
-**BOSSFIGHT** · Front concept approved · Blender model pending
+**BOSSFIGHT** · Front concept approved · Static model pending visual review
+
+[Blender 5.2.5 scene](black-mass.blend) · [Front render](../../../outputs/black-mass/front.png) · [Profile](../../../outputs/black-mass/profile.png) · [Rear](../../../outputs/black-mass/rear.png) · [Three-quarter](../../../outputs/black-mass/portrait.png)
+
+The scene faces negative Y. Collections separate the anatomy, armor and studio. Keep the editable scene and recovery copy locally. The [builder](../../../scripts/black_mass.py) recreates the initial study from the project root in a fresh Blender session and refuses to overwrite an existing model. Later manual changes need their own file backup.
+
+The claws use the front layout on both sides. The scythes sit at matching depths and overlap in profile. The jaw, arm bends, plate seams and chain attachments need a sculpt and clearance pass before rigging. Materials are procedural. The geometry contains overlapping shells and has no UV unwrap or weights.
 
 | View | Blender reference |
 | --- | --- |

@@ -13,6 +13,7 @@ dist/
 build/
 coverage/
 *.blend1
+/assets/bosses/black-mass-unbound/*.blend
 *.pfx
 *.keystore
 *.jks
