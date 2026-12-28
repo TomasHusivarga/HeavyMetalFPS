@@ -1,8 +1,12 @@
 # The Black Mass Unbound
 
-**BOSSFIGHT** · Front concept approved · Static model pending visual review
+**BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
-[Current Blender scene](black-mass-axilla.blend) · [Front render](../../../outputs/black-mass/axilla/front.png) · [Profile](../../../outputs/black-mass/axilla/profile.png) · [Rear](../../../outputs/black-mass/axilla/rear.png) · [Three-quarter](../../../outputs/black-mass/axilla/portrait.png)
+[Current Blender scene](black-mass-blood.blend) · [Drip loop](../../../outputs/black-mass/blood/drip.mp4) · [Front](../../../outputs/black-mass/blood/front.png) · [Profile](../../../outputs/black-mass/blood/profile.png) · [Rear](../../../outputs/black-mass/blood/rear.png) · [Three-quarter](../../../outputs/black-mass/blood/portrait.png)
+
+Play frames 1–72 at 24 fps. The blood collection contains anchored strands, falling beads, torn tissue and floor spatter. Hide it to inspect the underlying material stains. The motion is keyed for this stance. Attach emission points to the rig and check clearance during attacks before exporting sprites. Keep floor spatter separate from moving sprites.
+
+The [surface pass](../../../scripts/black_mass_blood.py) runs in Blender with the [scythe study](black-mass-axilla.blend) open and the game root as working directory. It saves a new scene and refuses to replace the finished file. Muscle, mane and fang shaders read the Strand attribute from the original mesh rings. Rebuild that attribute after topology changes.
 
 Keep one coffin on the outside of each shoulder. The front and rear expose muscle and spikes. This direction supersedes the reference plates. The [original study](black-mass.blend) is retained for comparison.
 

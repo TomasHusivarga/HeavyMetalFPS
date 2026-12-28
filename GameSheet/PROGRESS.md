@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [blood and texture study](../assets/bosses/black-mass-unbound/black-mass-blood.blend) adds material-specific wear and animated blood in a separate collection. The 72-frame loop uses 18 staggered drops at 24 fps. Each strand stays anchored during stretching and each bead reaches the floor. The boss itself remains unrigged. Test moving attachments and sprite readability after rigging.
+
 The [revised scythe study](../assets/bosses/black-mass-unbound/black-mass-axilla.blend) mounts both arms under the shoulders beside the ribs. Blender mesh intersection checks found the arms clear of the forelegs and coffins in the resting pose. Both blade tips retain their previous coordinates. Reviewed four Cycles views. The roots overlap the torso and ribs at the attachment. Check deformation there when rigging.
 
 [The Black Mass Unbound](../assets/bosses/black-mass-unbound/README.md) is tagged BOSSFIGHT. The front concept is approved. Side and rear are inferred modeling references pending review.
