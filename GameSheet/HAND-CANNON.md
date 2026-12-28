@@ -1,6 +1,14 @@
 # Hand cannon study
 
-The [cast skull study](../outputs/concepts/hand-cannon/cast-skull.png) replaces the rejected wings with a worn silver skull just ahead of the cylinder. This version keeps the smaller demon at the rear. The placement and scale are open for review.
+The [blackened steel inspection view](../outputs/concepts/hand-cannon/blackened-steel.png) keeps one demon skull at the rear. A narrow crimson inlay, shallow engraving and worn silver edges follow the long stepped profile. The front is free of wings and sculpted skulls.
+
+## Blackened steel prompt
+
+Edit this fantasy game painting. Remove the large silver human skull decoration in the center of the image. Continue the existing elongated blackened steel surface through that area, with a clean stepped silhouette, narrow worn silver edges and a subtle shallow dark engraved pattern. Keep the small red-eyed demon face above the dark red leather grip as the sole ornament on the hand cannon. No wings or extra ornaments. Preserve the rest of the painting, including the glove, pose, sunset, arena, monster, composition and aspect ratio. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Rejected side skull
+
+The [cast skull study](../outputs/concepts/hand-cannon/cast-skull.png) placed a second skull ahead of the cylinder.
 
 ## Cast skull prompt
 
