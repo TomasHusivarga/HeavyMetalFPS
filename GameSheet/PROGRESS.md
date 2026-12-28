@@ -14,7 +14,7 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
-Three common melee enemy studies are ready for selection. [06 Pit Razor](../outputs/concepts/melee/06-pit-razor.png) rushes with paired cleavers. [07 The Snare](../outputs/concepts/melee/07-the-snare.png) hooks players into biting range. [08 Jawbreaker](../outputs/concepts/melee/08-jawbreaker.png) runs on iron knuckles and slams a fist down. These are alternative pitches for one role. Await selection before modeling.
+All three regular enemies are approved at concept level. Work one at a time. [Pit Razor](../outputs/browser-demo/Pit-Razor.html) is the first playable duel, built with plain Canvas and 21 front-facing Blender poses. This is a prototype for combat timing. The detailed look, directional views and final engine remain open. The Snare and Jawbreaker are deferred.
 
 [Full run](../outputs/black-mass/motion/full-run.mp4) joins Counterroll frames 1–75 to Brace frames 76–183. The camera moves into the recovery angle over frames 53–75. Verified the combined rig against both Blender sources, inspected the joins, listened to the encoded mix and tested all nine viewer entries in headless Chrome. Both streams run 7.625 seconds at 24 fps and 48 kHz stereo. The fixed mix measures −11.9 LUFS and −2.1 dBTP. Review the flow in real time before gameplay integration.
 

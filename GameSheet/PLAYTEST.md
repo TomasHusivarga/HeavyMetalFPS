@@ -1,5 +1,13 @@
 # First repeatable playtest
 
+## Pit Razor duel
+
+Open [Pit-Razor.html](../outputs/browser-demo/Pit-Razor.html) in desktop Chrome. Press Enter. Wait about 0.8 seconds and fire twice with Space, about half a second apart. One centered hit should stagger him. The second should finish him. Press Enter for a rematch and let him swing. Check for 75 health, then pause with Escape. Repeat with a sidestep as he draws back his cleavers. A clean close hit during wind-up should interrupt the attack.
+
+Verified the win, rematch, damage and pause in headless Chrome. Run `node tests/pit_razor.cjs` for the missed shot, reload, dodge, point-blank kill and restart checks. Physical mouse feel and audio balance need player review.
+
+To rebuild from the game root, run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pit_razor.py` with Blender 5.2.5, then `python -B scripts/build_duel.py`. The output is a standalone HTML file and ZIP. Generated assets stay local. The build embeds shot, iron, roar and crash WAVs from `outputs/black-mass/motion/foley/source` when available. A source-only checkout builds silently without those recordings.
+
 Record one real player action from launch through visible feedback and recovery. Use the same scenario after each relevant change.
 
 ## Weapon feel

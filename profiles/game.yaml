@@ -2,27 +2,42 @@ game:
   name: ""
   genre: ""
   core_loop: ""
-  camera_perspective: ""
+  camera_perspective: "First person"
 
 development:
-  engine_or_framework: ""
+  engine_or_framework: "Canvas 2D (duel prototype only)"
   version: ""
-  language: ""
-  project_directory: ""
-  entry_point: ""
-  save_namespace: ""
+  language: "JavaScript"
+  project_directory: "demo"
+  entry_point: "outputs/browser-demo/Pit-Razor.html"
+  save_namespace: "dakka.pit-razor.duel"
   commands:
     setup: ""
     launch: ""
-    test: ""
+    test: "node tests/pit_razor.cjs"
     capture: ""
-    build: ""
+    build: "python -B scripts/build_duel.py"
 
 art_direction:
   summary: "A gritty heavy metal power fantasy for guys, with adult pin-up glamour and a brash sense of humor."
   visual_references:
     - "Factorio for modern, detailed pre-rendered sprites and fluid animation at gameplay scale."
   approved_assets:
+    - id: pit-razor
+      name: Pit Razor
+      tags: [regular, melee]
+      approval: concept
+      reference: outputs/concepts/melee/06-pit-razor.png
+    - id: the-snare
+      name: The Snare
+      tags: [regular, melee]
+      approval: concept
+      reference: outputs/concepts/melee/07-the-snare.png
+    - id: jawbreaker
+      name: Jawbreaker
+      tags: [regular, heavy, melee]
+      approval: concept
+      reference: outputs/concepts/melee/08-jawbreaker.png
     - id: black-mass-unbound
       name: The Black Mass Unbound
       tags: [bossfight]
@@ -32,8 +47,8 @@ art_direction:
     - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 
 technical:
-  target_platforms: []
-  input_devices: []
+  target_platforms: [desktop-browser]
+  input_devices: [keyboard, mouse]
   renderer: ""
   world_units: ""
   scale_conventions: ""

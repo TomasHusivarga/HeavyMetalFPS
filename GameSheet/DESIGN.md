@@ -23,6 +23,10 @@ All enemies must be nonhuman. Design original creatures whose anatomy suggests t
 
 The owner rejected Concept 02's literal animal and instrument combinations. Concept 03's chained reliquary led to the hybrid in Concept 04. Concept 05 is the approved front design for [The Black Mass Unbound](../assets/bosses/black-mass-unbound/README.md), tagged **BOSSFIGHT**. A transformation from the reliquary remains a proposal.
 
+### Regular melee enemies
+
+The approved standard variants are [Pit Razor](../outputs/concepts/melee/06-pit-razor.png) with dual cleavers and [The Snare](../outputs/concepts/melee/07-the-snare.png) with a hooked chain. [Jawbreaker](../outputs/concepts/melee/08-jawbreaker.png) is a larger, tougher regular enemy. Focus the browser demo on one opponent at a time, starting with Pit Razor.
+
 ### Weapon impact
 
 Shooting and killing monsters is the first thing to prove. Each weapon should leave unmistakable evidence of how the fight went. Keep movement and aim responsive through recoil and every kill. Trigger the shot immediately, regardless of the musical beat.
