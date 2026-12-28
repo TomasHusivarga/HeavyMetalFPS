@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Code Quality"
+  short_description: "Apply game code quality to coding tasks"
+  default_prompt: "Use $game-code-quality for the current game task."
+policy:
+  allow_implicit_invocation: true

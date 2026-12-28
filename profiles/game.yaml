@@ -7,14 +7,14 @@ game:
 development:
   engine_or_framework: "Canvas 2D (duel prototype only)"
   version: ""
-  language: "JavaScript"
+  language: "TypeScript"
   project_directory: "demo"
   entry_point: "outputs/browser-demo/Pit-Razor.html"
   save_namespace: "dakka.pit-razor.duel"
   commands:
-    setup: ""
+    setup: "npm ci --ignore-scripts"
     launch: ""
-    test: "node tests/pit_razor.cjs"
+    test: "npm run check"
     capture: ""
     build: "python -B scripts/build_duel.py"
 

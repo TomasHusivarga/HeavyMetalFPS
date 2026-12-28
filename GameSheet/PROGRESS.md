@@ -8,11 +8,13 @@ The owner favors a finite, story-driven FPS campaign. [Dead Air](DESIGN.md#campa
 
 Prove weapon feel on one monster with the shotgun and nailgun before expanding the roster. The effects and wall attachment described in the design are untested.
 
-Evaluate [Ludra](https://github.com/ersingvn/ludra) for browser play. Check first-person controls, performance under enemy load and timed audio transitions before committing to an engine. The earlier desktop shortlist remains optional. No engine has been selected or tested here.
+The duel uses Canvas 2D and TypeScript. Check live input, audio balance and enemy load before selecting a campaign engine.
 
 Keep engine settings and automation scoped to this workspace. Do not inherit any earlier project's instructions, connections or production tasks from the conversation. Follow the local AGENTS.md.
 
 ## Evidence, results and remaining risks
+
+The typed duel matched the original at 13 deterministic offline Chrome checkpoints for canvas pixels, HUD text and sound triggers. Eight simulation tests cover combat and recovery. The import test rejects cycles and simulation dependencies on the view. Automated cue checks do not measure perceived mix or physical mouse feel.
 
 [Pit Razor charge](../outputs/pit-razor-rush/pit-razor-rush.mp4) is a continuous 156-frame motion study at 24 fps. The [Blender shot](../outputs/pit-razor-rush/pit-razor-charge.blend) has a 17-bone rig, timeline markers and packed project foley. He watches, loads up, runs, takes the blast at frame 100 and falls. The cleavers make contact at 119 and 123. Hair, leather and the blindfold use keyed motion in this shot. This is a camera-specific performance. It has no looping actions or demo integration.
 
@@ -71,6 +73,8 @@ Windows task `AI Game Lab - disposable files` runs daily at 03:00 local time und
 All 13 starter utility tests passed. For an engine trial, use [the playtest record](PLAYTEST.md) to check movement, one interaction, inventory feedback, save and reload, repeatable inputs, screenshots and a standalone build. Record manual interventions and verify the exported game independently. Check portability before relying on engine-specific features.
 
 ## Shared toolkit contributions and adopted revisions
+
+Selectively adopted a272e62 (five engineering skills and coding instructions) and a9622c2 (portable asset test) on the original toolkit snapshot. The duel check command and its limits are local. A fresh Codex routing probe chose all five skills for a reload change. Nested shell provisioning blocked a separate file-read probe.
 
 GameDevToolkit local commit `6101f5e` includes the shared Blender surface helper, graph checks and review guidance. This study uses the matching `scripts/blender_surfaces.py`. The fitted cloth and muscle coordinates are local to the character. Verified the four graphs in Blender 5.2.5 and ran toolkit verification before and after the commit. The project snapshot pin remains unchanged.
 

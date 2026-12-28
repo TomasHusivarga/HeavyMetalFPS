@@ -9,9 +9,9 @@ from mathutils import Vector
 
 root = Path(__file__).resolve().parents[1]
 assert Path.cwd() == root and not bpy.data.filepath
-job = root/'outputs/disposable/melee'
+job = root/'outputs/duel-sprites'
+assert job.resolve().is_relative_to(root)
 job.mkdir(exist_ok=True,parents=True)
-(job/'.keep').touch()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.name = 'Dakka | melee'
@@ -203,5 +203,5 @@ for frame in range(21):
     scene.render.filepath = str(job/f'razor-{frame:02d}.png')
     bpy.ops.render.render(write_still=True)
 scene.frame_set(1)
-scene.render.filepath = '//disposable/melee/razor-'
+scene.render.filepath = '//duel-sprites/razor-'
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'outputs/pit-razor.blend'),compress=True)

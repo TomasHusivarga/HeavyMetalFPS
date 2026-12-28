@@ -16,6 +16,17 @@ Verify the current Git root, branch, remote and working changes before writing. 
 
 Before launching or controlling any runtime, verify the project directory, save path, process and active scene or browser tab belong here. Check the Blender file and export destination independently. Use a project-specific endpoint and a separate local knowledge index if configured. If a tool points elsewhere or its target is unknown, stop that operation. Never use a default connection to another game. Build and save identifiers must be unique before the first run.
 
+## Automatic coding skills
+
+For every programming task, including ordinary follow-ups, bug fixes, code generation, scripts and refactors, automatically open the local SKILL.md files below without waiting for skill names. Apply them proportionately to the change. Skip this route for purely creative or content-only edits.
+
+- Start with [game-development](.agents/skills/game-development/SKILL.md) and [game-architecture](.agents/skills/game-architecture/SKILL.md) to identify ownership and boundaries.
+- Use [game-code-quality](.agents/skills/game-code-quality/SKILL.md) and [game-testing](.agents/skills/game-testing/SKILL.md) before editing and while implementing.
+- Use [game-build-pipeline](.agents/skills/game-build-pipeline/SKILL.md) for verification and [game-code-review](.agents/skills/game-code-review/SKILL.md) on the final diff. Run the project's documented verification command when applicable. State checks skipped and why.
+- For review-only requests use game-code-review and the relevant specialist guides. Preserve read-only scope.
+
+For the Pit Razor duel run `npm run check` from the game root. See GameSheet/PLAYTEST.md for the real asset and source-only checks. Keep release builds separate from fixtures.
+
 ## Production
 
 Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.

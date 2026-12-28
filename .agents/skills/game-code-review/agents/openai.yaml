@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Code Review"
+  short_description: "Review game changes for defects and regressions"
+  default_prompt: "Use $game-code-review for the current game task."
+policy:
+  allow_implicit_invocation: true

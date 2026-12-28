@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Architecture"
+  short_description: "Design or change game code"
+  default_prompt: "Use $game-architecture for the current game task."
+policy:
+  allow_implicit_invocation: true

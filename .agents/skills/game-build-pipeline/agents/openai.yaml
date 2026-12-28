@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Build Pipeline"
+  short_description: "Apply game build pipeline to coding tasks"
+  default_prompt: "Use $game-build-pipeline for the current game task."
+policy:
+  allow_implicit_invocation: true

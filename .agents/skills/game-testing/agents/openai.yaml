@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Testing"
+  short_description: "Test or change game behavior"
+  default_prompt: "Use $game-testing for the current game task."
+policy:
+  allow_implicit_invocation: true

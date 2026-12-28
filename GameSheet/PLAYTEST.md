@@ -6,7 +6,11 @@ Open [Pit-Razor.html](../outputs/browser-demo/Pit-Razor.html) in desktop Chrome.
 
 Verified the win, rematch, damage and pause in headless Chrome. Run `node tests/pit_razor.cjs` for the missed shot, reload, dodge, point-blank kill and restart checks. Physical mouse feel and audio balance need player review.
 
-To rebuild from the game root, run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pit_razor.py` with Blender 5.2.5, then `python -B scripts/build_duel.py`. The output is a standalone HTML file and ZIP. Generated assets stay local. The build embeds shot, iron, roar and crash WAVs from `outputs/black-mass/motion/foley/source` when available. A source-only checkout builds silently without those recordings.
+For development, install Node 24.12 or later, Python 3.14 and desktop Chrome. Run `npm ci --ignore-scripts` from the game root. With the 21 PNGs in `outputs/duel-sprites`, run `npm run check` for lint, type checks, direct gameplay and import tests, packaging and offline browser checks. Run `python -B -m unittest discover -s tests/asset_pipeline` for asset checks.
+
+For a source-only test in PowerShell, set `$env:DUEL_FIXTURE='1'`, run `npm run check`, then clear it with `Remove-Item Env:DUEL_FIXTURE`. This uses a silent placeholder in a separate disposable directory. For a local comparison, preserve the pre-change HTML in `outputs/duel-baseline`, run `node tests/duel-browser.mjs --baseline` before editing, then `node tests/duel-browser.mjs --compare` after rebuilding with the same assets and Chrome version.
+
+To regenerate missing sprites, run `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/pit_razor.py` with Blender 5.2.5, then `python -B scripts/build_duel.py`. The output is a standalone HTML file and ZIP. Generated assets stay local. The build embeds shot, iron, roar and crash WAVs from `outputs/black-mass/motion/foley/source` when available. Without recordings the sprite build runs silently.
 
 Record one real player action from launch through visible feedback and recovery. Use the same scenario after each relevant change.
 

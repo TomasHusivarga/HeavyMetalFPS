@@ -37,7 +37,7 @@ class PngRgbaMetricsTests(unittest.TestCase):
     def test_indexed_png_transparency_is_decoded_from_palette(self) -> None:
         temp_root = PROJECT_ROOT / ".runtime" / "tmp" / "png-metrics-tests"
         temp_root.mkdir(parents=True, exist_ok=True)
-        self.assertEqual(temp_root.resolve().drive.upper(), "D:")
+        self.assertTrue(temp_root.resolve().is_relative_to(PROJECT_ROOT))
         with tempfile.TemporaryDirectory(dir=temp_root) as directory:
             path = Path(directory) / "indexed-alpha.png"
             write_indexed_png(path)

@@ -1,0 +1,21 @@
+{
+  "name": "dakka-duel",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "build": "python -B scripts/build_duel.py",
+    "test": "node --test tests/pit_razor.cjs tests/duel-boundaries.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p demo/simulation",
+    "lint": "biome check --error-on-warnings demo tests/pit_razor.cjs tests/duel-browser.mjs tests/duel-boundaries.mjs scripts/bundle-duel.mjs",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tests/duel-browser.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "6.0.3"
+  }
+}

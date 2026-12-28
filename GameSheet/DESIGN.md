@@ -75,3 +75,9 @@ Play the same encounter twice, once aggressively and once defensively. Check tha
 The tone is gritty, loud and aimed squarely at guys. Adult women with exaggerated pin-up curves, large busts, plunging necklines, deep cleavage and tight leather pants are part of the heavy metal fantasy.
 
 For the first visual pitch, draw on airbrushed metal album covers and biker posters. Give black leather broad streaks of stage light and chipped chrome a few sharp glints. At sprite size, check that each character's stance, hair and weapon are recognizable against a smoky stage before adding studs and chains.
+
+## Duel engineering decisions
+
+Keep combat state, timing and tuning in the simulation. It has no browser APIs. The entry point owns input and time, and passes results to canvas rendering and audio. Keep the offline single-file launch. The current review limits are 32 KiB of bundled code and 6 MiB for the whole HTML. Revisit these project limits with measurements when adding content.
+
+Use [strict TypeScript](https://www.typescriptlang.org/tsconfig/strict.html) and [browser checks of player-visible behavior](https://playwright.dev/docs/best-practices). Follow [GitHub Actions guidance](https://docs.github.com/en/actions/reference/security/secure-use) for read-only access and pinned actions. [Codex skills](https://developers.openai.com/codex/skills/) and [repository instructions](https://developers.openai.com/codex/guides/agents-md/) guide implementation and review.
