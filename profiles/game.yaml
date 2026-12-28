@@ -23,6 +23,11 @@ art_direction:
   visual_references:
     - "Factorio for modern, detailed pre-rendered sprites and fluid animation at gameplay scale."
   approved_assets:
+    - id: roadie-02a
+      name: Roadie
+      tags: [player, power-armor]
+      approval: concept
+      reference: outputs/concepts/power-armor/02A-roadie.png
     - id: pit-razor
       name: Pit Razor
       tags: [regular, melee]
@@ -52,7 +57,13 @@ first_level:
   source: "scripts/model-review/house/main.ts"
   entry_point: "outputs/browser-demo/House-Lights.html"
   build: "node scripts/model-review/house/build.mjs"
-  test: "node tests/house.mjs && node tests/house-pursuit.mjs && node tests/house-browser.mjs"
+  test: >-
+    node --test tests/roadie.mjs tests/house.mjs tests/house-pursuit.mjs
+    tests/house-integrity.mjs tests/jawbreaker.mjs &&
+    node tests/house-impacts.mjs && node tests/house-hud.mjs && node tests/house-geometry.mjs &&
+    node tests/roadie-rig.mjs && node tests/house-razor.mjs &&
+    node tests/house-sound.mjs && node tests/roadie-browser.mjs &&
+    node tests/house-browser.mjs && node tests/house-browser.mjs --lite
 
 showcase:
   engine: "Babylon.js 9.40.0"

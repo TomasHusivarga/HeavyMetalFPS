@@ -40,7 +40,11 @@ export async function openGame(page, url) {
 }
 
 export async function backgroundPage(options = {}) {
-  const browser = await chromium.launch({ headless: true, args: ['--mute-audio', '--enable-gpu'] })
+  const renderer =
+    process.env.GAME_SOFTWARE_WEBGL === '1'
+      ? ['--use-gl=angle', '--use-angle=swiftshader']
+      : ['--enable-gpu']
+  const browser = await chromium.launch({ headless: true, args: ['--mute-audio', ...renderer] })
   try {
     const context = await browser.newContext(options)
     await context.addInitScript(virtualPointerLock)

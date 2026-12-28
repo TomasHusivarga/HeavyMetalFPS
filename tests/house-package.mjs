@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { backgroundPage, openGame } from './background-page.mjs'
+
+const live = process.argv.find((s) => s.startsWith('https://'))
+const origin = new URL(live ?? 'https://offline.invalid/HeavyMetalFPS/')
+const entry = new URL('House-Lights.html', origin)
+entry.search = origin.search || '?qa=package'
+entry.hash = 'lite'
+const { browser, page } = await backgroundPage({
+  viewport: { width: 960, height: 540 },
+  reducedMotion: 'reduce',
+})
+try {
+  const requests = []
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (req) => requests.push(req.url()))
+  if (!live) {
+    await page.route('**/*', (route) => {
+      const url = new URL(route.request().url())
+      const path = url.pathname.slice(origin.pathname.length) || 'index.html'
+      if (
+        url.origin !== origin.origin ||
+        !['index.html', 'House-Lights.html', 'Pit-Razor.glb'].includes(path)
+      )
+        return route.abort()
+      const body = execFileSync(
+        'python',
+        [
+          '-B',
+          '-c',
+          "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile('outputs/showcase.zip').read(sys.argv[1]))",
+          path,
+        ],
+        { maxBuffer: 96 * 1024 * 1024, windowsHide: true },
+      )
+      return route.fulfill({
+        body,
+        contentType: path.endsWith('html') ? 'text/html; charset=utf-8' : 'model/gltf-binary',
+      })
+    })
+  }
+  await openGame(page, entry.href)
+  await page.waitForFunction(
+    () => ['Enter the pit', 'Load failed'].includes(document.querySelector('#play')?.textContent),
+    null,
+    { timeout: 90000 },
+  )
+  assert.equal(
+    await page.locator('#play').textContent(),
+    'Enter the pit',
+    await page.locator('#story').textContent(),
+  )
+  assert.equal(page.url(), `${origin.origin + origin.pathname + entry.search}#lite`)
+  assert.equal(await page.locator('#models').getAttribute('href'), 'Dakka-Showcase.html')
+  const model = requests.filter((u) => u.includes('Pit-Razor.glb'))
+  assert.equal(model.length, 1, 'Preloading the shared model must not trigger a second download')
+  assert.match(model[0], /Pit-Razor\.glb\?v=[0-9a-f]{12}$/)
+  assert.deepEqual(errors, [])
+  console.log(page.url(), model[0])
+} finally {
+  await browser.close()
+}

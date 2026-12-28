@@ -35,9 +35,9 @@ run(1, { equip: 'shotgun' })
 assert.equal(g.loaded, 1)
 
 for (const [pitch, hp] of [
-  [0, 40],
-  [0.04, -28],
-  [0.15, 100],
+  [Math.atan2(1.64 - 2.74, 8), 40],
+  [Math.atan2(1.96 - 2.74, 8), -28],
+  [0, 100],
 ]) {
   const check = newGame('jaw')
   check.pitch = pitch

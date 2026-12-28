@@ -1,5 +1,15 @@
 # AI Game Lab
 
+## House Lights · Roadie · 2026-12-29
+
+The [Roadie pass](ROADIE.md) builds on 1274896 and the approved 02A. Updated the working field guide and tracked opening brief. The original 3 m suit has an 18-bone rig, 77,496 triangles and a standby performance for the title scene. The first-person version shares the armor, solves foot contacts on both slopes and follows the lift. Eyes are 2.74 m standing and 1.94 m crouched. The rear machinery was inferred from the concept. This is a cutscene-ready character with one performance. Story cutscenes are still open.
+
+Q rushes in the movement direction. A forward hit staggers a Razor or crushes it into nearby cover. A lateral dodge exposes the face during recovery. The swing, hit location, knockback, floor contact, sparks, blood and sound share gameplay events. The original Jawbreaker timing stays intact. The dock has health and the gantry has ammunition. Updated the breaker, stage, foundry, lighting, pickups and music. The HUD uses the suit's skull, steel and lightning, original lettering and live cartridge counts.
+
+[Checks](PLAYTEST.md) include GLB reimport, eight views, animated skull and cleaver contact, continuous movement on the exported rig, two full route replays per quality setting, death, retry, pause, weapon changes, virtual pointer capture, audio muting, six viewport sizes, archive preloading and Proving Ground. The smallest measured overhead clearance was 3.90 m against a 3.69 m jump. Running these checks does not prove physical mouse feel, comfort, long-session frame times or creative acceptance. Native pointer capture is deliberately untested. Keep the user's desktop undisturbed.
+
+GameDevToolkit commits f199ad2 and 04990aa add visible-body contact checks, real browser input, moving weak points and instrument layout QA. Both passed local verification and starter export. Mirrored the specific checklists here while keeping the pinned base. The toolkit has no configured remote.
+
 ## House Lights concept review
 
 The owner selected [01C and sheets 02–06](HOUSE-LIGHTS-ROUND-01.md). The rebuilt venue has a sheltered cargo lane with health, an elevated ammo route with a walkable descent, a wired breaker and lift, and a view back into the vanished audience. Keep the low shutter for over-cover shots. The raised walkway uses continuous slopes with shallow tread strips. The stage face is a textured relief and the brief audience is a transparent layer in the scene. The runtime art stays local in outputs and travels inside the browser package.

@@ -12,7 +12,7 @@ void main(){
  vUV=uv;
  gl_Position=worldViewProjection*vec4(position,1.);
 }`
-const fragmentSource = `
+const turbulence = `
 precision highp float;
 varying vec2 vUV;
 uniform float time;
@@ -27,7 +27,10 @@ float noise(vec2 p){
  b=b*b*(3.-2.*b);
  return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),
             mix(hash(a+vec2(0.,1.)),hash(a+1.),b.x),b.y);
-}
+}`
+const fragmentSource =
+  turbulence +
+  `
 void main(){
  vec2 uv=vUV;
  float y=uv.y;
@@ -41,7 +44,66 @@ void main(){
  fire=mix(fire,vec3(1.,.96,.79),smoothstep(.82,1.3,heat));
  gl_FragColor=vec4(fire,alpha);
 }`
+const vapor =
+  turbulence +
+  `
+uniform float opacity;
+void main(){
+ float t=time+seed;
+ float y=vUV.y;
+ vec2 p=vec2(vUV.x-.5-.095*y*sin(t+seed),y);
+ vec2 uv=vec2(4.*p.x,2.4*y-.62*t);
+ float curl=noise(uv+noise(uv*1.7+t*.18));
+ float cloud= .64*curl+.24*noise(uv*3.1)+.12*noise(uv*7.);
+ float width=.095+.35*y;
+ float edge=1.-smoothstep(.0,width,abs(p.x+.12*y*(curl-.5)));
+ float envelope=edge*smoothstep(.0,.11,y)*(1.-smoothstep(.14,1.,y));
+ vec3 tint=mix(vec3(.84,.72,.68),vec3(.67,.75,.84),y);
+ gl_FragColor=vec4(tint,opacity*envelope*smoothstep(.295,.8,cloud));
+}`
+
+function vents(scene: Scene) {
+  const plumes = [-1, 1]
+    .flatMap((side) => [
+      [side * 3.48, 19.86, 2.7],
+      [side * 14.9, 14.4, 4.4],
+    ])
+    .map(([x, z, h], i) => {
+      const cloud = MeshBuilder.CreatePlane('Steam', { height: h, width: h * 1.24 }, scene)
+      cloud.position.set(x, h * 0.5, z)
+      cloud.billboardMode = Mesh.BILLBOARDMODE_Y
+      cloud.isPickable = false
+      const material = new ShaderMaterial(
+        'Vapor',
+        scene,
+        { vertexSource, fragmentSource: vapor },
+        {
+          attributes: ['position', 'uv'],
+          uniforms: ['worldViewProjection', 'time', 'seed', 'opacity'],
+          needAlphaBlending: true,
+        },
+      )
+      material.alpha = 0.99
+      material.backFaceCulling = false
+      material.setFloat('seed', i * 6.367)
+      cloud.material = material
+      return (time: number) => {
+        const eye = scene.activeCamera?.position
+        if (!eye) return
+        const d = Math.hypot(eye.x - x, eye.z - z)
+        material.setFloat('time', time)
+        material.setFloat(
+          'opacity',
+          Math.min(1, d / 3) * (0.46 + 0.13 * Math.cos(i * 13.4 + time * 0.87)),
+        )
+      }
+    })
+  return (time: number) => {
+    for (const puff of plumes) puff(time)
+  }
+}
 export function pyrotechnics(scene: Scene, shop: Shop, s: Surfaces) {
+  const steam = vents(scene)
   const jets = [-1, 1]
     .flatMap((sign) => [
       [6.5 * sign, 19.65, 0],
@@ -77,6 +139,7 @@ export function pyrotechnics(scene: Scene, shop: Shop, s: Surfaces) {
     })
   let start = -1
   return (power: boolean, time: number, exit: number) => {
+    steam(time + exit)
     if (!power) start = -1
     else if (start < 0) start = time
     const age = exit || time - start

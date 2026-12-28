@@ -5,6 +5,7 @@ import {
   Mesh,
   type Scene,
   StandardMaterial,
+  Texture,
   Vector3 as V,
 } from '@babylonjs/core'
 export const rgb = Color3.FromHexString
@@ -68,6 +69,7 @@ export function workshop(scene: Scene) {
       }
       plates()
     })
+    t.wrapU = t.wrapV = Texture.WRAP_ADDRESSMODE
     t.uScale = tile
     t.vScale = tile
     m.diffuseTexture = t

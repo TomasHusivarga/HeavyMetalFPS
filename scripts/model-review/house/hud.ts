@@ -1,0 +1,50 @@
+import { suit } from './roadie-motion'
+import { type Game, objective, prompt } from './rules'
+
+export function instruments() {
+  const panel = document.getElementById('instruments') as HTMLElement
+  const find = (id: string) => document.getElementById(id) as HTMLElement
+  const rounds = Array.from({ length: 6 }, () =>
+    find('rounds').appendChild(document.createElement('i')),
+  )
+  const setText = (id: string, value: string) => {
+    const node = find(id)
+    if (node.textContent !== value) node.textContent = value
+  }
+  return (g: Game) => {
+    const double = g.weapon === 'shotgun'
+    panel.classList.toggle('double', double)
+    panel.classList.toggle('critical', g.hp < 33)
+    panel.classList.toggle('spent', g.motion.recharge > 0)
+    panel.classList.toggle('over', g.hp > 100)
+    find('drive').style.setProperty('--empty', `${(100 * g.motion.recharge) / suit.recharge}%`)
+    find('vitals').style.setProperty('--empty', `${Math.max(0, 100 - g.hp)}%`)
+    find('hp').classList.toggle('low', g.hp < 33)
+    find('count').classList.toggle('low', !g.loaded)
+    rounds.forEach((slug, i) => {
+      slug.hidden = double && i >= 2
+      slug.classList.toggle('loaded', i < g.loaded)
+    })
+    find('marker').style.opacity = String(Math.min(1, g.hit * 10))
+    find('marker').classList.toggle('lethal', g.kill)
+    setText('current', double ? 'Shotgun' : 'Jawbreaker')
+    setText('hp', String(g.hp))
+    setText('count', String(g.loaded))
+    setText('reserve', `/ ${g.reserve}`)
+    find('job').hidden = !!g.exit
+    setText('job', objective(g))
+    setText(
+      'cue',
+      g.exit
+        ? ''
+        : prompt(g) || (g.reload ? 'Reloading' : !g.loaded && !g.reserve ? 'F  /  Bash' : ''),
+    )
+    setText('note', g.message ? g.notice : '')
+    find('damage').style.opacity = String(g.hurt * 1.6)
+    find('reticle').style.color = g.hit ? (g.kill ? '#ff4b21' : '#ffcf89') : 'ivory'
+    find('reticle').style.transform = `translate(-50%,-50%) scale(${1 - g.aim * 0.41 + g.kick * 2})`
+    find('echo').style.opacity = String(
+      Math.min(1, Math.max(0, Math.min((g.exit - 0.22) * 7, (1.48 - g.exit) * 3))),
+    )
+  }
+}

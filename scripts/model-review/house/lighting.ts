@@ -25,7 +25,7 @@ export function sunlight(scene: Scene) {
   key.position = key.direction.scale(-78)
   key.shadowMinZ = 1
   key.shadowMaxZ = 166
-  key.shadowFrustumSize = 79
+  key.shadowFrustumSize = 65
   key.intensity = 1.84
   key.diffuse = rgb('#ffb473')
   const rim = new DirectionalLight('rim', new V(-0.42, -0.34, -1), scene)
@@ -35,17 +35,17 @@ export function sunlight(scene: Scene) {
     const spot = new SpotLight(
       'stage',
       new V(4 * s, 10.22, -15),
-      new V(-s * 0.32, -1, -0.04).normalize(),
-      0.89,
-      42,
+      new V(-s * 0.22, -1, 0.72).normalize(),
+      0.79,
+      29,
       scene,
     )
     spot.diffuse = rgb('#69daff')
-    spot.range = 16
+    spot.range = 19
     return spot
   })
   return (g: Game) => {
-    for (const l of spots) l.intensity = g.power ? 8.2 : 3.1
+    for (const l of spots) l.intensity = g.power ? 8.2 : 4.1
   }
 }
 
@@ -59,9 +59,9 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
   const sun = scene.getLightByName('sun') as DirectionalLight
   const shadows = new ShadowGenerator(2048, sun)
   shadows.usePoissonSampling = true
-  shadows.bias = 0.00024
-  shadows.normalBias = 0.027
-  shadows.setDarkness(0.2)
+  shadows.bias = 0.00088
+  shadows.normalBias = 0.054
+  shadows.setDarkness(0.29)
   for (const m of scene.meshes) {
     if (
       m.name === 'spatter' ||
@@ -73,7 +73,7 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
     )
       continue
     m.receiveShadows = true
-    shadows.addShadowCaster(m, false)
+    if (!['road', 'Deck span', 'lift'].includes(m.material.name)) shadows.addShadowCaster(m, false)
   }
   const depth = scene.enableDepthRenderer(camera, false, true, Texture.NEAREST_SAMPLINGMODE, true)
   Effect.ShadersStore.foundryFragmentShader = foundryShader

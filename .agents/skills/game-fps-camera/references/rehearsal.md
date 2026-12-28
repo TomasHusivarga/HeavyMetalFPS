@@ -22,3 +22,13 @@ For an authored camera move, define entry pose, path, focus, cut or blend, contr
 Record frame times, input source, camera settings, aspect ratio and matched footage. If a smaller movement fixes discomfort but loses the cue, try moving the emphasis into animation, sound or environment feedback.
 
 Replay the same large turn as one outlier during steady aim and as a deliberate sequence of normal packets. Compare yaw, pitch and the next shot after capture and resume. Preserve ordinary movement across frame batching. Keep fault injection separate from the input splitter in scripted routes. Distinguish authored reveals from normal control and synthetic tests from native device evidence.
+
+## Visible body and contact
+
+Start with the complete character on a measured floor. Rehearse the transition to the first-person mesh at the same scale. Look straight down, aim, fire, reload and swap weapons at the widest and narrowest target aspects. Check the lens against the helmet and breastplate and the wrist against the grip. Watch the first frame after a cut and the first frame after a restart.
+
+Measure the exported soles in world space. Sample the center and both edges on level ground, up, down and across the steepest ramp, and throughout a lift ride. During a planted interval track horizontal drift relative to the supporting surface. Separate swing and intentional slides. If the leg cannot reach, adjust the pelvis before solving the knee. Compare the full jumping height to the lowest fixture above each local floor.
+
+Exercise browser-generated button presses, including fire while holding aim, alongside the deterministic replay. A scripted mouse event can skip a cancelled pointer default. Tap reload and melee wholly between simulation updates. Verify the resulting action, ammo and reticle through the game. Keep background tests muted and windowless, verify virtual capture before input and leave native-device feel for a separate playtest.
+
+For melee and falls, inspect skinned vertices at the damage frame and at rest. Compare reach against the victim volume and clearance against the local floor. Check both attack sides and the second hit after a knockback. A matching animation duration alone cannot establish contact.

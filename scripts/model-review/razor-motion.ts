@@ -9,7 +9,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (t: number) => Math.max(0, Math.min(1, t))
 type Joint = ReturnType<typeof joint>
-function leg(rig: Skeleton, side: string, hips: Joint) {
+export function razorLeg(rig: Skeleton, side: string, hips: Joint) {
   const sign = side === 'L' ? -1 : 1
   const upper = joint(rig, `Thigh${side}`),
     lower = joint(rig, `Shin${side}`),
@@ -27,13 +27,13 @@ function leg(rig: Skeleton, side: string, hips: Joint) {
     departure = 0,
     startAngle = 0,
     angle = 0
-  function solve(hip: V, pelvis: Q, goal: V, flat: Q) {
+  function solve(hip: V, pelvis: Q, goal: V, flat: Q, axisHint = pole) {
     const start = hip.add(rotated(origin, pelvis))
     const axis = goal.subtract(start)
     const d = Math.min(a + b - 0.0001, Math.max(Math.abs(a - b) + 0.0001, axis.length()))
     axis.normalize()
     const along = (a * a - b * b + d * d) / (2 * d)
-    const bend = pole.subtract(axis.scale(V.Dot(axis, pole))).normalize()
+    const bend = axisHint.subtract(axis.scale(V.Dot(axis, axisHint))).normalize()
     const knee = axis.scale(along).add(bend.scale(Math.sqrt(Math.max(0, a * a - along * along))))
     const high = rotation(thigh, knee)
     const low = rotation(shin, axis.scale(d).subtract(knee))
@@ -42,6 +42,8 @@ function leg(rig: Skeleton, side: string, hips: Joint) {
     foot.pose(flat, low)
   }
   return {
+    solve,
+    foot,
     update(
       phase: number,
       travel: number,
@@ -110,7 +112,7 @@ export function animateRazor(root: AbstractMesh, rig: Skeleton, meshes: Abstract
   const jaw = joint(rig, 'Jaw'),
     hair = joint(rig, 'Mane'),
     hide = joint(rig, 'Hide')
-  const legs = [leg(rig, 'L', hips), leg(rig, 'R', hips)]
+  const legs = [razorLeg(rig, 'L', hips), razorLeg(rig, 'R', hips)]
   const arms = ['L', 'R'].map((side) => ({
     arm: joint(rig, `Arm${side}`),
     blade: joint(rig, `Blade${side}`),

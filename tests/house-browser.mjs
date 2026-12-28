@@ -16,7 +16,7 @@ function plan(side) {
     const aim = target ?? goal
     const angle = Math.atan2(aim.x - a.x, a.z - aim.z)
     const dx = Math.round((angle - g.yaw) / 0.00235)
-    const pitch = target ? Math.atan2(elevation(target) - elevation(a), distance(a, target)) : 0
+    const pitch = target ? Math.atan2(elevation(target) + 1.56 - g.y, distance(a, target)) : 0
     const dy = Math.round((g.pitch - pitch) / 0.00235)
     g.pitch -= dy * 0.00235
     g.yaw += dx * 0.00235
@@ -124,7 +124,7 @@ try {
     window.frame({ fire: true })
   })
   assert.notEqual(
-    await page.locator('#reticle').evaluate((m) => m.style.borderColor),
+    await page.locator('#reticle').evaluate((m) => m.style.color),
     'ivory',
     'one mouse spike must not spoil the opening shot',
   )

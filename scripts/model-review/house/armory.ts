@@ -1,7 +1,10 @@
 import { type Scene, type StandardMaterial, Texture } from '@babylonjs/core'
 import { workshop } from './steel'
 
-export function armory(scene: Scene) {
+export async function armory(scene: Scene, atlas: string) {
+  const patina = new Image()
+  patina.src = `data:image/png;base64,${atlas}`
+  await patina.decode()
   const { paint } = workshop(scene)
   const reflection = paint('stage reflections', 512, 256, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, 256)
@@ -28,10 +31,23 @@ export function armory(scene: Scene) {
     }
   })
   reflection.coordinatesMode = Texture.EQUIRECTANGULAR_MODE
-  reflection.level = 0.38
+  reflection.level = 0.27
   const grain = paint('tumbled steel', 512, 512, (c) => {
-    c.fillStyle = '#aaa39e'
+    c.drawImage(
+      patina,
+      0.632 * patina.width,
+      0.008 * patina.height,
+      0.218 * patina.width,
+      0.2 * patina.height,
+      0,
+      0,
+      512,
+      512,
+    )
+    c.globalCompositeOperation = 'screen'
+    c.fillStyle = '#504b46'
     c.fillRect(0, 0, 512, 512)
+    c.globalCompositeOperation = 'source-over'
     for (let i = 0; i < 38000; i++) {
       c.fillStyle = i % 2 ? '#ffffff4d' : '#0a040753'
       c.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() ** 9 * 26, 1)
@@ -58,16 +74,21 @@ export function armory(scene: Scene) {
       c.fillRect(x, y, 3, 1)
     }
   })
-  hide.uScale = hide.vScale = 3
+  for (const finish of [grain, hide]) {
+    finish.wrapU = finish.wrapV = Texture.MIRROR_ADDRESSMODE
+    finish.anisotropicFilteringLevel = 8
+  }
+  hide.uScale = hide.vScale = 1.5
   return (m: StandardMaterial, metal: boolean) => {
     m.diffuseTexture = metal ? grain : hide
     m.specularPower = metal ? 92 : 28
     if (metal) {
+      m.specularTexture = grain
       m.reflectionTexture = reflection
-      m.specularColor.set(0.27, 0.26, 0.25)
+      m.specularColor.set(0.37, 0.35, 0.34)
     } else m.specularColor.set(0.047, 0.036, 0.031)
     m.emissiveColor = m.diffuseColor.scale(0.047)
     return m
   }
 }
-export type Finish = ReturnType<typeof armory>
+export type Finish = Awaited<ReturnType<typeof armory>>

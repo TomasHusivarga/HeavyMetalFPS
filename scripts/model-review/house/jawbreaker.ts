@@ -6,8 +6,10 @@ import {
   type Scene,
   type StandardMaterial,
   TransformNode,
+  Vector3 as V,
 } from '@babylonjs/core'
 import type { Finish } from './armory'
+import type { Bracer } from './roadie'
 import { type Game, jawCycle, jawReload } from './rules'
 import { workshop } from './steel'
 
@@ -18,26 +20,27 @@ function ease(a: number, b: number, t: number) {
 function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
   const { mat } = workshop(scene)
   const colors: Record<string, string> = {
-    iron: '#25232a',
-    edge: '#574f4d',
-    chrome: '#665f5a',
+    iron: '#433d40',
+    edge: '#918980',
+    chrome: '#867f79',
     dark: '#1f1921',
     leather: '#342933',
-    red: '#93201d',
+    red: '#7d1918',
     fire: '#ff3007',
     brass: '#e19a40',
-    hide: '#bc7050',
+    hide: '#42393b',
   }
   const finishes = new Map<string, StandardMaterial>()
   for (const [id, color] of Object.entries(colors)) {
     const f = mat(`Jaw ${id}`, color, id === 'fire' ? 2 : 0)
-    if (id !== 'fire' && id !== 'dark') coat(f, ['iron', 'edge', 'chrome', 'brass'].includes(id))
+    if (id !== 'fire' && id !== 'dark')
+      coat(f, ['iron', 'edge', 'chrome', 'brass', 'hide'].includes(id))
     finishes.set(id, f)
   }
   for (const m of meshes) {
     if (!(m instanceof Mesh) || !m.material) continue
     m.material = finishes.get(m.material.name) ?? m.material
-    m.renderingGroupId = 1
+    m.renderingGroupId = 2
     m.isPickable = false
   }
   return finishes.get('fire')
@@ -63,7 +66,7 @@ function smokeTrail(scene: Scene, parent: Mesh) {
       { size: 0.15, sideOrientation: Mesh.DOUBLESIDE },
       scene,
     )
-    puff.renderingGroupId = 1
+    puff.renderingGroupId = 2
     puff.material = mist
     puff.parent = parent
     return puff
@@ -94,7 +97,7 @@ function flash(scene: Scene, parent: Mesh) {
     )
     p.parent = root
     p.material = i % 3 ? tip : center
-    p.renderingGroupId = 1
+    p.renderingGroupId = 2
     const a = i * 2.4
     p.position.set(0.03 * Math.sin(a), 0.03 * Math.cos(a), -0.043)
     p.scaling.set(0.37, i % 3 ? 1.4 + Math.sin(i) * 0.85 : 1.55, 1.3)
@@ -108,7 +111,14 @@ export function recoil(g: Game) {
   const t = 0.31 - g.kick
   return (0.017 + 0.012 * (1 - g.aim)) * (0.5 + 0.5 * ease(0, 0.04, t)) * (1 - ease(0.04, 0.25, t))
 }
-export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string, coat: Finish) {
+export async function jawbreaker(
+  scene: Scene,
+  camera: FreeCamera,
+  data: string,
+  coat: Finish,
+  right: Bracer,
+  left: Bracer,
+) {
   const model = await ImportMeshAsync(
     Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
     scene,
@@ -133,13 +143,17 @@ export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string,
   guide.position.copyFrom(drum.position)
   loader.parent = guide
   const cartridges = model.meshes.find((m) => m.name === 'Loader_brass')
+  const cuff = right(node('Grasp'), new V(0.058, -0.032, 0.062), new V(0.067, -0.073, 0.276), 0.498)
+  left(loader, new V(-0.068, -0.033, 0.089), new V(-0.168, -0.15, 0.15), 0.41)
   const eyes = finish(scene, model.meshes, coat)
   const spark = flash(scene, root)
   const smoke = smokeTrail(scene, root)
   const original = rounds.map((r) => r.position.clone())
-  return (g: Game) => {
-    root.setEnabled(g.weapon === 'jaw')
-    if (g.weapon !== 'jaw') return
+  root.scaling.setAll(0.88)
+  for (const m of model.meshes) m.renderingGroupId = 2
+  return (g: Game, preview = false) => {
+    root.setEnabled(g.weapon === 'jaw' && !preview)
+    if (g.weapon !== 'jaw' || preview) return
     const age = 0.31 - g.kick
     const t = g.reload ? jawReload - g.reload : 0
     if (cartridges) cartridges.isVisible = t < 1.16
@@ -153,24 +167,36 @@ export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string,
       g.shots && !g.draw && !g.bash && g.cool > 0
         ? Math.sin(Math.PI * ease(0.29, jawCycle, jawCycle - g.cool))
         : 0
+    const down = ease(0.94, 1.52, -g.pitch) * (1 - aim) * (1 - lift)
     const walk = (1 - aim) * (1 - lift)
     const lower = ease(0, 0.26, g.draw)
     const bash = Math.sin((Math.PI * g.bash) / 0.44)
+    const landing = Math.sin((g.motion.landing * Math.PI) / 0.25)
+    const rush = Math.sin((g.motion.dash * Math.PI) / 0.2)
+    cuff.position.z = 0.062 - 0.017 * kick + 0.006 * landing
     root.position.set(
-      0.194 * (1 - aim) - 0.048 * lift - 0.04 * kick + 0.009 * walk * Math.sin(g.pace * 1.85),
-      -0.226 +
-        0.037 * aim +
+      (0.214 + 0.147 * down) * (1 - aim) -
+        0.048 * lift -
+        0.04 * kick +
+        0.009 * walk * Math.sin(g.pace * 1.85),
+      -0.156 +
+        0.036 * (1 - aim) * (1 - lift) +
+        0.023 * down -
+        0.017 * landing -
+        0.036 * rush -
+        0.016 * g.motion.sprint * walk +
+        0.002 * aim +
         0.026 * lift +
         0.015 * kick -
         0.25 * lower +
         0.004 * walk * Math.cos(g.pace * 3.7) +
         0.002 * Math.sin(g.time * 3),
-      -0.4 + 0.009 * aim + 0.026 * kick - 0.11 * lift - 0.15 * bash,
+      -0.528 + 0.164 * aim + 0.026 * kick - 0.11 * lift - 0.15 * bash,
     )
     root.rotation.set(
-      0.078 * (1 - aim) + 0.73 * kick - 0.047 * settle + 0.48 * lift - 0.55 * lower,
-      0.22 * (1 - aim) + 0.28 * lift + 0.065 * kick + 0.6 * bash,
-      -0.1 * (1 - aim) - 0.115 * kick + 0.19 * lift - 0.12 * open,
+      0.011 * (1 - aim) + 0.73 * kick - 0.047 * settle + 0.48 * lift - 0.55 * lower,
+      (0.222 - 0.084 * down) * (1 - aim) + 0.28 * lift + 0.065 * kick + 0.6 * bash,
+      (-0.124 - 0.175 * rush) * (1 - aim) - 0.115 * kick + 0.19 * lift - 0.12 * open,
     )
     hinge.rotation.z = 1.28 * open
     hinge.position.x = -0.043 * open

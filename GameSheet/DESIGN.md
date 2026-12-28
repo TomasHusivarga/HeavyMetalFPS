@@ -6,6 +6,14 @@ The working concept is a browser shooter with the fast movement and combat of cl
 
 The current preference is a handcrafted single-player campaign with a brutal story and a definite ending. Exclude endless procedural horde survival. Build each map around a destination, routes that loop back through familiar ground, finite enemy placements, secrets and a deliberate exit. Give the player quiet stretches to hear what changed after a fight.
 
+### The Roadie
+
+You built a three-metre suit out of a stage hoist, salvaged steel and your own hydraulics. The welding shield has teeth painted on it. The left shoulder still carries the yellow winch. See [the approved 02A design and combat brief](ROADIE.md).
+
+Play like a four-tonne gunslinger. Stand tall for a shot over the barricade or drop low and slide out of reach. Let a Razor commit to the swing, rush across its path and turn back for the kill. If its back is to a wall, drive it into the steel. A fast wrist and a heavy foot have different jobs. Never delay aim or a trigger pull to sell the suit's weight.
+
+Use the whole rig for the title scene and cutscenes. In play, looking down should reveal the same studs, hoses, belt, concert shirt and plated boots. Keep the armored forearms attached to the weapons through recoil and reloads.
+
 ### Campaign pitch — Dead Air
 
 Working story only. You ran sound for your sister's band. At a sold-out show in a converted steel mill, she screamed at you to kill the power. You threw the breaker. When the emergency lights came on, the crowd was gone. The applause kept going.
@@ -47,7 +55,7 @@ The gun should feel satisfying even when fired into an empty room. Judge the ful
 
 ## Real-time enemy feasibility
 
-Explore skinned 3D enemies for directional shotgun reactions, wall pins and uneven-ground contact. Keep the existing duel as the sprite baseline. The sprite notes below describe that earlier path. Engine selection and animation work are on hold pending evaluation.
+House Lights uses skinned 3D characters and real-time motion in Babylon.js. Pit Razor has directional reactions and impacts against scenery. Nailgun pins and a fully simulated ragdoll remain proposals. The earlier sprite duel stays available for comparison.
 
 First candidate is TypeScript, Babylon.js and Havok WebAssembly. Retain the detailed Blender source, build a lighter single-root [GLB](https://doc.babylonjs.com/preparingArtForBabylon/dccToGltf), and bake surface detail. Use a right-handed scene for [imported ragdolls](https://doc.babylonjs.com/features/featuresDeepDive/physics/ragdolls). Verify skin, distance, grip and scale before simulating. Compare a rendered enemy against the eight views and measure load time and frame times. Test one-way collapse first. Partial reactions, pin constraints and controlled recovery require separate tests.
 

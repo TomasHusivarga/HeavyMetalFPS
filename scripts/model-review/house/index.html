@@ -1,29 +1,63 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dead Air • House Lights</title><link rel="icon" href="data:,">
-<style>
-*{box-sizing:border-box}body{margin:0;background:#100e10;color:#fff4db;font:bold 15px/1.25 Arial,sans-serif;overflow:hidden;text-transform:uppercase;user-select:none}canvas,#hud,#veil,#damage,#echo{position:fixed;inset:0;width:100%;height:100%;outline:0}
-#veil{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:7vw;background:linear-gradient(90deg,#09070afc,#0d0b10cd 32%,#0a0a1012 78%),linear-gradient(0deg,#070509ab,transparent 30%)}
-small,#job,#cue,#note{font:900 clamp(12px,1.05vw,20px) 'Consolas',monospace;letter-spacing:.11em}
-small{color:#ff7743}h1{font:italic 900 clamp(52px,8.5vw,160px)/.93 Impact,Arial,sans-serif;margin:2vh 0;letter-spacing:-.02em;transform:scaleX(.82);transform-origin:left;text-shadow:4px 5px #5a1710}
-p{white-space:pre-line;font:500 clamp(15px,1.25vw,23px)/1.5 Arial;max-width:29em;color:#e5d7c8;text-transform:none;margin:0 0 4vh}button{background:#ff632d;color:#100909;border:0;border-left:5px solid #ffc882;transform:skewX(-9deg);padding:15px 32px;font:900 19px Arial;text-transform:uppercase;cursor:pointer}button:hover,button:focus{background:#ffb357}button:disabled{background:#78635a;cursor:wait}
-#actions{display:flex;flex-wrap:wrap;gap:14px}
-#actions button{font-size:clamp(15px,1.5vw,19px);padding:14px clamp(15px,2.4vw,32px)}
-#actions button:focus-visible{outline:2px solid ivory;outline-offset:4px}
-#play:not([hidden])+#restart{background:#1b1212ed;color:#ffe1bf;box-shadow:inset 0 0 0 1px #ae7154;border-color:#da5631}
-#play:not([hidden])+#restart:is(:hover,:focus-visible){background:#702410;color:white}
-#models{margin-top:22px;color:#edcfad;font:700 14px Consolas,monospace;text-underline-offset:5px}#models:hover,#models:focus-visible{color:white}
-footer{position:absolute;bottom:5vh;left:7vw;right:5vw;display:flex;gap:12px 23px;flex-wrap:wrap;font:700 13px Consolas,monospace;color:#c0babe}b{color:#ff9058}
-[hidden]{display:none!important}#hud{pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#06040888);text-shadow:1px 2px 3px #000}
-#job{position:absolute;top:4%;left:3%;padding:10px 16px;border-left:4px solid #ff5826;background:linear-gradient(90deg,#0b080bd9,transparent)}
-#reticle,#cue,#note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
-#reticle{border:2px solid ivory;border-radius:50%;width:30px;height:30px;box-shadow:0 0 3px #100}#reticle:after{content:'';position:absolute;inset:11px;background:white;border-radius:100%}#cue{top:64%;color:#fff3bf}#note{top:17%;color:#ffbd75}
-#life,#ammo{position:absolute;bottom:4%;background:linear-gradient(105deg,#0c080beb 85%,transparent 86%);border-bottom:4px solid #bc3017;padding:4px 44px 4px 18px;font:italic 900 clamp(28px,4vw,70px) Impact,Arial}
-#life{left:3%}#ammo{right:3%;padding:4px 18px 4px 44px;border-color:#e09d49;background:linear-gradient(-105deg,#0c080beb 85%,transparent 86%)}#current{position:absolute;bottom:100%;right:12px;font:900 14px Consolas;color:#ffca91;white-space:nowrap}#reserve{font-size:.54em;color:#f1bf82}
-#damage{background:radial-gradient(transparent 27%,#ba0904);opacity:0}#echo{opacity:0;background:radial-gradient(ellipse at 50% 25%,#ffedbd55,transparent 70%)}
-</style>
+<style>/*IRON*/</style>
 <canvas tabindex="0"></canvas>
-<div id="hud" hidden><div id="damage"></div><div id="job"></div><div id="reticle"></div><div id="cue"></div><div id="note"></div><div id="life"><b>✚</b> <span id="hp"></span></div><div id="ammo"><span id="current"></span><span id="count"></span> <span id="reserve"></span></div><div id="echo"></div></div>
-<div id="veil"><small id="tag">Dead Air &nbsp; / &nbsp; Track 01</small><h1>House Lights</h1><p id="story">You cut the power. The crowd vanished.<br>The applause never stopped.<br><br>Find the breaker and ride the stage lift down.</p><div id="actions"><button id="play" disabled>Loading the hall…</button><button id="restart" hidden>Restart level</button></div><a id="models" href="Dakka-Showcase.html">Model showcase</a>
-<footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>Left / Right</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
+<div id="hud" hidden>
+ <div id="damage"></div>
+ <div id="job"></div>
+ <div id="reticle" aria-hidden="true">
+  <svg viewBox="-14 -14 28 28">
+   <path d="M-14-2L-5 0-14 2ZM14-2L5 0 14 2ZM-1-13L0-8 1-13ZM-2 13L0 6 2 13Z"/>
+   <circle r="1.85"/>
+  </svg>
+  <svg id="marker" viewBox="-24 -24 48 48">
+   <path id="nick" d="M-17-14L-14-17-6-6ZM17-14L14-17 6-6ZM-17 14L-14 17-6 6ZM17 14L14 17 6 6Z"/>
+   <path class="kill" d="M-22-21L-10-15-13-15-5-5-19-13-16-13ZM22-21L10-15 13-15 5-5 19-13 16-13ZM-22 21L-10 15-13 15-5 5-19 13-16 13ZM22 21L10 15 13 15 5 5 19 13 16 13Z"/>
+  </svg>
+ </div>
+ <div id="cue"></div><div id="note"></div>
+ <div id="instruments">
+ <svg class="fascia" viewBox="0 0 366 108" aria-hidden="true">
+  <defs>
+   <linearGradient id="iron" x2="0" y2="1">
+    <stop stop-color="#fff5ce"/><stop offset=".18" stop-color="#887665"/><stop offset=".37" stop-color="#f8e5c4"/><stop offset=".48" stop-color="#554941"/><stop offset=".63" stop-color="#261d1e"/><stop offset=".94" stop-color="#b59d85"/><stop offset="1" stop-color="#342e2c"/>
+   </linearGradient>
+   <linearGradient id="face" x2=".06" y2="1">
+    <stop stop-color="#51453e"/><stop offset=".38" stop-color="#211c1c"/><stop offset=".86" stop-color="#0d0a0c"/><stop offset="1" stop-color="#322928"/>
+   </linearGradient>
+   <radialGradient id="rivet" cx=".28" cy=".21" r=".79">
+    <stop stop-color="#fff9cd"/><stop offset=".29" stop-color="#cbac87"/><stop offset=".68" stop-color="#524539"/><stop offset=".86" stop-color="#352e26"/><stop offset="1" stop-color="#81705b"/>
+   </radialGradient>
+   <g id="stud">
+    <circle r="4.25" fill="#060505" stroke="#a48c6a" stroke-width=".5"/>
+    <path d="M-3.1-1L-1-3.4H2L3.2-.5 2 2.8-1 3.2-3.1 1Z" fill="url(#rivet)"/><path d="M-2 1.8L2-1.6" stroke="#161112"/>
+   </g>
+   <path id="bay" d="M65 19H193L202 25H350L362 37V72L340 94H213L207 99H80L48 105 13 83 7 37Z"/>
+  </defs>
+  <use href="#bay" fill="#160d0a" stroke="#0a0607" stroke-width="6"/>
+  <use href="#bay" fill="url(#face)" stroke="url(#iron)" stroke-width="3.3"/>
+  <path d="M71 23H191L200 30H347L357 40V69L337 90H211L205 95H70" fill="none" stroke="#070506" stroke-width="2"/>
+  <path d="M346 29L356 40V66M338 90L350 78M89 95H205L211 90H316" stroke="#d7bb92" opacity=".58" fill="none"/>
+  <path d="M342 92L362 71 354 90 346 86 320 101Z M88 23L106 7 149 17 141 21 183 19 111 27Z" fill="url(#iron)" stroke="#100b0b"/>
+  <path d="M85 92L97 29 199 31 209 39V82L201 91Z M218 34H345L352 41V68L333 86H217L213 81V39Z" fill="#09080ad9" stroke="#7b624b" stroke-width=".7"/>
+  <path d="M199 25L218 25 212 54 216 78 209 92 206 57 210 35Z" fill="url(#iron)" stroke="#090807"/>
+  <path d="M214 27L210 49V33L206 27Z" fill="#ce4021"/>
+  <path d="M7 29L0 6 26 21 24 11 47 1 77 17 99 6 93 27 106 23 95 59 99 70 72 92 53 107 20 93 26 87 4 72 15 69Z" fill="url(#iron)" stroke="#120809" stroke-width="2"/>
+  <path d="M5 13L31 28 30 14 48 5 78 22 93 14 87 33 101 27 88 64 92 69 67 90 52 102 12 74 21 72Z" fill="#100b0c" stroke="#4d3429"/>
+  <use href="#stud" x="202" y="31"/><use href="#stud" x="204" y="89"/><use href="#stud" x="352" y="38"/><use href="#stud" x="344" y="78"/>
+  <path d="M16 70L7 62 25 67 36 83Z M103 38L92 82 73 91 89 73Z" fill="#a83720" stroke="#3a241c"/>
+ </svg>
+  <div id="crest" aria-hidden="true"></div>
+  <div id="charge"><b>Q</b> Rush</div><div id="drive"></div>
+  <div id="life"><b aria-hidden="true">+</b><span id="hp" aria-label="Health"></span></div>
+  <div id="vitals"></div>
+  <div id="current"></div>
+  <div id="rounds" aria-hidden="true"></div>
+  <div id="ammo"><span id="count" aria-label="Loaded"></span><span id="reserve" aria-label="Reserve"></span></div>
+ </div>
+ <div id="echo"></div>
+</div>
+<div id="veil"><small id="tag"><strong>Dead Air</strong> Track 01</small><h1>House Lights</h1><p id="story">You cut the power. The crowd vanished.<br>The applause never stopped.<br><br>Find the breaker and ride the stage lift down.</p><div id="actions"><button id="play" disabled>Loading the hall…</button><button id="restart" hidden>Restart level</button></div><a id="models" href="Dakka-Showcase.html">Model showcase</a>
+<footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Q</b> Rush</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>LMB / RMB</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
 <script>/*BUILD*/</script></html>

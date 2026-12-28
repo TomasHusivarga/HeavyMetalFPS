@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { move, point, ray, walls } from '../scripts/model-review/house/map.ts'
+import { suit } from '../scripts/model-review/house/roadie-motion.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 
 test('gantry carries a walking player over both slopes and back without a jump', () => {
@@ -14,10 +15,10 @@ test('gantry carries a walking player over both slopes and back without a jump',
       heights.push(g.y)
       assert.equal(g.feet, 0)
     }
-    assert.equal(g.y, 1.64)
+    assert.equal(g.y, 2.74)
   }
   assert.ok(Math.abs(g.player.z - 12) < 0.001)
-  assert.ok(Math.abs(Math.max(...heights) - 3.74) < 0.001)
+  assert.ok(Math.abs(Math.max(...heights) - 4.84) < 0.001)
   assert.ok(heights.every((y, i) => !i || Math.abs(y - heights[i - 1]) < 0.018))
   assert.ok(g.items.some((i) => i.kind === 'shells' && i.taken))
 })
@@ -29,7 +30,7 @@ test('gantry blocks low shots, allows shots across its edge and counts target he
   g.player = point(13, 0)
   Object.assign(g.foes[0], point(3, 0))
   g.yaw = -Math.PI / 2
-  g.pitch = Math.atan(-0.21)
+  g.pitch = Math.atan(-0.32)
   step(g, { ...neutral, fire: true }, 1 / 120, () => {})
   assert.ok(g.foes[0].hp < 100 && g.foes[0].hp > 0)
 })
@@ -42,7 +43,7 @@ test('unobstructed head shot above the closed central shutter', () => {
   g.player = point(0, 8)
   g.foes = [g.foes[0]]
   Object.assign(g.foes[0], point(0, 2))
-  g.pitch = 0.055
+  g.pitch = Math.atan2(1.97 - g.y, 6)
   step(g, { ...neutral, fire: true }, 1 / 120, () => {})
   assert.ok(g.foes[0].hp <= 0)
 })
@@ -77,7 +78,7 @@ test('bridge edges and both barricade approaches allow retreat', () => {
 
 test('sliding along all reachable block faces stays within the requested displacement', () => {
   for (const power of [false, true])
-    for (const radius of [0.4, 0.5]) {
+    for (const radius of [0.4, 0.5, suit.radius]) {
       const blocks = walls(power)
       for (const block of blocks)
         for (const axis of ['x', 'z'])

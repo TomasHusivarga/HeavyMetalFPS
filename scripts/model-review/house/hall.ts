@@ -7,6 +7,8 @@ import {
   Scene,
   Vector3 as V,
 } from '@babylonjs/core'
+import { breakerHandle, suppliesCase } from './equipment'
+import { foundry } from './foundry'
 import { sunlight } from './lighting'
 import { elevation, fixed, gate, lift, liftDrop, liftX, liftZ, supplies } from './map'
 import { pyrotechnics } from './pyro'
@@ -46,7 +48,7 @@ export async function hall(
   const glow = new GlowLayer('halation', scene, { blurKernelSize: 38, mainTextureRatio: 0.4 })
   glow.intensity = 0.68
   const black = mat('rubber', '#121118'),
-    iron = mat('steel', '#585762'),
+    iron = mat('steel', '#3b3638'),
     red = mat('oxide', '#8d2616')
   const fire = mat('fire', '#ff490b', 1.45),
     ice = mat('arc', '#72e9ff', 1.3),
@@ -82,14 +84,14 @@ export async function hall(
     box(iron, s * (liftX + 0.1), -0.92, lift.z, 0.2, 1.36, liftZ * 2)
     box(iron, 0, -0.92, lift.z + s * (liftZ + 0.1), liftX * 2, 1.36, 0.2)
   }
-  box(metal('bridge', '#827975', 3), 0, -0.52, 25.25, 9.5, 1.04, 11.5)
+  foundry(scene, shop, surfaces)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 11; i++) {
       box(grate, s * 3.48, 0.014, 19.8 + i, 0.68, 0.028, 0.94)
-      box(gold, s * 2.08, 0.011, 19.8 + i, 0.095, 0.023, 0.6)
+      box(surfaces.winch, s * 3.038, 0.011, 19.8 + i, 0.069, 0.023, 0.74)
     }
     for (let z = 20; z < 31; z += 4) {
-      box(bronze, 4.36 * s, 0.89, z, 0.43, 1.8, 0.43)
+      box(chain, 4.36 * s, 0.89, z, 0.43, 1.8, 0.43)
       box(fire, 4.36 * s, 1.81, z, 0.38, 0.32, 0.38)
       for (const y of [0.15, 1.64, 1.8, 1.98]) box(chain, 4.36 * s, y, z, 0.49, 0.066, 0.49)
       for (const sign of [-1, 1])
@@ -116,12 +118,14 @@ export async function hall(
     }
   }
   function lights(s: number) {
-    for (const z of [-15]) {
-      for (let j = 0; j < 3; j++) {
-        const x = s * (4 + j * 1.35)
-        rod(black, new V(x, 11, z), new V(x, 10.3, z), 0.4)
-        rod(ice, new V(x, 10.3, z), new V(x, 10.21, z), 0.34)
-      }
+    for (let j = 0; j < 3; j++) {
+      const x = s * (4 + j * 1.35)
+      const mount = new V(x, 10.22, -15)
+      const axis = new V(s * [-0.22, 0.04, 0.41][j], -1, 0.72 + j * 0.155).normalize()
+      const back = mount.subtract(axis.scale(0.69))
+      rod(black, new V(x, 11, -15), back, 0.108)
+      rod(chain, back, mount, 0.32, 0.413)
+      rod(ice, mount, mount.add(axis.scale(0.052)), 0.344)
     }
   }
   const cone = mat('paper cone', '#252126')
@@ -233,12 +237,9 @@ export async function hall(
     const rib = box(red, i * 0.21, 0, 0.752, 0.135, gate.h, 0.045, shutter)
     rib.isPickable = false
   }
-  box(black, 0, 1.24, -2.43, 0.68, 0.78, 0.18)
-  rod(bronze, new V(0, 1.03, -2.37), new V(0, 1.58, -2.19), 0.08)
-  const handle = mat('painted handle', '#fc4818', 0.72)
-  const lever = rod(handle, new V(-0.43, 1.58, -2.19), new V(0.43, 1.58, -2.19), 0.094)
-  box(iron, 0, 0.6, -2.42, 1.27, 0.34, 0.19)
-  label('BREAKER', 0, 0.6, -2.31, 1.2)
+  const lever = breakerHandle(scene, shop, surfaces, green)
+  box(iron, 0, 0.465, -2.42, 1.27, 0.34, 0.19)
+  label('BREAKER', 0, 0.465, -2.31, 1.2)
   for (const side of [-1, 1])
     label('⚡ POWER', side * 0.81, 1.35, -3, 1, '#ffb32b', (side * Math.PI) / 2)
   const wire = MeshBuilder.CreateTube(
@@ -320,7 +321,7 @@ export async function hall(
     drape(scene, x, cloth)
     rod(chain, new V(x - 2, 10.72, -8), new V(x + 2, 10.72, -8), 0.12)
     rod(chain, new V(s * 10.5, 10.72, -8), new V(s * 10.5, 11, -15), 0.095)
-    for (let z = 8; z < 18; z += 1.35) box(gold, 2.1 * s, 0.007, z, 0.094, 0.014, 0.74)
+    for (let z = 8; z < 18; z += 1.35) box(surfaces.winch, 2.5 * s, 0.008, z, 0.079, 0.016, 0.53)
     for (let z = -10; z < 18; z += 2.45) box(chain, s * 15.25, 0.011, z, 1.25, 0.025, 2.32)
     box(black, s * 4.34, 0.35, 5.827, 4.2, 0.12, 0.06)
     for (let j = 0; j < 8; j++) {
@@ -339,7 +340,7 @@ export async function hall(
       if (
         !(m instanceof Mesh) ||
         m.parent !== null ||
-        [...strips, shutter, warning, lever, stage, ready, sealed].includes(m) ||
+        [...strips, shutter, warning, stage, ready, sealed].includes(m) ||
         !m.material ||
         m.material.alpha < 1
       )
@@ -405,18 +406,8 @@ export async function hall(
       tourPass(shop, surfaces, root)
       return root
     }
-    const color = green
-    box(kind === 'health' ? caseSkin : steel, 0, 0, 0, 1, 0.62, 0.65, root)
-    box(black, 0, 0.38, 0, 0.42, 0.09, 0.13, root)
-    for (const sign of [-1, 1]) box(chain, sign * 0.18, 0.34, 0, 0.09, 0.13, 0.12, root)
-    for (const side of [-1, 1]) {
-      if (kind === 'health') {
-        box(color, 0, 0, 0.34 * side, 0.5, 0.13, 0.04, root)
-        box(color, 0, 0, 0.34 * side, 0.13, 0.5, 0.04, root)
-      } else
-        for (const n of [-1, 0, 1]) box(fire, n * 0.19, 0.07, 0.35 * side, 0.11, 0.39, 0.04, root)
-      box(chain, side * 0.44, 0, 0, 0.08, 0.68, 0.74, root)
-    }
+    const medical = kind === 'health'
+    suppliesCase(scene, shop, surfaces, root, medical, medical ? green : fire)
     return root
   })
   return (g: Game) => {
@@ -427,9 +418,9 @@ export async function hall(
     drift(g.time + g.exit)
     light(g)
     toll(g.power, g.time + g.exit)
-    shutter.position.y = g.power ? -gate.h / 2 - 0.01 : gate.h / 2
+    const power = lever(g.power, g.time)
+    shutter.position.y = gate.h / 2 - (gate.h + 0.035) * power
     warning.isVisible = !g.power
-    lever.material = g.power ? green : handle
     ready.isVisible = g.power && !guards(g)
     sealed.isVisible = !ready.isVisible
     const drop = liftDrop(g.exit)

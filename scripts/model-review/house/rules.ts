@@ -13,6 +13,8 @@ import {
   spawns,
   supplies,
 } from './map.ts'
+import { cleaver, traceRazor } from './razor-action.ts'
+import { armorMotion, suit, travel } from './roadie-motion.ts'
 export type Weapon = 'jaw' | 'shotgun'
 export const jawCycle = 60 / 140
 export const jawReload = 1.48
@@ -23,6 +25,7 @@ export type Input = {
   side: number
   sprint: boolean
   crouch: boolean
+  dodge?: boolean
   jump: boolean
   fire: boolean
   melee: boolean
@@ -45,8 +48,9 @@ export function newGame(weapon: Weapon = 'shotgun') {
   return {
     player: point(0, 27),
     yaw: 0,
-    pitch: 0.026,
-    y: 1.64,
+    pitch: -0.121,
+    y: Number(suit.eye),
+    motion: armorMotion(),
     feet: 0,
     vy: 0,
     pace: 0,
@@ -82,6 +86,14 @@ export function newGame(weapon: Weapon = 'shotgun') {
       hp: 100,
       age: 0,
       charge: 0,
+      arm: id % 2 ? 1 : -1,
+      lunge: 0,
+      rammed: false,
+      hitAt: -1,
+      fall: 0,
+      wound: 1.4,
+      twist: 0,
+      knock: 0,
       recovery: 0,
       stun: 0,
       speed: 0,
@@ -92,8 +104,19 @@ export function newGame(weapon: Weapon = 'shotgun') {
   }
 }
 export type Game = ReturnType<typeof newGame>
-type Foe = Game['foes'][number]
+export type Foe = Game['foes'][number]
 export type EventName =
+  | 'step'
+  | 'plant'
+  | 'jump'
+  | 'land'
+  | 'dash'
+  | 'slide'
+  | 'slash'
+  | 'miss'
+  | 'ram'
+  | 'slam'
+  | 'fall'
   | 'shot'
   | 'strike'
   | 'load'
@@ -170,40 +193,26 @@ function pickups(g: Game, emit: Emit) {
     emit('pickup', i)
   }
 }
-function tolerance(g: Game, melee: boolean, d: number) {
-  if (melee) return 1
-  return g.weapon === 'jaw' ? 0.56 : 0.64 + d * 0.044
-}
 function target(g: Game, melee: boolean, emit: Emit) {
   const dx = Math.sin(g.yaw),
     dz = -Math.cos(g.yaw),
-    slope = Math.tan(g.pitch)
+    slope = melee ? Math.min(-0.4, Math.tan(g.pitch)) : Math.tan(g.pitch)
   const wall = Math.min(
     ray(g.player, dx, dz, g.power, 0, g.y, slope),
     slope < 0 ? -g.y / slope : 50,
   )
   let range = Math.min(wall, melee ? 2.75 : 28),
     victim: Foe | undefined,
-    edge = 0
+    edge = 0,
+    headshot = false
   for (const f of g.foes) {
     if (!f.live || f.hp <= 0) continue
-    const x = f.x - g.player.x,
-      z = f.z - g.player.z,
-      d = x * dx + z * dz
-    const miss = Math.abs(x * dz - z * dx),
-      height = g.y + slope * d - elevation(f)
-    if (
-      d <= 0 ||
-      d >= range ||
-      miss > tolerance(g, melee, d) ||
-      height < 0 ||
-      height > 2.32 ||
-      !(melee ? clear(g.player, f, g.power) : clear(g.player, f, g.power, 0, g.y, slope))
-    )
-      continue
+    const contact = traceRazor(g, f, dx, dz, slope, range, melee)
+    if (!contact) continue
     victim = f
-    range = d
-    edge = miss
+    range = contact.range
+    edge = contact.edge
+    headshot = contact.headshot
   }
   if (!victim) {
     if (wall <= (melee ? 2.75 : 28))
@@ -214,7 +223,7 @@ function target(g: Game, melee: boolean, emit: Emit) {
       )
     return
   }
-  strike(g, victim, range, edge, g.y + range * slope, melee, emit)
+  strike(g, victim, range, edge, g.y + range * slope, melee, headshot, emit)
 }
 function strike(
   g: Game,
@@ -223,24 +232,52 @@ function strike(
   edge: number,
   height: number,
   melee: boolean,
+  headshot: boolean,
   emit: Emit,
 ) {
+  const offset = edge
+  edge = Math.abs(edge)
   const damage = melee
     ? 45
     : g.weapon === 'jaw'
-      ? height - elevation(f) > 1.78 && edge < 0.36
+      ? headshot
         ? 128
         : 60
-      : Math.max(28, 153 - 8 * range - 55 * edge) + (height - elevation(f) > 1.78 ? 32 : 0)
+      : Math.max(28, 153 - 8 * range - 55 * edge) + (headshot ? 32 : 0)
+  const dx = Math.sin(g.yaw),
+    dz = -Math.cos(g.yaw)
+  const pointOfHit = point(g.player.x + dx * range, g.player.z + dz * range)
+  impact(g, f, damage, height, offset, dx, dz, melee ? 8 : 9, emit, pointOfHit)
+}
+function impact(
+  g: Game,
+  f: Foe,
+  damage: number,
+  height: number,
+  offset: number,
+  x: number,
+  z: number,
+  force: number,
+  emit: Emit,
+  contact: Point = f,
+) {
   f.hp -= damage
+  f.rammed = force >= 15
+  f.hitAt = f.age
   f.awake = true
-  f.stun = melee ? 0.23 : 0.39
+  f.wound = height - elevation(f)
+  f.twist = Math.max(-1, Math.min(1, -offset * 2.7))
+  f.knock = Math.atan2(x, z) - f.angle
+  f.stun = force >= 15 ? 0.65 : 0.36
   f.charge = 0
-  const force = f.hp <= 0 ? 13 : melee ? 6 : 8
-  f.push = point(Math.sin(g.yaw) * force, -Math.cos(g.yaw) * force)
+  f.recovery = 0
+  f.speed = 0
+  f.delay = 0
+  const impulse = f.hp <= 0 ? Math.max(13, force) : force
+  f.push = point(x * impulse, z * impulse)
   g.hit = 0.19
   g.kill = f.hp <= 0
-  emit(g.kill ? 'gib' : 'blood', f, height)
+  emit(g.kill ? 'gib' : 'blood', contact, height)
 }
 function weapon(g: Game, i: Input, dt: number, emit: Emit) {
   const jaw = g.weapon === 'jaw'
@@ -322,32 +359,63 @@ function pursue(g: Game, f: Foe, dt: number, emit: Emit) {
   follow(g, f, d, dt, emit)
 }
 function swing(g: Game, f: Foe, d: number, dt: number, emit: Emit) {
-  f.charge = Math.max(0, f.charge - dt)
-  if (!f.charge) {
-    f.recovery = 0.88
-    const facing = (g.player.x - f.x) * Math.sin(f.angle) + (g.player.z - f.z) * Math.cos(f.angle)
-    if (d < 2.68 && facing > d * 0.38 && clear(f, g.player, g.power) && g.hurt < 0.22) {
-      g.hp = Math.max(0, g.hp - 22)
-      g.hurt = 0.56
-      emit('hurt', f)
-    }
+  const before = f.charge
+  f.charge = Math.max(0, before - dt)
+  const { rush, recovery } = cleaver
+  const dx = Math.sin(f.angle),
+    dz = Math.cos(f.angle)
+  if (f.charge < rush) {
+    if (before >= rush) emit('slash', f)
+    const advance = Math.min(
+      (f.lunge * (Math.min(before, rush) - f.charge)) / rush,
+      Math.max(0, d - 1.24),
+    )
+    move(f, dx * advance, dz * advance, 0.5, g.power)
   }
+  if (f.charge > 0) return
+  f.recovery = recovery
+  const x = g.player.x - f.x,
+    z = g.player.z - f.z
+  const front = x * dx + z * dz,
+    side = x * dz - z * dx
+  const reach = Math.abs(elevation(g.player) + g.feet - elevation(f))
+  if (
+    front > 0 &&
+    front < 2.28 &&
+    Math.abs(side) < 1.17 &&
+    reach < 1.26 &&
+    clear(f, g.player, g.power) &&
+    g.hurt < 0.22
+  ) {
+    g.hp = Math.max(0, g.hp - 22)
+    g.hurt = 0.56
+    emit('hurt', f)
+  } else emit('miss', f)
 }
 function follow(g: Game, f: Foe, d: number, dt: number, emit: Emit) {
-  if (d < 2.12 && clear(f, g.player, g.power)) {
+  const near =
+    d < 3.76 && clear(f, g.player, g.power) && Math.abs(elevation(g.player) - elevation(f)) < 1.26
+  const waiting =
+    near && g.foes.some((other) => other !== f && other.charge > 0 && distance(f, other) < 5)
+  if (near && !waiting) {
     f.angle = Math.atan2(g.player.x - f.x, g.player.z - f.z)
-    f.charge = 0.54
+    f.charge = cleaver.windup + cleaver.rush
+    f.lunge = Math.min(1.95, Math.max(0, d - 1.54))
+    f.arm *= -1
+    f.delay = 0
     emit('windup', f)
     return
   }
   f.delay -= dt
   if (f.delay <= 0 || distance(f, f.goal) < 0.32) {
     f.goal = { ...chase(f, g.player, g.power) }
-    f.delay = 0.14
+    f.delay = 0.12
   }
-  f.angle = Math.atan2(f.goal.x - f.x, f.goal.z - f.z)
-  f.speed = f.id === 0 && d > 4 ? 1.56 : 5.25
-  move(f, dt * f.speed * Math.sin(f.angle), dt * f.speed * Math.cos(f.angle), 0.5, g.power)
+  const heading = Math.atan2(f.goal.x - f.x, f.goal.z - f.z)
+  f.angle = heading
+  f.speed = waiting || (f.id === 0 && d > 6.7) ? 1.56 : 5.25
+  const course = heading + (waiting ? (f.id % 2 ? 1 : -1) * 1.62 : 0)
+  move(f, dt * f.speed * Math.sin(course), dt * f.speed * Math.cos(course), 0.5, g.power)
 }
 function repel(g: Game, f: Foe, b: Point, r: number, dt: number) {
   const d = distance(f, b)
@@ -355,36 +423,62 @@ function repel(g: Game, f: Foe, b: Point, r: number, dt: number) {
   const w = Math.min(r - d, dt * 6) / d
   move(f, (f.x - b.x) * w, (f.z - b.z) * w, 0.5, g.power)
 }
+function shoulderCheck(g: Game, f: Foe, emit: Emit) {
+  if (
+    f.hp > 0 &&
+    g.motion.dash > 0 &&
+    distance(g.player, f) < 1.53 &&
+    clear(g.player, f, g.power)
+  ) {
+    const { x, z } = g.motion.drive
+    const front = (f.x - g.player.x) * x + (f.z - g.player.z) * z
+    if (front > 0 && !f.rammed) {
+      impact(g, f, 45, elevation(f) + 1.4, 0, x, z, 15, emit)
+      emit('ram', f)
+    }
+  } else if (!g.motion.dash && Math.hypot(f.push.x, f.push.z) < 5) f.rammed = false
+}
+function knockback(g: Game, f: Foe, dt: number, emit: Emit) {
+  const { x, z } = f
+  move(f, f.push.x * dt, f.push.z * dt, 0.5, g.power)
+  const blockedX = Math.abs(f.x - x - f.push.x * dt) > 1e-6
+  const blockedZ = Math.abs(f.z - z - f.push.z * dt) > 1e-6
+  const hardHit = (blockedX && Math.abs(f.push.x) > 5) || (blockedZ && Math.abs(f.push.z) > 5)
+  if (hardHit) {
+    emit('slam', f, elevation(f) + 1.24)
+    if (f.rammed || f.hp <= 0) {
+      f.knock = Math.atan2(blockedX ? -f.push.x : 0, blockedZ ? -f.push.z : 0) - f.angle
+    }
+    if (f.rammed && f.hp > 0) {
+      f.hp = 0
+      f.hitAt = f.age
+      g.kill = true
+      g.hit = 0.19
+      emit('gib', f, elevation(f) + 1.24)
+    }
+  }
+  const damping = Math.exp(-5 * dt)
+  f.push.x = blockedX ? 0 : f.push.x * damping
+  f.push.z = blockedZ ? 0 : f.push.z * damping
+}
 function enemy(g: Game, f: Foe, dt: number, emit: Emit) {
   if (!f.live) return
   f.age += dt
   f.stun = Math.max(0, f.stun - dt)
   f.recovery = Math.max(0, f.recovery - dt)
-  move(f, f.push.x * dt, f.push.z * dt, 0.5, g.power)
-  f.push.x *= Math.exp(-5 * dt)
-  f.push.z *= Math.exp(-5 * dt)
-  if (f.hp <= 0) return
+  shoulderCheck(g, f, emit)
+  knockback(g, f, dt, emit)
+  if (f.hp <= 0) {
+    const prev = f.fall
+    f.fall = Math.min(1, f.fall + dt / 0.64)
+    if (prev < 0.7 && f.fall >= 0.7) emit('fall', f, elevation(f))
+    return
+  }
   pursue(g, f, dt, emit)
   repel(g, f, g.player, 1.28, dt)
-  for (const other of g.foes)
-    if (other !== f && other.live && other.hp > 0) repel(g, f, other, 1.45, dt)
-}
-function travel(g: Game, i: Input, dt: number) {
-  const v = (i.crouch ? 2.6 : i.sprint ? 8.7 : 5.9) / Math.max(1, Math.hypot(i.forward, i.side))
-  const s = Math.sin(g.yaw),
-    c = Math.cos(g.yaw)
-  move(
-    g.player,
-    (s * i.forward + c * i.side) * dt * v,
-    (s * i.side - c * i.forward) * dt * v,
-    0.4,
-    g.power,
-  )
-  if (i.jump && !g.feet && !i.crouch) g.vy = 5
-  g.vy -= 18 * dt
-  g.feet = Math.max(0, g.feet + g.vy * dt)
-  g.y = elevation(g.player) + g.feet + (i.crouch ? 1.08 : 1.64)
-  g.pace += dt * v * Math.min(1, Math.abs(i.forward) + Math.abs(i.side))
+  if (!f.charge)
+    for (const other of g.foes)
+      if (other !== f && other.live && other.hp > 0) repel(g, f, other, 1.45, dt)
 }
 export function step(g: Game, i: Input, dt: number, emit: Emit) {
   if (g.result !== 'playing') return
@@ -396,7 +490,7 @@ export function step(g: Game, i: Input, dt: number, emit: Emit) {
   g.time += dt
   for (const k of ['message', 'kick', 'hit', 'cool', 'draw', 'hurt', 'bash'] as const)
     g[k] = Math.max(0, g[k] - dt)
-  travel(g, i, dt)
+  travel(g, i, dt, emit)
   pickups(g, emit)
   if (i.use) use(g, emit)
   if (g.exit) return

@@ -1,8 +1,9 @@
-import { MeshBuilder as B, type FreeCamera, Mesh, type Scene } from '@babylonjs/core'
+import { MeshBuilder as B, type FreeCamera, Mesh, type Scene, Vector3 as V } from '@babylonjs/core'
 import type { Finish } from './armory'
+import type { Bracer } from './roadie'
 import type { Game } from './rules'
 import { workshop } from './steel'
-export function weapon(scene: Scene, camera: FreeCamera, coat: Finish) {
+export function weapon(scene: Scene, camera: FreeCamera, coat: Finish, left: Bracer) {
   const { box, mat } = workshop(scene)
   const steel = coat(mat('blued gunmetal', '#242333'), true)
   const dark = mat('bore', '#100f14'),
@@ -84,6 +85,7 @@ export function weapon(scene: Scene, camera: FreeCamera, coat: Finish) {
   const cuff = tube(hinge, glove, -0.13, -0.119, -0.23, 0.09, 0.38)
   cuff.rotation.set(2.07, -0.31, 0)
   tube(hinge, brass, -0.1, -0.078, -0.307, 0.092, 0.032).rotation.copyFrom(cuff.rotation)
+  left(hinge, new V(-0.089, -0.08, -0.343), new V(-0.112, -0.125, 0.289), 0.52)
   const flare = new Mesh('fire', scene)
   flare.parent = hinge
   flare.position.set(0, 0.067, -0.77)
@@ -94,21 +96,27 @@ export function weapon(scene: Scene, camera: FreeCamera, coat: Finish) {
     spark.scaling.set(0.27, 1 + i * 0.27, 0.42)
     spark.rotation.z = i * 2.4
   }
-  for (const m of root.getChildMeshes()) m.renderingGroupId = 1
+  for (const m of root.getChildMeshes()) m.renderingGroupId = 2
   return (g: Game) => {
     root.setEnabled(g.weapon === 'shotgun')
     if (g.weapon !== 'shotgun') return
+    const down = Math.max(0, Math.min(1, (-g.pitch - 0.94) / 0.58))
     const k = g.kick / 0.31,
       load = g.reload ? Math.sin((Math.PI * g.reload) / 1.12) : 0,
       punch = Math.sin((Math.PI * g.bash) / 0.44)
     root.position.set(
-      0.174 + 0.013 * Math.sin(g.pace * 1.85) - 0.12 * load,
-      -0.281 - g.draw + 0.008 * Math.cos(g.pace * 3.7) + 0.003 * Math.sin(g.time * 3) - 0.02 * load,
+      0.174 + 0.198 * down + 0.013 * Math.sin(g.pace * 1.85) - 0.12 * load,
+      -0.281 +
+        0.097 * down -
+        g.draw +
+        0.008 * Math.cos(g.pace * 3.7) +
+        0.003 * Math.sin(g.time * 3) -
+        0.02 * load,
       -0.39 + 0.083 * k - 0.16 * punch,
     )
     root.rotation.set(
-      0.048 + 0.27 * k * k + 0.29 * load - 0.07 * punch,
-      0.125 + 0.44 * punch,
+      0.048 + 0.103 * down + 0.27 * k * k + 0.29 * load - 0.07 * punch,
+      0.125 - 0.073 * down + 0.44 * punch,
       -0.08 - 0.48 * load + 0.06 * k,
     )
     hinge.rotation.x = -0.78 * load

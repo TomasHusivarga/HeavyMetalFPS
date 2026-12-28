@@ -15,3 +15,9 @@ Begin with the result the player needs to recognize. Compare a miss, glancing hi
 - Bind damage marks to the affected surface. Check armor loss, fragments, detached parts, blood or alternate residue from both sides. Keep decorative debris from obstructing movement or registering further combat hits.
 
 Compare mirrored strikes, empty space versus a wall, a moving surface, rapid successive hits and retry. Repeat with [effects](../game-vfx-artist/SKILL.md) reduced. A player should distinguish the outcome and track the next attacker. Record confusion separately from simulation errors.
+
+## Check shots against a moving weak point
+
+Sample the exported mesh through approach, windup, contact, recovery and both attack sides. Measure the weak point relative to the root, including how far it leans forward. Compare rays through those posed vertices with the actual damage result from front and oblique views. Include a shot through the empty space the head just left, a torso hit, cover between shooter and target and a shot across a slope. A fixed height above the hips can reward empty air while a visible face is missed.
+
+If collision uses a simplified shape, share the action clock with animation. Keep simulation independent of rendering speed. Retain the failing pose as a regression case and verify the rendered export after a rig or movement change.

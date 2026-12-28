@@ -20,7 +20,7 @@ export function drape(scene: Scene, x: number, cloth: Surfaces['chain']) {
       const fold = 0.17 * Math.sin(24 * u + 2 * v) + 0.08 * Math.sin(51 * u - v)
       return new V(
         x + 3.55 * (u - 0.5) + Math.sign(x) * 0.53 * v * v,
-        10.72 - 5.85 * v - tear * v ** 8,
+        10.72 - 4.83 * v - tear * v ** 8,
         -8 + fold * Math.min(1, 6 * v) + 0.74 * v * v,
       )
     })
@@ -183,10 +183,10 @@ export function wings(shop: Shop, s: Surfaces) {
   for (const x of [10, 16]) box(s.chain, x, 0.54, front, 0.14, 1.12, 0.14)
   for (const z of [-6, -2, 2, 6, 10]) {
     const y = deckY(z)
-    box(s.steel, 16, y + 2, z, 0.24, 4, 0.26)
-    box(s.chain, 15.46, y + 4, z, 1.32, 0.19, 0.22)
-    rod(s.steel, new V(15, y + 4, z), new V(14.55, y + 3.26, z), 0.34)
-    rod(blue, new V(14.55, y + 3.26, z), new V(14.52, y + 3.21, z), 0.27)
+    box(s.steel, 16, y + 2.5, z, 0.24, 5, 0.26)
+    box(s.chain, 15.46, y + 5, z, 1.32, 0.19, 0.22)
+    rod(s.steel, new V(15, y + 5, z), new V(14.55, y + 4.26, z), 0.34)
+    rod(blue, new V(14.55, y + 4.26, z), new V(14.52, y + 4.21, z), 0.27)
   }
   loading(shop, s, paint)
 }
@@ -200,8 +200,8 @@ function loading(shop: Shop, s: Surfaces, paint: Surfaces['chain']) {
   }
   box(s.cargo, -12, 6, -3, 8.5, 0.75, 0.66)
   box(s.steel, -13.1, 5.62, -3, 1.68, 0.7, 0.95)
-  for (const x of [-13.4, -12.8]) rod(s.chain, new V(x, 5.5, -3), new V(x, 3.65, -3), 0.038)
-  box(paint, -13.1, 3.64, -3, 0.92, 0.46, 0.58)
+  for (const x of [-13.4, -12.8]) rod(s.chain, new V(x, 5.5, -3), new V(x, 4.38, -3), 0.038)
+  box(paint, -13.1, 4.37, -3, 0.92, 0.46, 0.58)
   for (let z = -9; z < 16; z += 0.56) {
     box(paint, -15.58, 0.018, z, 0.44, 0.036, 0.24).rotation.y = 0.52
   }

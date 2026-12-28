@@ -3,6 +3,22 @@
 **A research and production guide for another chat**
 Modern Doom case studies · original game design · desktop browser · practical QA
 
+## House Lights · Roadie combat brief
+
+The owner selected the fast, four-tonne gunslinger and armor 02A. Three metres from boots to helmet, eyes at 2.74 m. The builder works backstage and fabricates his own gear. Precise brass hydraulics sit inside salvaged red steel, hand-painted flames, battered studs and a welding mask with painted teeth. Keep the one-handed skull revolver legible against the wrist. Local reference in outputs/concepts/power-armor/02A-roadie.png.
+
+**Opening decision.** Take the Jawbreaker headshot now or let the Razor commit, step across its line, then punish its exposed side. A clear windup fixes the attack direction. Impact must coincide with the blade passing through its lane. A body shot interrupts and redirects momentum. A missed rush leaves time for a return shot. Preserve both breaker approaches, finite guards and a grounded lift exit.
+
+**Execution order and checks**
+
+1. Set eye and crouch heights, then check the opening, ramps, cover, overhead cloth and lift. Verify that level fire can miss high. Keep the six-round cylinder, cadence and recoil.
+2. Add a short grounded directional burst. Test wall contact, diagonal distance, cooldown, landing and reset. Use boot strikes and arm compression to sell weight while preserving mouse response.
+3. Link pursuit, planted windup, lunge, hit and recovery to the same clock. Compare a stationary victim, lateral evade, interrupted attack and kill. Distinguish the enemy tell, armor strike and corpse landing by ear. Repeat muted.
+4. Build the full Roadie for cutscenes. Check the edited first-person torso, belt, legs and planted boots by looking down in every stance. Fit the Roadie gauntlet and dress the approach with working stage hardware. Compare hip, aim, kick and reload in the actual game. Keep the center lane clear.
+5. Run both routes, death, restart, weapon swaps and the showcase windowlessly. Publish the tested package, verify both URLs and record limits. Creative acceptance requires hands-on play.
+
+Study [Witchfire weapon feedback](https://www.theastronauts.com/2025/06/creating-witchfire-weapons/) for hit response and [id's push-forward talk](https://www.youtube.com/watch?v=2KQNpQD8Ayo) for reasons to cross the lane. The test is whether the player can predict the attack and choose how to answer it.
+
 ## Start here
 
 The central decision is **what should the player do when cornered?** My recommendation for this game is to read a monster's committed attack, cut across a dangerous lane and earn a better shot or access to supplies. Let the player retreat and regroup. Make the most interesting choice worth the risk. If standing at the door works better than engaging, the next task is to understand why.

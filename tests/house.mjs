@@ -34,7 +34,7 @@ for (const side of [-1, 1]) {
       const target = g.foes
         .filter((f) => f.live && f.hp > 0 && clear(a, f, g.power))
         .sort((l, r) => distance(l, a) - distance(r, a))[0]
-      g.pitch = target ? Math.atan2(elevation(target) - elevation(a), distance(a, target)) : 0
+      g.pitch = target ? Math.atan2(elevation(target) + 1.56 - g.y, distance(a, target)) : 0
       if (target) g.yaw = Math.atan2(target.x - a.x, a.z - target.z)
       const angle = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
       const move = d > 0.15

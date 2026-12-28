@@ -1,8 +1,16 @@
 # First repeatable playtest
 
+## Roadie
+
+On the title screen, check the whole welding shield, the hoist, the hanging hand cannon and both boots. Enter immediately and again after the full standby motion. Look down to check the waist, left fist, tabard and boots on the bridge. Turn, walk, strafe, crouch, jump and land. Repeat uphill, downhill and on the lift. The body should respond to the ground without moving the reticle.
+
+Let the first Razor raise its cleaver, hold A or D and tap Q. Check that the swing misses along its original path and the blue meter refills. Shoot the exposed face, then retry with a shot to the chest during windup. Compare a forward Q in the open with one near solid cover. Check the different marks for a hit and a kill. Hold Shift and W and press C at speed to slide.
+
+Run `node --test tests/roadie.mjs` for shoulder checks, evasion, face shots and movement. Then run the first_level sequence in profiles/game.yaml. Use `node tests/roadie-browser.mjs --stance` for the turn and `node tests/roadie-browser.mjs --lite --narrow` for the shorter weapon view. Check six display sizes with `node tests/house-hud.mjs`. Inspect the actual HTML with health at 12, 100 and 150, the last cartridge, two shells, cooldown, pickups and reload. The gear, objective and hit marker must remain readable with sound muted and reduced motion enabled.
+
 ## House Lights geometry
 
-Run `node tests/house-integrity.mjs` for the bridge retreat, contact slides with player and enemy radii, firing across the shutter and gantry, ramp traversal and grounded lift boarding. Run `node tests/house-geometry.mjs` separately from the other browser checks. It builds the real hall without actors, probes the supports, both slopes and lift, and records twenty views in outputs/qa/level-integrity. Keep material.png in outputs/concepts/house-lights and ash-sky.png, panels.png, iron-arch.png and apparition.png in its rebuild-01 subdirectory. Inspect the fork at the desk, freight hoist, gantry return, breaker, pass behind the right stack and lift. Compare with full combat using the background checks below. Repeat with `node tests/house-browser.mjs --lite`.
+Run `node tests/house-integrity.mjs` for the bridge retreat, contact slides with player and enemy radii, firing across the shutter and gantry, ramp traversal and grounded lift boarding. Run `node tests/house-geometry.mjs` separately from the other browser checks. It builds the real hall without actors, probes the supports, both slopes and lift, and records twenty-four views in outputs/qa/level-integrity. Keep material.png in outputs/concepts/house-lights and ash-sky.png, panels.png, iron-arch.png and apparition.png in its rebuild-01 subdirectory. Inspect the fork at the desk, freight hoist, gantry return, breaker, pass behind the right stack and lift. Compare with full combat using the background checks below. Repeat with `node tests/house-browser.mjs --lite`.
 
 ## Background checks
 
@@ -12,15 +20,15 @@ After installing the project dependencies, run `npm run setup:browser` once per 
 
 Fire once, pause with Esc and select Resume. Confirm five rounds remain. Pause again and select Restart level. Expect the bridge spawn, full health, Jawbreaker with 6 / 24, the breaker objective and a fresh encounter. Check the same action after death and completion. Restart must preserve the mute setting.
 
-Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active. Fire once from the bridge, move while reloading and fire again. Press 2 for the shotgun and 1 to return. Check that each gun keeps its ammo. Ammo boxes give 12 rounds and six shells. Run `node tests/jawbreaker.mjs` to check cadence, damage, reloads and inventory. The standalone build also requires the [Jawbreaker GLB](HAND-CANNON.md#playable-version).
+Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active. Fire once from the bridge, move while reloading and fire again. Press 2 for the shotgun and 1 to return. Check that each gun keeps its ammo. Ammo boxes give 12 rounds and six shells. Run `node tests/jawbreaker.mjs` to check cadence, damage, reloads and inventory. Use the [Roadie build notes](ROADIE.md) for the armored hand cannon.
 
 Compare the bridge, breaker and lift in the default build and with `#lite` appended to the file URL. Reload after changing the hash. Lite retains distance fog and direct lights but skips dynamic shadows, volumetric scattering and screen-space ambient occlusion. Run `node tests/house-browser.mjs --lite` for separate captures in outputs/qa/house-lite.
 
 Open [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/) or the [offline build](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
 
-Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers shells. Rigging on the right offers health. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
+Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers health. Rigging on the right offers ammunition. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
 
-Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The build uses the local HD Pit Razor export, five foley WAVs and the recoil music source under outputs. It also requires canyon.png and material.png in outputs/concepts/house-lights. It embeds all assets. Run the three tests in profiles/game.yaml. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
+Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The standalone build embeds the HD Pit Razor, five existing foley clips, the venue art listed above, the Roadie models, the HUD art and audio. For Pages, build the showcase as well, run `python -B scripts/model-review/package_pages.py` and verify the actual archive with `node tests/house-package.mjs`. The web level preloads the shared Razor once. The offline build stays self-contained. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
 
 ## First-person showcase
 
@@ -36,7 +44,7 @@ Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` wi
 
 Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
 
-After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. The previous tag and digest allow rollback.
+After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 

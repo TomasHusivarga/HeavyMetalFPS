@@ -36,7 +36,7 @@ float sunlight(vec3 p) {
 
 vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
   float stride=min(distanceToSurface,68.)/28.;
-  float sun=0.,ash=0.,blue=0.;
+  float sun=0.,ash=0.,blue=0.,mist=0.,iron=0.;
   for(int i=0;i<28;i++){
     vec3 p=eye+ray*((float(i)+jitter)*stride);
     float density=.76+.24*sin(.55*p.x+clock*.45+sin(p.z*.72)+p.y*1.6);
@@ -44,15 +44,22 @@ vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
     sun+=sunlight(p)*density*(.43+.75*low);
     ash+=density*low;
     float drop=10.22-p.y;
-    vec2 axis=vec2(abs(p.x)-4.+.32*drop,p.z+15.+.04*drop);
-    float radius=.24+.29*drop;
-    vec2 sideAxis=vec2(abs(p.x)-6.7+.26*drop,p.z+15.-.57*drop);
-    float cone=.14+.16*drop;
-    blue+=1.75*density*max(0.,1.-dot(sideAxis,sideAxis)/max(.01,cone*cone))*step(0.,drop)*step(0.,p.y);
-    blue+=density*max(0.,1.-dot(axis,axis)/max(.01,radius*radius))*step(0.,drop)*step(0.,p.y);
+    vec2 axis=vec2(abs(p.x)-4.+.22*drop,p.z+15.-.72*drop);
+    float radius=.28+.175*drop;
+    vec2 sideAxis=vec2(abs(p.x)-6.7-.41*drop,p.z+15.-1.03*drop);
+    float cone=.28+.178*drop;
+    float shafts=max(0.,1.-dot(sideAxis,sideAxis)/max(.01,cone*cone))+
+                 max(0.,1.-dot(axis,axis)/max(.01,radius*radius));
+    blue+=density*shafts*step(0.,drop)*step(0.,p.y);
+    float nearDeck=max(0.,1.-abs(p.y-.7)*.54);
+    mist+=nearDeck*nearDeck*density*max(0.,1.-abs(p.z+11.)*.18);
+    vec2 pour=vec2(abs(p.x)-24.,p.z-(p.x>0.?-1.:7.4));
+    iron+=density*max(0.,1.-dot(pour,pour)*.026)*(1.-smoothstep(1.,8.,p.y));
   }
   float glare=pow(max(0.,dot(ray,normalize(vec3(-.85,.54,-.38)))),6.);
-  return stride*(sun*vec3(1.,.51,.19)*(.006+.021*glare)+ash*vec3(.008,.002,.001)+blue*vec3(.23,.77,1.)*mix(.078,.149,power)*smoothstep(0.,4.,length(eye.xz-vec2(0.,-16.))+1.8));
+  float spots=mix(.156,.222,power)*smoothstep(0.,4.,length(eye.xz-vec2(0.,-16.))+1.8);
+  return stride*(sun*vec3(1.,.51,.19)*(.0055+.021*glare)+ash*vec3(.008,.002,.001)+
+    blue*vec3(.12,.72,1.)*spots+mist*vec3(.026,.031,.033)+iron*vec3(.074,.023,.003));
 }
 
 void main(){

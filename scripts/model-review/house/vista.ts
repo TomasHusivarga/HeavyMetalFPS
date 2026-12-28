@@ -1,6 +1,7 @@
 import {
   MeshBuilder as B,
   Color3,
+  type DynamicTexture,
   type StandardMaterial as Mat,
   Mesh,
   type Scene,
@@ -9,6 +10,39 @@ import {
   VertexData,
 } from '@babylonjs/core'
 import type { Shop } from './steel'
+
+function stampedSteel(shop: Shop, plate: Mat) {
+  const tex = plate.diffuseTexture as DynamicTexture
+  const { width: w, height: h } = tex.getSize()
+  const pixels = tex.getContext().getImageData(0, 0, w, h).data
+  const dents = shop.paint('Hammer marks', w, h, (c) => {
+    const image = c.createImageData(w, h)
+    const out = image.data
+    for (let y = 0; y < h; y++) {
+      const up = Math.min(h - 1, y + 1) * w
+      const down = Math.max(0, y - 1) * w
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4
+        const dx = (pixels[i + (x === 0 ? 0 : -4)] - pixels[i + (x === w - 1 ? 0 : 4)]) * 0.006
+        const dy = (pixels[(up + x) * 4] - pixels[(down + x) * 4]) * 0.006
+        const f = 127 / Math.hypot(dx, dy, 1)
+        out[i] = 128 + f * dx
+        out[i + 1] = 128 + f * dy
+        out[i + 2] = 128 + f
+        out[i + 3] = 255
+      }
+    }
+    c.putImageData(image, 0, 0)
+  })
+  dents.uScale = tex.uScale
+  dents.vScale = tex.vScale
+  dents.wrapU = dents.wrapV = Texture.MIRROR_ADDRESSMODE
+  dents.anisotropicFilteringLevel = 8
+  plate.bumpTexture = dents
+  plate.specularTexture = tex
+  plate.specularPower = 84
+  plate.specularColor.set(0.53, 0.44, 0.38)
+}
 
 export async function landscape(
   scene: Scene,
@@ -62,12 +96,15 @@ export async function landscape(
   dome.infiniteDistance = true
   dome.rotation.y = -0.42
   const rock = surface('basalt', 0, '#4b3835', 2, 3)
-  const deck = surface('road', 0, '#bbb5b6', 5, 6, sheets),
+  const bridge = surface('Deck span', 0, '#66616a', 1, 1, sheets)
+  const deck = surface('road', 0, '#736f78', 5, 6, sheets),
     cargo = surface('freight', 1, '#eed0a6', 1, 1, sheets),
     caseSkin = surface('wine', 2, '#deaaa6', 1, 1, sheets),
     grate = surface('grid', 3, '#b1c0c6', 2, 3, sheets),
     steel = surface('road cases', 1, '#716674')
-  deck.specularColor.set(0.27, 0.23, 0.19)
+  for (const plate of [deck, bridge]) stampedSteel(shop, plate)
+  const winch = surface('safety paint', 0, '#ffb631', 1, 1, sheets)
+  const hot = mat('Stream', '#ffac34', 2.4)
   const bronze = surface('bronze', 3, '#ffb561', 1, 4),
     chain = surface('chains', 1, '#93705b')
   const fire = mat('melt', '#ff4304', 1.45)
@@ -146,7 +183,7 @@ export async function landscape(
     const parts = staticParts.filter((p) => p.material === m) as Mesh[]
     if (parts.length > 1) Mesh.MergeMeshes(parts, true, true)
   }
-  return { deck, steel, cargo, caseSkin, grate, bronze, chain, fire, rock }
+  return { deck, bridge, winch, hot, steel, cargo, caseSkin, grate, bronze, chain, fire, rock }
 }
 export type Surfaces = Awaited<ReturnType<typeof landscape>>
 export function bell(scene: Scene, { rod, mat, box }: Shop, { bronze, chain, fire }: Surfaces) {
