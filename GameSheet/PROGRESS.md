@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+The [talon study](../assets/bosses/black-mass-unbound/black-mass-talons.blend) replaces the round feet with four scaled, vulture-inspired feet. All 16 toe soles contact the floor and all hooks clear it in the static pose. Walking and turning checks await rigging.
+
 The [muscle study](../assets/bosses/black-mass-unbound/black-mass-fibers.blend) adds directional grain, varied wetness and a separate collection of raised fibers. Checked four views and matched shoulder close-ups. The 354 existing meshes retain their vertex positions and topology. The 18 drops still loop. Motion of the added fibers awaits rigging.
 
 The [battle damage study](../assets/bosses/black-mass-unbound/black-mass-scarred.blend) adds persistent wounds and weapon strikes. Checked four Cycles views and the existing 18 animated drops. Only one blade, its rim and one coffin changed among the original meshes. The added details still need rig attachment.
