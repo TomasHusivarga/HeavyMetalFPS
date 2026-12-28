@@ -2,7 +2,9 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
-[Current Blender scene](black-mass-blood.blend) · [Drip loop](../../../outputs/black-mass/blood/drip.mp4) · [Front](../../../outputs/black-mass/blood/front.png) · [Profile](../../../outputs/black-mass/blood/profile.png) · [Rear](../../../outputs/black-mass/blood/rear.png) · [Three-quarter](../../../outputs/black-mass/blood/portrait.png)
+[Current Blender scene](black-mass-scarred.blend) · [Front](../../../outputs/black-mass/scars/front.png) · [Profile](../../../outputs/black-mass/scars/profile.png) · [Rear](../../../outputs/black-mass/scars/rear.png) · [Three-quarter](../../../outputs/black-mass/scars/portrait.png)
+
+The [damage pass](../../../scripts/black_mass_damage.py) starts from the [blood study](black-mass-blood.blend). The scythe notches and coffin punctures are mesh cuts. The Battle damage collection holds the brow fracture, stapled shoulder, impact rims and embedded nails. Bind these details with their host surfaces during rigging. The [drip preview](../../../outputs/black-mass/blood/drip.mp4) predates the scars.
 
 Play frames 1–72 at 24 fps. The blood collection contains anchored strands, falling beads, torn tissue and floor spatter. Hide it to inspect the underlying material stains. The motion is keyed for this stance. Attach emission points to the rig and check clearance during attacks before exporting sprites. Keep floor spatter separate from moving sprites.
 
