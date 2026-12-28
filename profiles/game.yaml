@@ -46,6 +46,14 @@ art_direction:
   avoid:
     - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 
+first_level:
+  name: "House Lights"
+  engine: "Babylon.js 9.40.0"
+  source: "scripts/model-review/house/main.ts"
+  entry_point: "outputs/browser-demo/House-Lights.html"
+  build: "node scripts/model-review/house/build.mjs"
+  test: "node tests/house.mjs && node tests/house-pursuit.mjs && node tests/house-browser.mjs"
+
 showcase:
   engine: "Babylon.js 9.40.0"
   source: "scripts/model-review/showcase.ts"

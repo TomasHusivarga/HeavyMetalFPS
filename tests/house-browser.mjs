@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { chromium } from 'playwright-core'
+import { clear, distance, lift, point } from '../scripts/model-review/house/map.ts'
+import { guards, neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+
+function plan(side) {
+  const g = newGame(),
+    frames = []
+  function frame(goal, use = false) {
+    const a = g.player
+    const target = g.foes
+      .filter((f) => f.live && f.hp > 0 && clear(a, f, g.power))
+      .sort((l, r) => distance(l, a) - distance(r, a))[0]
+    const aim = target ?? goal
+    const angle = Math.atan2(aim.x - a.x, a.z - aim.z)
+    const dx = Math.round((angle - g.yaw) / 0.00235)
+    g.yaw += dx * 0.00235
+    const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
+    const move = distance(goal, a) > 0.25
+    const forward = move ? Math.round(Math.cos(dir)) : 0,
+      side = move ? Math.round(Math.sin(dir)) : 0
+    const fire = !!target && distance(a, target) < 5.4 && g.cool === 0 && !g.reload
+    frames.push({ forward, side, fire, dx, use })
+    for (let i = 0; i < 6; i++) step(g, { ...neutral, forward, side, fire, use }, 1 / 120, () => {})
+  }
+  for (const dest of [
+    point(0, 9),
+    point(11 * side, 9),
+    point(11 * side, 1),
+    point(0, 1),
+    point(0, -1),
+    point(4, -1),
+    point(4, -9),
+    lift,
+  ]) {
+    for (let n = 0; n < 160 && distance(g.player, dest) > 0.25; n++) frame(dest)
+    if (dest.z === -1 && dest.x === 0) {
+      frame(dest, true)
+      for (let n = 0; n < 220 && guards(g); n++) frame(dest)
+    }
+  }
+  frame(lift, true)
+  assert.ok(g.exit, JSON.stringify([g.player, g.hp, guards(g)]))
+  return frames
+}
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  mkdirSync('outputs/qa/house', { recursive: true })
+  const snap = async (k) => page.screenshot({ path: `outputs/qa/house/${k}.jpg` })
+  page.on('console', (m) => {
+    if (m.text().includes('Unable to compile effect')) errors.push('shader failed')
+  })
+  await page.goto(pathToFileURL('outputs/browser-demo/House-Lights.html').href)
+  await page.waitForFunction(
+    () => !document.querySelector('button').disabled,
+    {},
+    { timeout: 45000 },
+  )
+  await snap('menu')
+  await page.evaluate(() => {
+    let now = performance.now(),
+      next = []
+    performance.now = () => now
+    window.requestAnimationFrame = (cb) => next.push(cb)
+    window.frame = ({ dx = 0, forward = 0, side = 0, fire = false, use = false } = {}) => {
+      const canvas = document.querySelector('canvas')
+      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, buttons: 2 }))
+      for (const [code, on] of Object.entries({
+        KeyW: forward > 0,
+        KeyS: forward < 0,
+        KeyA: side < 0,
+        KeyD: side > 0,
+        KeyE: use,
+      }))
+        window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code }))
+      if (fire) {
+        canvas.dispatchEvent(new MouseEvent('mousedown'))
+        window.dispatchEvent(new MouseEvent('mouseup'))
+      }
+      now += 50
+      const list = next
+      next = []
+      for (const cb of list) cb(now)
+    }
+  })
+  await page.waitForTimeout(140)
+  const start = async () => {
+    await page.locator('button').click({ force: true })
+    await page.waitForFunction(() => document.pointerLockElement !== null, null, {
+      polling: 50,
+      timeout: 3000,
+    })
+  }
+  const advance = async (n) =>
+    page.evaluate((n) => {
+      for (let i = 0; i < n; i++) window.frame()
+    }, n)
+  for (const side of [-1, 1]) {
+    const frames = plan(side)
+    await start()
+    for (let n = 0; n < frames.length; n += 5) {
+      await page.evaluate(
+        (batch) => {
+          for (const f of batch) window.frame(f)
+        },
+        frames.slice(n, n + 5),
+      )
+      if (n % 35 === 0 && side < 0) await snap(`trip${n}`)
+    }
+    await advance(14)
+    await snap('echo')
+    await advance(44)
+    console.log(
+      side,
+      frames.length,
+      await page.locator('h1').textContent(),
+      await page.locator('#job').textContent(),
+      errors.slice(0, 2),
+    )
+    await snap('result')
+    assert.equal(await page.locator('h1').textContent(), 'Track clear')
+  }
+  await start()
+  await advance(12)
+  await snap('game')
+  await advance(234)
+  assert.equal(await page.locator('h1').textContent(), 'You died')
+  await start()
+  await advance(5)
+  assert.equal(await page.locator('#hp').textContent(), '100')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('h1').textContent(), 'Paused')
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

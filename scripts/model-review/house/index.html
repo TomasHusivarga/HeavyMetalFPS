@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead Air • House Lights</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#100e10;color:#fff4db;font:bold 15px/1.25 Arial,sans-serif;overflow:hidden;text-transform:uppercase;user-select:none}canvas,#hud,#veil,#damage,#echo{position:fixed;inset:0;width:100%;height:100%;outline:0}
+#veil{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:7vw;background:linear-gradient(90deg,#09070afc,#0d0b10cd 32%,#0a0a1012 78%),linear-gradient(0deg,#070509ab,transparent 30%)}
+small,#job,#cue,#note{font:900 clamp(12px,1.05vw,20px) 'Consolas',monospace;letter-spacing:.11em}
+small{color:#ff7743}h1{font:italic 900 clamp(52px,8.5vw,160px)/.93 Impact,Arial,sans-serif;margin:2vh 0;letter-spacing:-.02em;transform:scaleX(.82);transform-origin:left;text-shadow:4px 5px #5a1710}
+p{white-space:pre-line;font:500 clamp(15px,1.25vw,23px)/1.5 Arial;max-width:29em;color:#e5d7c8;text-transform:none;margin:0 0 4vh}button{background:#ff632d;color:#100909;border:0;border-left:5px solid #ffc882;transform:skewX(-9deg);padding:15px 32px;font:900 19px Arial;text-transform:uppercase;cursor:pointer}button:hover,button:focus{background:#ffb357}button:disabled{background:#78635a;cursor:wait}
+footer{position:absolute;bottom:5vh;left:7vw;right:5vw;display:flex;gap:12px 23px;flex-wrap:wrap;font:700 13px Consolas,monospace;color:#c0babe}b{color:#ff9058}
+[hidden]{display:none!important}#hud{pointer-events:none;background:radial-gradient(ellipse at center,transparent 45%,#06040888);text-shadow:1px 2px 3px #000}
+#job{position:absolute;top:4%;left:3%;padding:10px 16px;border-left:4px solid #ff5826;background:linear-gradient(90deg,#0b080bd9,transparent)}
+#reticle,#cue,#note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center}
+#reticle{border:2px solid ivory;border-radius:50%;width:30px;height:30px;box-shadow:0 0 3px #100}#reticle:after{content:'';position:absolute;inset:11px;background:white;border-radius:100%}#cue{top:64%;color:#fff3bf}#note{top:17%;color:#ffbd75}
+#life,#ammo{position:absolute;bottom:4%;background:linear-gradient(105deg,#0c080beb 85%,transparent 86%);border-bottom:4px solid #bc3017;padding:4px 44px 4px 18px;font:italic 900 clamp(28px,4vw,70px) Impact,Arial}
+#life{left:3%}#ammo{right:3%;padding:4px 18px 4px 44px;border-color:#e09d49;background:linear-gradient(-105deg,#0c080beb 85%,transparent 86%)}#reserve{font-size:.54em;color:#f1bf82}
+#damage{background:radial-gradient(transparent 27%,#ba0904);opacity:0}#echo{opacity:0;background:linear-gradient(#ff6729,#fff6ca)}#echo i{position:absolute;width:3vw;height:26vh;bottom:0;background:#1a0e18;border-radius:80% 80% 0 0}#echo i:before{content:'';position:absolute;width:65%;height:3.5vw;top:-12%;left:18%;background:#160d17;border-radius:50%}#echo i:after{content:'';position:absolute;bottom:49%;left:-24%;height:73%;width:135%;border:solid #150c14;border-width:0 .6vw;transform:rotate(var(--arm)) skew(-9deg)}
+</style>
+<canvas tabindex="0"></canvas>
+<div id="hud" hidden><div id="damage"></div><div id="job"></div><div id="reticle"></div><div id="cue"></div><div id="note"></div><div id="life"><b>✚</b> <span id="hp"></span></div><div id="ammo"><span id="count"></span> <span id="reserve"></span></div><div id="echo"></div></div>
+<div id="veil"><small id="tag">Dead Air &nbsp; / &nbsp; Track 01</small><h1>House Lights</h1><p id="story">You cut the power. The crowd vanished.<br>The applause never stopped.<br><br>Find the breaker and ride the stage lift down.</p><button disabled>Loading the hall…</button>
+<footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>Mouse</b> Aim / Fire</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
+<script>/*BUILD*/</script></html>

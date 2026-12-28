@@ -18,3 +18,5 @@ Start with an uninterrupted journey from the intended entry to the exit. Verify 
 ## Report evidence
 
 For each failure give location, starting state, shortest input sequence, expected and actual outcome, frequency, impact and capture or log. Prioritize blocked progress, unavoidable damage and lost state. Route findings to layout, encounter or art owners. Retest the original failure, a neighboring route and the whole journey after changes. Separate observed results, design judgments and gaps.
+
+For a gate that depends on a pursuer, sweep a grid of legal player positions plus corners, edges and secret returns. From each required spawn, let the actual steering and collision rules run until a valid attack or a bounded timeout. Report the spawn, destination, last position and waypoint for each stall. A smaller player can stand closer to a wall than the pursuer can travel. Verify an attack from a reachable approach instead of demanding the same center point. Repeat with the whole group to expose crowding, then finish the gate through normal player input.

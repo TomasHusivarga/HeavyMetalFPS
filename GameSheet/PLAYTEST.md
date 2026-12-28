@@ -1,5 +1,13 @@
 # First repeatable playtest
 
+## House Lights
+
+Open [House Lights](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
+
+Start at the mixing position. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers shells. Rigging on the right offers health. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the hall. Clear the four guards, then step onto the green lift below the horned skull and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
+
+Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The build uses the local HD Pit Razor export, five foley WAVs and the recoil music source under outputs. It embeds all assets. Run the three tests in profiles/game.yaml. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
+
 ## First-person showcase
 
 Open [HeavyMetalFPS](https://tomashusivarga.github.io/HeavyMetalFPS/) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
