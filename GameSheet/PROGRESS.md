@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+[Pit Razor material study](../outputs/pit-razor-materials/pit-razor-materials.blend) starts from the bloodied scene. Run `scripts/pit_razor_materials.py` in background Blender with that source and either `-- --save` for a new scene or `-- --clip` for the pinned blindfold test. The [comparison](../outputs/pit-razor-materials/comparison.png) uses frame 8. Reopened and checked meshes, shader links and profile. The [cloth test](../outputs/pit-razor-materials/cloth.mp4) isolates gravity with a stationary character. Waist leather is posed. Check the moving rig separately before sprite production. The existing boss and duel remain unchanged.
+
 The [bloodied Pit Razor](../outputs/pit-razor-bloodied/pit-razor-bloodied.blend) revises the original study with directional muscle grain, torn membranes, stained teeth and blood on the cleavers. Run `scripts/pit_razor_bloodied.py` in Blender with the original study open in background mode and `-- --save --turn` for a fresh output. Reopened and validated the meshes. Reviewed the [concept comparison](../outputs/pit-razor-bloodied/comparison.png), [arm detail](../outputs/pit-razor-bloodied/muscle-detail.png) and [angles](../outputs/pit-razor-bloodied/angles.png). Surface curves follow the static pose and will need binding before animation. The rear remains less detailed. No demo changes.
 
 Pit Razor has a separate [posed Blender study](../outputs/pit-razor-study/pit-razor-study.blend) built with `scripts/pit_razor_study.py --save --turn` in a fresh Blender 5.2.5 scene. Reopened the file and reviewed the [concept 06 comparison](../outputs/pit-razor-study/comparison.png) and [three other angles](../outputs/pit-razor-study/angles.png). The stance and blade placement track the concept closely. Muscle transitions, cloth wear and the less detailed back need review before rigging. The browser prototype still uses the original poses.
@@ -65,6 +67,8 @@ Windows task `AI Game Lab - disposable files` runs daily at 03:00 local time und
 All 13 starter utility tests passed. For an engine trial, use [the playtest record](PLAYTEST.md) to check movement, one interaction, inventory feedback, save and reload, repeatable inputs, screenshots and a standalone build. Record manual interventions and verify the exported game independently. Check portability before relying on engine-specific features.
 
 ## Shared toolkit contributions and adopted revisions
+
+GameDevToolkit local commit `6101f5e` includes the shared Blender surface helper, graph checks and review guidance. This study uses the matching `scripts/blender_surfaces.py`. The fitted cloth and muscle coordinates are local to the character. Verified the four graphs in Blender 5.2.5 and ran toolkit verification before and after the commit. The project snapshot pin remains unchanged.
 
 Toolkit 7894260 shares the disposable folder convention, script and regression checks. Scheduling is local to this game.
 
