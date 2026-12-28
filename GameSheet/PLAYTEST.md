@@ -48,3 +48,18 @@ python -B scripts/model-review/sheets.py
 ```
 
 For the lossless variant use --master on capture.mjs before running the default web capture. Check both imports in an empty Blender background process using scripts/model-review/check_import.py. Verify the resulting sheets and viewer, then release the .keep marker in outputs/disposable/razor-bake-v1. Keep generated binaries and media outside Git.
+
+## Black Mass browser review
+
+Run Blender 5.2.5 in background mode from the repo root on assets/bosses/black-mass-unbound/black-mass-crucible.blend twice, first with -P scripts/review_black_mass.py and then with -P scripts/black_mass_runtime.py. Keep the job marker until review is complete.
+
+```
+python -B scripts/model-review/compact.py --boss
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/model-review/check_import.py -- --boss
+node scripts/model-review/capture.mjs --boss --master --masks
+node scripts/model-review/capture.mjs --boss --masks --motion --benchmark
+python -B scripts/model-review/sheets.py --boss
+ffmpeg -framerate 30 -i outputs/disposable/black-mass-bake-v1/wind-%03d.jpg -c:v libx264 -pix_fmt yuv420p -crf 16 -movflags +faststart -an outputs/black-mass-runtime/Black-Mass-wind.mp4
+```
+
+Open outputs/black-mass-runtime/Black-Mass.html in Chrome. Use Rest pose for the eight matched views. Inspect both bent scythe arms for stretched faces. Switch to rear-left, trigger Gust and pause with Chains & cloth. Check attachment points and the lower strips as the links swing. Resume, then reset to rest. Release outputs/disposable/black-mass-bake-v1/.keep after saving and checking the clip and sheets.

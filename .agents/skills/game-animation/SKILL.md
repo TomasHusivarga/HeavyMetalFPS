@@ -28,3 +28,9 @@ For smoke, cloth light or a vapor tail attached to a moving body, preserve a sho
 Test the body alone, then the combined silhouette on a contrasting background. Compare head-on, profile and rear views through acceleration, braking and a reversal. A trail disappearing behind an abrupt edge can be a translucent surface writing depth too early. Fine rays during a turn can be narrow sections seen edge-on. Try overlapping soft sections facing the camera along a three-dimensional path and sample one continuous field across them. Check overlap with the core, prop and scenery in the target renderer. Keep an anchored core readable when the trail is disabled.
 
 Record the near and far displacement through the stop. Reject a rigid sign change, a frozen plume after resume, or a new instance inheriting a streak. Compare the same camera and pose with the effect hidden and visible in alternating order. A single actor's noisy timing cannot establish a crowd budget.
+
+## Simulated attachments
+
+Keep link identities and cloth connectivity across UV seams during export. Check the loaded mesh for missing IDs, duplicate seam motion and accidentally stitched tears. Move each metal link as a rigid unit. Pin both chain ends and the cloth attachment rows. Use a fixed physics step with bounded catch-up and a separate constraint budget for stiff chains.
+
+Capture matched stills with the simulation reset. Apply a repeatable impulse in the target renderer and measure anchor drift, maximum spacing error, peak travel and settling separately for each material. Verify pause, resume and reset. Check both profiles for stretched triangles where thin strands cross a bend. Reduce whole strands or sample fewer rings if edge collapse creates flat bridges. Inspect clearance through the full action before claiming moving contact. A static rig test covers only the tested pose and a standalone mesh may require a separate runtime solver.
