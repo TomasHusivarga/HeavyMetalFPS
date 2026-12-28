@@ -1,5 +1,11 @@
 # AI Game Lab
 
+## House Lights level integrity
+
+Baseline 2d4a4cf. Pressing diagonally into the rear bridge rail near (2.61, 29.6) could push the player across the rail to x = -5.4. Axis sweeps now preserve contact and clamp forward travel. Corrected cover rays, bridge support, mounted signs and fixtures, supply placement and the moving lift opening. The stage, trim, contact shadows, fallen actors and floor marks follow the descent. Boarding requires grounded feet within the platform.
+
+The focused geometry and movement tests are in GameSheet/PLAYTEST.md. Both browser routes reached Track clear. Static views exclude actors, and the playthrough samples combat poses. Body parts spanning the moving platform edge still use the actor origin for support. Shared contact and moving-floor QA guidance verified in toolkit 7afebcd and mirrored in the local level integrity reference.
+
 The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) records the adaptive score requirement and proposed first encounter. Prefer a workflow that lets Codex edit, launch, inspect, playtest and package the game with minimal manual editor work.
 
 ## Current task, constraints and next step

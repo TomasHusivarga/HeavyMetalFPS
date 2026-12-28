@@ -8,7 +8,7 @@ import {
   Vector3 as V,
 } from '@babylonjs/core'
 import { sunlight } from './lighting'
-import { fixed, gate, supplies } from './map'
+import { fixed, gate, lift, liftDrop, liftX, liftZ, supplies } from './map'
 import { type Game, guards } from './rules'
 import { crest, rgb, workshop } from './steel'
 import { bell, landscape } from './vista'
@@ -39,9 +39,37 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     ice = mat('arc', '#72e9ff', 1.3),
     gold = mat('hazard', '#e88b22')
   const green = mat('live', '#39dc82', 0.97)
-  box(floor, 0, -0.12, 0, 34, 0.24, 39).receiveShadows = true
-  const bridge = steel
-  box(bridge, 0, -0.52, 24.75, 8.95, 1.04, 10.5)
+  function deck(left: number, right: number, back: number, front: number) {
+    const tile = box(
+      floor,
+      (left + right) / 2,
+      -0.12,
+      (back + front) / 2,
+      right - left,
+      0.24,
+      front - back,
+    )
+    tile.receiveShadows = true
+    const pos = tile.getVerticesData('position'),
+      uv = tile.getVerticesData('uv')
+    if (!pos || !uv) throw new Error('Missing deck vertices')
+    for (let i = 0; i < pos.length / 3; i++) {
+      uv[2 * i] = (pos[3 * i] + tile.position.x + 17) / 34
+      uv[2 * i + 1] = (pos[3 * i + 2] + tile.position.z + 19.5) / 39
+    }
+    tile.setVerticesData('uv', uv)
+  }
+  const front = lift.z + liftZ,
+    back = lift.z - liftZ
+  deck(-17, 17, front, 19.5)
+  deck(-17, -liftX, -19.5, front)
+  deck(liftX, 17, -19.5, front)
+  deck(-liftX, liftX, -19.5, back)
+  for (const s of [-1, 1]) {
+    box(iron, s * (liftX + 0.1), -0.92, lift.z, 0.2, 1.36, liftZ * 2)
+    box(iron, 0, -0.92, lift.z + s * (liftZ + 0.1), liftX * 2, 1.36, 0.2)
+  }
+  box(steel, 0, -0.52, 25.25, 9.5, 1.04, 11.5)
   for (const s of [-1, 1]) {
     for (let i = 0; i < 11; i++) {
       box(chain, s * 3.48, 0.014, 19.8 + i, 0.68, 0.028, 0.94)
@@ -58,22 +86,27 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   }
   function perimeter(x: number, z: number, w: number, d: number) {
     const side = w < d
-    const width = side ? 0.15 : w,
-      depth = side ? d : 0.15
-    for (const y of [0.22, 0.94]) box(chain, x, y, z, width, 0.1, depth)
+    if (side) {
+      x -= Math.sign(x) * 0.4
+      if (z > 0) z -= 0.4
+    } else z -= Math.sign(z) * 0.4
     const length = Math.max(w, d)
-    for (let n = -length / 2 + 0.5; n <= length / 2; n += 2) {
+    const sections = Math.ceil(length / 2)
+    for (const y of [0.22, 0.94])
+      box(chain, x, y, z, side ? 0.15 : w + 0.3, 0.1, side ? d + 0.3 : 0.15)
+    for (let i = 0; i <= sections; i++) {
+      const n = length * (i / sections - 0.5)
       const px = side ? x : x + n,
         pz = side ? z + n : z
       box(steel, px, 0.54, pz, 0.19, 1.08, 0.19)
-      if (Math.floor(n) % 4 === 0) box(fire, px, 1.1, pz, 0.2, 0.1, 0.2)
+      if (i % 2 === 0) box(fire, px, 1.1, pz, 0.2, 0.1, 0.2)
     }
   }
   function lights(s: number) {
     for (const z of [-15]) {
       for (let j = 0; j < 3; j++) {
         const x = s * (4 + j * 1.35)
-        rod(black, new V(x, 10.9, z), new V(x, 10.3, z), 0.4)
+        rod(black, new V(x, 11, z), new V(x, 10.3, z), 0.4)
         rod(ice, new V(x, 10.3, z), new V(x, 10.21, z), 0.34)
       }
     }
@@ -148,7 +181,7 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
       for (const side of [-1, 1]) {
         const px = x + side * (w / 2 - 0.11)
         for (let i = 0; i < Math.floor(h); i++)
-          box(ice, px, i + 0.46, z + d / 2 + 0.055, 0.053, 0.68, 0.032)
+          box(ice, px, i + 0.46, z + d / 2 + 0.048, 0.053, 0.68, 0.032)
       }
     }
     if (kind === 'case' || kind === 'switch') reinforce(b)
@@ -178,23 +211,28 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   fixed.forEach(structures)
   const shutter = box(bone, 0, gate.h / 2, 5, 4, gate.h, 1.49)
   const warning = label('POWER', 0, 0.77, 5.77, 2.1)
+  box(black, 0, 1.45, -2.46, 1.14, 0.47, 0.16)
+  box(iron, 0, 2.1, -2.41, 1.48, 0.33, 0.18)
   const lever = box(fire, 0, 1.45, -2.4, 1.05, 0.34, 0.2)
-  label('BREAKER', 0, 2.1, -2.32, 1.4)
+  label('BREAKER', 0, 2.1, -2.315, 1.4)
   for (const side of [-1, 1])
     label('⚡ POWER', side * 0.81, 1.4, -3, 1, '#ffb32b', (side * Math.PI) / 2)
-  const stage = box(red, 0, 0.012, -16, 7.8, 0.024, 5.8)
   const platform = metal('lift', '#4a5355', 2)
+  const stage = box(platform, lift.x, -0.09, lift.z, liftX * 2, 0.18, liftZ * 2)
   const strips = [-1, 1].flatMap((s) => [
-    box(red, 3.8 * s, 0.04, -16, 0.09, 0.04, 5.75),
-    box(red, 0, 0.04, -16 + s * 2.8, 7.65, 0.04, 0.09),
+    box(red, (liftX - 0.1) * s, 0.008, lift.z, 0.09, 0.016, 5.75),
+    box(red, 0, 0.008, lift.z + s * (liftZ - 0.1), 7.65, 0.016, 0.09),
   ])
-  const sealed = label('STAGE LIFT', 0, 1.37, -18.92, 6)
-  const ready = label('▼ DESCEND', 0, 1.37, -18.9, 6, '#89ffac')
+  box(steel, 0, 1.37, -19.02, 6.18, 1.32, 0.24)
+  const sealed = label('STAGE LIFT', 0, 1.37, -18.89, 6)
+  const ready = label('▼ DESCEND', 0, 1.37, -18.89, 6, '#89ffac')
   function rigging(s: number) {
-    for (const x of [3.8, 10.1]) {
+    for (const x of [4.18, 9.82]) {
       box(fire, s * x, 4.2, -13.93, 0.11, 8.4, 0.15)
       box(black, s * x, 4.2, -14.05, 0.35, 8.7, 0.32)
     }
+    box(iron, s * 3.1, 0.9, -19.02, 0.24, 1.8, 0.14)
+    box(chain, s * 9, 9.5, -15, 0.4, 3.2, 0.4)
     for (let i = 0; i < 15; i++) box(fire, s * 3.1, 0.14 + i * 0.11, -18.95, 0.18, 0.07, 0.15)
     box(chain, s * 3.1, 1.35, -18.95, 0.18, 0.39, 0.2)
     const anchor = new V(s * 13.9, 10.72, -8)
@@ -226,26 +264,27 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
       for (let x = -15; x < 16; x++)
         box(iron, x, 11.5, z, 0.1, 1.48, 0.13).rotation.z = x % 2 ? 0.79 : -0.79
     }
-    for (const x of [-12, 12]) {
-      label(x < 0 ? 'BREAKER  ▶' : '◀  BREAKER', x, 2.1, -10.93, 3.55)
+    for (const x of [-12.7, 12.7]) {
+      box(iron, x, 1.8, -10.93, 3.6, 0.79, 0.16)
+      label(x < 0 ? 'BREAKER  ▶' : '◀  BREAKER', x, 1.8, -10.845, 3.55)
     }
   }
   function banners(s: number) {
     const x = s * 12.2
-    const fabric = box(red, x, 7.2, -8, 3.55, 7, 0.14)
-    fabric.rotation.z = s * 0.07
+    box(red, x, 7.2, -8, 3.55, 7, 0.14)
     rod(chain, new V(x - 2, 10.72, -8), new V(x + 2, 10.72, -8), 0.12)
-    const flag = shop.sign('tour standard', x, 7.67, -7.87, 3.35, 3.35, crest)
-    flag.rotation.z = s * 0.07
+    rod(chain, new V(s * 10.5, 10.72, -8), new V(s * 10.5, 11, -15), 0.095)
+    shop.sign('tour standard', x, 7.67, -7.927, 3.35, 3.35, crest)
     for (let j = 0; j < 20; j++) {
       const h = 0.25 + 0.65 * Math.sin(j * 3.72) ** 2 + 0.8 * (j / 20 - 0.5) ** 2
-      box(red, x + (j - 9) * 0.175, 3.89 - h / 2, -8, 0.176, h, 0.09)
+      box(red, x + (j - 9.5) * 0.1775, 3.7 - h / 2, -8, 0.1775, h, 0.14)
     }
-    for (let z = 8; z < 18; z += 1.35) box(gold, 2.1 * s, 0.009, z, 0.094, 0.014, 0.74)
+    for (let z = 8; z < 18; z += 1.35) box(gold, 2.1 * s, 0.007, z, 0.094, 0.014, 0.74)
     for (let z = -10; z < 18; z += 2.45) box(chain, s * 15.25, 0.011, z, 1.25, 0.025, 2.32)
+    box(black, s * 4.34, 0.35, 5.827, 4.2, 0.12, 0.06)
     for (let j = 0; j < 8; j++) {
       const x = s * (2.45 + j * 0.54)
-      box(fire, x, 0.35, 5.855, 0.29, 0.037, 0.04)
+      box(fire, x, 0.35, 5.87, 0.29, 0.037, 0.04)
     }
   }
   banners(-1)
@@ -292,12 +331,14 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   const toll = bell(scene, shop, surfaces)
   const drops = supplies.map(([x, z, kind]) => {
     const root = new Mesh('pickup', scene)
-    root.position.set(x, 0.5, z)
+    root.position.set(x, 0.34, z)
     const color = kind === 'health' ? green : kind === 'secret' ? fire : gold
     box(black, 0, 0, 0, 1, 0.62, 0.65, root)
     for (const side of [-1, 1]) {
       box(color, 0, 0, 0.34 * side, 0.5, 0.13, 0.04, root)
       if (kind === 'health') box(color, 0, 0, 0.34 * side, 0.13, 0.5, 0.04, root)
+      else if (kind === 'secret')
+        box(fire, 0, 0, 0.35 * side, 0.34, 0.34, 0.04, root).rotation.z = Math.PI / 4
       else
         for (const n of [-1, 0, 1]) box(fire, n * 0.19, 0.07, 0.35 * side, 0.11, 0.39, 0.04, root)
       box(color, side * 0.44, 0, 0, 0.08, 0.68, 0.74, root)
@@ -308,21 +349,22 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     drift(g.time + g.exit)
     light(g)
     toll(g.power, g.time + g.exit)
-    shutter.position.y = g.power ? -gate.h / 2 + 0.045 : gate.h / 2
+    shutter.position.y = g.power ? -gate.h / 2 - 0.01 : gate.h / 2
     warning.isVisible = !g.power
     lever.material = g.power ? green : fire
     ready.isVisible = g.power && !guards(g)
     sealed.isVisible = !ready.isVisible
-    ready.position.y = 1.37 - Math.min(1, g.exit * 2) * 2.1
-    stage.material = platform
-    for (const strip of strips) strip.material = ready.isVisible ? green : fire
+    const drop = liftDrop(g.exit)
+    stage.position.y = -0.09 - drop
+    for (const strip of strips) {
+      strip.position.y = 0.008 - drop
+      strip.material = ready.isVisible ? green : fire
+    }
     flash.position.set(g.player.x + Math.sin(g.yaw), g.y, g.player.z - Math.cos(g.yaw))
     flash.intensity =
       g.weapon === 'jaw' ? Math.max(0, g.kick - 0.246) * 37 : Math.max(0, g.kick - 0.21) * 90
     drops.forEach((m, i) => {
       m.setEnabled(!g.items[i].taken)
-      m.rotation.y = g.time * 1.8
-      m.position.y = 0.53 + 0.075 * Math.sin(g.time * 3 + i)
     })
   }
 }

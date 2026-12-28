@@ -5,6 +5,7 @@ import {
   distance,
   lift,
   move,
+  onLift,
   type Point,
   point,
   ray,
@@ -117,7 +118,7 @@ export const objective = (g: Game) =>
       : 'Ride the stage lift'
 export function prompt(g: Game) {
   if (!g.power && distance(g.player, breaker) < 2.9) return '[ E ]   Throw the breaker'
-  if (distance(g.player, lift) < 2.7)
+  if (!g.feet && onLift(g.player, 0.4))
     return !g.power
       ? 'Lift offline'
       : guards(g)
@@ -139,7 +140,7 @@ function use(g: Game, emit: Emit) {
       }
     tell(g, 'Power on   /   Barricade open')
     emit('power', breaker)
-  } else if (g.power && !guards(g) && distance(g.player, lift) < 2.7) {
+  } else if (g.power && !guards(g) && !g.feet && onLift(g.player, 0.4)) {
     g.exit = 0.001
     emit('lift', lift)
   } else tell(g, prompt(g) || objective(g))
@@ -196,7 +197,7 @@ function target(g: Game, melee: boolean, emit: Emit) {
       miss > tolerance(g, melee, d) ||
       height < 0 ||
       height > 2.32 ||
-      !clear(g.player, f, g.power)
+      !(melee ? clear(g.player, f, g.power) : clear(g.player, f, g.power, 0, g.y, slope))
     )
       continue
     victim = f

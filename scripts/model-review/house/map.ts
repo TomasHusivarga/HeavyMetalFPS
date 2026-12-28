@@ -3,6 +3,11 @@ export const point = (x: number, z: number) => ({ x, z })
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const breaker = point(0, -3)
 export const lift = point(0, -16)
+export const liftX = 3.9,
+  liftZ = 2.9
+export const liftDrop = (exit: number) => Math.min(1, Math.max(0, exit - 1.1)) * 1.15
+export const onLift = (p: Point, r = 0) =>
+  Math.abs(p.x - lift.x) <= liftX - r && Math.abs(p.z - lift.z) <= liftZ - r
 export const spawns = [
   point(0, 19),
   point(-11, 1),
@@ -44,16 +49,29 @@ export const gate = block(0, 5, 4, 1.5, 1.45, 'gate')
 const closed = [...fixed, gate]
 export const walls = (power: boolean) => (power ? fixed : closed)
 export type Block = typeof gate
+const contactTolerance = 1e-8
 export function move(p: Point, dx: number, dz: number, r: number, power: boolean) {
-  for (const axis of ['x', 'z'] as const) {
-    const delta = axis === 'x' ? dx : dz
-    if (!delta) continue
-    p[axis] += delta
-    for (const b of walls(power)) {
-      if (Math.abs(p.x - b.x) < b.w / 2 + r && Math.abs(p.z - b.z) < b.d / 2 + r)
-        p[axis] = b[axis] - Math.sign(delta) * ((axis === 'x' ? b.w : b.d) / 2 + r)
-    }
+  slide(p, 'x', dx, r, power)
+  slide(p, 'z', dz, r, power)
+}
+function slide(p: Point, axis: 'x' | 'z', delta: number, r: number, power: boolean) {
+  if (!delta) return
+  const other = axis === 'x' ? 'z' : 'x'
+  let next = p[axis] + delta
+  for (const b of walls(power)) {
+    const width = (axis === 'x' ? b.w : b.d) / 2 + r,
+      span = (axis === 'x' ? b.d : b.w) / 2 + r
+    if (
+      p[other] <= b[other] - span + contactTolerance ||
+      p[other] >= b[other] + span - contactTolerance
+    )
+      continue
+    const near = b[axis] - width,
+      far = b[axis] + width
+    if (delta > 0 && p[axis] <= near + contactTolerance) next = Math.min(next, near)
+    else if (delta < 0 && p[axis] >= far - contactTolerance) next = Math.max(next, far)
   }
+  p[axis] = next
 }
 export function ray(p: Point, dx: number, dz: number, power: boolean, r = 0, y = 1, slope = 0) {
   let hit = 50
@@ -62,15 +80,16 @@ export function ray(p: Point, dx: number, dz: number, power: boolean, r = 0, y =
       c = (b.x + b.w / 2 + r - p.x) / (dx || 1e-10)
     const d = (b.z - b.d / 2 - r - p.z) / (dz || 1e-10),
       e = (b.z + b.d / 2 + r - p.z) / (dz || 1e-10)
-    const t = Math.max(0, Math.min(a, c), Math.min(d, e))
-    if (t <= Math.min(Math.max(a, c), Math.max(d, e)) && y + t * slope <= b.h)
+    const height = b.kind === 'wall' ? 1.08 : b.h
+    const t = Math.max(0, Math.min(a, c), Math.min(d, e), slope < 0 ? (height - y) / slope : 0)
+    if (t <= Math.min(Math.max(a, c), Math.max(d, e)) && (slope < 0 || y + t * slope <= height))
       hit = Math.min(hit, t)
   }
   return hit
 }
-export function clear(a: Point, b: Point, power: boolean, r = 0) {
+export function clear(a: Point, b: Point, power: boolean, r = 0, y = 1, slope = 0) {
   const d = distance(a, b) || 0.001
-  return ray(a, (b.x - a.x) / d, (b.z - a.z) / d, power, r) >= d
+  return ray(a, (b.x - a.x) / d, (b.z - a.z) / d, power, r, y, slope) >= d
 }
 function routes(power: boolean) {
   const nodes = walls(power)

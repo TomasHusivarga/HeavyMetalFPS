@@ -5,6 +5,7 @@ import { hall } from './hall'
 import { impacts } from './impact'
 import { jawbreaker, recoil } from './jawbreaker'
 import { atmosphere } from './lighting'
+import { liftDrop } from './map'
 import { mix } from './mix'
 import { spawn } from './razors'
 import { type Emit, type Game, newGame, objective, prompt, step } from './rules'
@@ -192,9 +193,12 @@ async function start() {
     gun(g)
     jaw(g)
     camera.fov = 1.12 - 0.23 * g.aim
-    fx.update(dt)
-    const dip = Math.min(1, Math.max(0, g.exit - 1.1))
-    camera.position.set(g.player.x, g.y + 0.026 * Math.sin(g.pace * 3.7) - dip * 1.15, g.player.z)
+    fx.update(dt, g.exit)
+    camera.position.set(
+      g.player.x,
+      g.y + 0.026 * Math.sin(g.pace * 3.7) - liftDrop(g.exit),
+      g.player.z,
+    )
     const reveal = Math.min(1, g.exit * 1.5)
     const pitch = playing
       ? (g.pitch + recoil(g) + 0.047 * g.hurt) * (1 - reveal) + 0.43 * reveal

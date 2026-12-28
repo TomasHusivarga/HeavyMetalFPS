@@ -1,5 +1,9 @@
 # First repeatable playtest
 
+## House Lights geometry
+
+Run `node tests/house-integrity.mjs` for the bridge retreat, contact slides with player and enemy radii, firing across the shutter and grounded lift boarding. Run `node tests/house-geometry.mjs` separately from the other browser checks with the local canyon and material PNGs in outputs/concepts/house-lights. It loads the real hall without actors, probes the support surfaces and records sixteen views in outputs/qa/level-integrity. Inspect the bridge corners, both flanks, supply cases, breaker, paths behind the towers, opened shutter and lowered lift. Compare with full combat using the background checks below.
+
 ## Background checks
 
 After installing the project dependencies, run `npm run setup:browser` once per Playwright version. Run `npm run test:background` to verify virtual input, House Lights and the showcase serially. The tests use a muted headless shell and page-only input. Do not use the older scratch scripts that launch installed Chrome. Native permission prompts, Escape confinement and desktop focus require a separately agreed interactive test. Timing samples with a controlled browser clock are unsuitable for performance comparisons.

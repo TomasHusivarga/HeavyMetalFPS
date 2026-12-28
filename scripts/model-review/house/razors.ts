@@ -12,7 +12,7 @@ import {
 import '@babylonjs/loaders/glTF/2.0/index.js'
 import '@babylonjs/loaders/glTF/glTFFileLoader.js'
 import { animateRazor } from '../razor-motion'
-import { spawns } from './map'
+import { liftDrop, onLift, spawns } from './map'
 import type { Game } from './rules'
 import { workshop } from './steel'
 
@@ -61,14 +61,30 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     patch.rotation.x = Math.PI / 2
     patch.material = dark
     const last = arms.map((a) => a?.rotationQuaternion?.clone())
-    let fall = 0
-    return (f: Game['foes'][number], dt: number) => {
-      if (f.hp > 0) fall = 0
-      else fall = Math.min(1, fall + dt * 1.95)
+    function swing(f: Game['foes'][number]): number {
+      const draw = Math.sin((Math.PI * f.charge) / 0.54)
+      const chop = Math.max(0, (f.recovery - 0.56) / 0.32)
+      for (const arm of arms)
+        if (arm?.rotationQuaternion) {
+          arm.rotationQuaternion.multiplyInPlace(
+            Q.RotationAxis(V.Right(), 1.42 * draw - 1.6 * chop),
+          )
+        }
+      return 0.32 * chop - 0.18 * draw
+    }
+    let fall = 0,
+      settled = false
+    return (f: Game['foes'][number], dt: number, drop: number) => {
+      fall = f.hp > 0 ? 0 : Math.min(1, fall + dt * 1.95)
       root.setEnabled(f.live)
       patch.isVisible = f.live
-      if (!f.live || (fall === 1 && f.stun === 0 && Math.hypot(f.push.x, f.push.z) < 0.06)) return
-      patch.position.set(f.x, 0.024, f.z)
+      if (!f.live) return
+      patch.position.set(f.x, 0.024 - drop, f.z)
+      if (settled && fall === 1 && !f.stun && Math.hypot(f.push.x, f.push.z) < 0.06) {
+        root.position.y = 0.21 - drop
+        return
+      }
+      settled = fall === 1
       motion.setMode(f.speed > 3 ? 2 : f.speed ? 1 : 0)
       root.position.setAll(0)
       root.rotationQuaternion = Q.Identity()
@@ -79,24 +95,18 @@ export async function spawn(scene: Scene, data: Uint8Array) {
       arms.forEach((a, i) => {
         last[i] = a?.rotationQuaternion?.clone()
       })
-      const draw = Math.sin((Math.PI * f.charge) / 0.54)
-      const chop = Math.max(0, (f.recovery - 0.56) / 0.32)
-      for (const arm of arms)
-        if (arm?.rotationQuaternion) {
-          arm.rotationQuaternion.multiplyInPlace(
-            Q.RotationAxis(V.Right(), 1.42 * draw - 1.6 * chop),
-          )
-        }
-      root.position.set(f.x, 0.14 * Math.sin(Math.PI * fall) + 0.21 * fall, f.z)
+      const lean = swing(f)
+      root.position.set(f.x, 0.14 * Math.sin(Math.PI * fall) + 0.21 * fall - drop, f.z)
       root.rotationQuaternion = Q.RotationYawPitchRoll(
         f.angle,
-        -fall * 1.52 - f.stun * 0.78 + 0.32 * chop - 0.18 * draw,
+        -fall * 1.52 - f.stun * 0.78 + lean,
         fall * 0.34,
       )
     }
   })
   return (g: Game, dt: number) =>
     actors.forEach((act, i) => {
-      act(g.foes[i], dt)
+      const f = g.foes[i]
+      act(f, dt, onLift(f) ? liftDrop(g.exit) : 0)
     })
 }

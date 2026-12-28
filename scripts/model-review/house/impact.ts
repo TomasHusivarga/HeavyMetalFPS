@@ -1,5 +1,5 @@
 import { MeshBuilder as B, type Scene, Vector3 as V } from '@babylonjs/core'
-import { type Point, ray } from './map'
+import { liftDrop, onLift, type Point, ray, walls } from './map'
 import type { Emit, Game } from './rules'
 import { workshop } from './steel'
 export function impacts(scene: Scene) {
@@ -71,21 +71,39 @@ export function impacts(scene: Scene) {
     s.m.rotation.y = Math.atan2(s.v.x, s.v.z)
     s.life = metal ? 0.32 : 1
   }
+  function moveStains(exit: number) {
+    const y = 0.012 - liftDrop(exit)
+    for (const m of stains) if (m.isVisible && m.metadata) m.position.y = y
+  }
+  function stainHeight(height: number, size: number) {
+    return size + Math.random() * (Math.min(height, 2) - 2 * size)
+  }
   function stain(g: Game, p: Point, kill: boolean, j: number) {
     const a = g.yaw + Math.random() - 0.5,
       x = Math.sin(a),
       z = -Math.cos(a),
       r = ray(p, x, z, g.power),
-      wall = r < 4 && j % 2
-    const d = wall ? r - 0.012 : Math.random() * Math.min(r, 3)
+      hitX = p.x + x * r,
+      hitZ = p.z + z * r
+    const wall =
+      r < 4 && j % 2
+        ? walls(g.power).find(
+            (b) =>
+              b.kind !== 'wall' &&
+              b.kind !== 'gate' &&
+              Math.abs(hitX - b.x) <= b.w / 2 + 0.0001 &&
+              Math.abs(hitZ - b.z) <= b.d / 2 + 0.0001,
+          )
+        : undefined
+    const d = wall ? r - 0.006 : Math.random() * Math.min(r, 3)
     const m = stains[ink++ % stains.length],
       size = (j ? Math.random() * 0.49 : 1.55) * (kill ? 1 : 0.47)
     m.isVisible = true
-    m.position.set(p.x + x * d, wall ? Math.random() * 2 : 0.012, p.z + z * d)
-    const horizontal =
-      ray(p, x + 0.001, z, g.power) < r - 0.00001 || ray(p, x - 0.001, z, g.power) < r - 0.00001
+    const horizontal = wall && Math.abs(Math.abs(hitX - wall.x) - wall.w / 2) < 0.0001
+    m.position.set(p.x + x * d, wall ? stainHeight(wall.h, size) : 0.012, p.z + z * d)
+    m.metadata = !wall && onLift(m.position)
     m.scaling.set(
-      wall && horizontal ? 0.045 : size,
+      horizontal ? 0.045 : size,
       wall ? size * 1.6 : 0.018,
       wall && !horizontal ? 0.045 : size * 0.76,
     )
@@ -96,7 +114,8 @@ export function impacts(scene: Scene) {
       for (const s of sparks) s.m.isVisible = false
       for (const m of stains) m.isVisible = false
     },
-    update(dt: number) {
+    update(dt: number, exit: number) {
+      if (exit) moveStains(exit)
       for (const s of sparks) {
         if (!s.m.isVisible) continue
         s.life -= dt

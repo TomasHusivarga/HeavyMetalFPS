@@ -46,3 +46,7 @@ Example: a player slides along a lift shaft, snaps onto an upper walkway for one
 Block approval for an unintended escape, invalid destination, unexplained teleport, pass through solid geometry, permanent trap or broken required route. A clamp, reset or invisible barrier that hides the symptom is insufficient evidence. During authorized fixes, reproduce first, retain the smallest failing replay or precise manual procedure, then retest that case, neighboring legal paths and the full journey. Test deliberate recovery separately.
 
 Report the build, tested connections and states versus planned coverage, unsupported checks, seed or input trace, last valid and first invalid pose, expected result, observed event and replay outcome. Mark missing evidence as unverified. A completed route establishes only that route under those conditions.
+
+Sample both directions along each reachable collider face at exact body-radius contact and just to either side. Press into the face while sliding past seams and corners. Repeat for each actor radius and barrier state. Log the first step where displacement exceeds input on either axis, including full precision coordinates. Rounding at contact can turn a slide into an ejection through the opposite face. Verify legal travel in both directions after repair.
+
+For moving floors, measure actual rendered support height at rest and throughout travel, including near the edges. Compare against feet, camera, attached trim and persistent effects. Check the surrounding static floor for overlaps from crouch height.
