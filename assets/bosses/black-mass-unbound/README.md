@@ -2,9 +2,11 @@
 
 **BOSSFIGHT** · Front concept approved · Static model pending visual review
 
-[Blender 5.2.5 scene](black-mass.blend) · [Front render](../../../outputs/black-mass/front.png) · [Profile](../../../outputs/black-mass/profile.png) · [Rear](../../../outputs/black-mass/rear.png) · [Three-quarter](../../../outputs/black-mass/portrait.png)
+[Current Blender scene](black-mass-worn.blend) · [Front render](../../../outputs/black-mass/worn/front.png) · [Profile](../../../outputs/black-mass/worn/profile.png) · [Rear](../../../outputs/black-mass/worn/rear.png) · [Three-quarter](../../../outputs/black-mass/worn/portrait.png)
 
-The scene faces negative Y. Collections separate the anatomy, armor and studio. Keep the editable scene and recovery copy locally. The [builder](../../../scripts/black_mass.py) recreates the initial study from the project root in a fresh Blender session and refuses to overwrite an existing model. Later manual changes need their own file backup.
+Keep one coffin on the outside of each shoulder. The front and rear expose muscle and spikes. This direction supersedes the reference plates. The [original study](black-mass.blend) is retained for comparison.
+
+The scene faces negative Y. Collections separate the anatomy, armor and studio. Keep the editable scene and recovery copy locally. The [builder](../../../scripts/black_mass.py) recreates the weathered study from the project root in a fresh Blender session and refuses to overwrite an existing model. Later manual changes need their own file backup.
 
 The claws use the front layout on both sides. The scythes sit at matching depths and overlap in profile. The jaw, arm bends, plate seams and chain attachments need a sculpt and clearance pass before rigging. Materials are procedural. The geometry contains overlapping shells and has no UV unwrap or weights.
 

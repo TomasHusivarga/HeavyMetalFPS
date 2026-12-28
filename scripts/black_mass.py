@@ -10,7 +10,7 @@ from mathutils import Vector as V
 
 root = Path(__file__).resolve().parents[1]
 assert Path.cwd() == root and not bpy.data.filepath
-target = root / 'assets/bosses/black-mass-unbound/black-mass.blend'
+target = root / 'assets/bosses/black-mass-unbound/black-mass-worn.blend'
 if target.exists():
     raise FileExistsError(target)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -31,38 +31,89 @@ def finish(name, rgb, metal=0, rough=.42, glow=0):
     bs.inputs['Roughness'].default_value = rough
     bs.inputs['Emission Color'].default_value = (*rgb, 1)
     bs.inputs['Emission Strength'].default_value = glow
-    if not glow:
-        noise = nodes.new('ShaderNodeTexNoise')
-        noise.location = (-700, 100)
-        noise.inputs['Scale'].default_value = 46
+    if glow:
+        return m
+
+    def node(kind, x, y):
+        item = nodes.new('ShaderNode' + kind)
+        item.location = (x, y)
+        return item
+
+    position = node('NewGeometry', -1350, 100).outputs['Position']
+
+    def grain(scale, y):
+        noise = node('TexNoise', -1100, y)
+        noise.inputs['Scale'].default_value = scale
         noise.inputs['Detail'].default_value = 5
-        ramp = nodes.new('ShaderNodeValToRGB')
-        ramp.location = (-480, 200)
-        for e, v, pos in zip(ramp.color_ramp.elements, (.24, 1.45), (.32, .68)):
-            e.color = (*(x*v for x in rgb), 1)
-            e.position = pos
-        bump = nodes.new('ShaderNodeBump')
-        bump.location = (-260, -260)
-        bump.inputs['Strength'].default_value = .24
-        bump.inputs['Distance'].default_value = .024
-        links.new(noise.outputs[0], ramp.inputs[0])
-        links.new(ramp.outputs[0], bs.inputs['Base Color'])
-        links.new(noise.outputs[0], bump.inputs['Height'])
-        links.new(bump.outputs[0], bs.inputs['Normal'])
+        noise.inputs['Roughness'].default_value = .66
+        links.new(position, noise.inputs['Vector'])
+        return noise.outputs['Fac']
+
+    patina = grain(2.4 if metal > .5 else 4.5, 400)
+    grit = grain(49, -100)
+    ramp = node('ValToRGB', -800, 420)
+    colors = ramp.color_ramp
+    colors.elements.remove(colors.elements[1])
+    if metal > .5:
+        rust = (.115,.019,.008) if name != 'Honed steel' else (.165,.004,.003)
+        stops = [(.27, (.018,.002,.001)), (.37, rust), (.41, (.016,.012,.014)),
+                 (.54, rgb), (.7, tuple(c*1.48 for c in rgb))]
+    else:
+        stops = [(.28, tuple(c*.16 for c in rgb)), (.42, tuple(c*.52 for c in rgb)),
+                 (.64, tuple(c*1.26 for c in rgb))]
+    for i, (pos, color) in enumerate(stops):
+        el = colors.elements.new(pos) if i else colors.elements[0]
+        el.position = pos
+        el.color = (*color, 1)
+    links.new(patina, ramp.inputs[0])
+    ao = node('AmbientOcclusion', -440, 470)
+    ao.samples = 4
+    ao.inputs['Distance'].default_value = .31
+    links.new(ramp.outputs[0], ao.inputs['Color'])
+    links.new(ao.outputs['Color'], bs.inputs['Base Color'])
+    variation = node('MapRange', -500, 140)
+    for key, value in [('From Min',.35),('From Max',.65),('To Min',rough+.26),('To Max',rough-.12)]:
+        variation.inputs[key].default_value = value
+    links.new(patina, variation.inputs[0])
+    links.new(variation.outputs[0], bs.inputs['Roughness'])
+    bump = node('Bump', -340, -260)
+    bump.inputs['Strength'].default_value = .34 if metal > .5 else .23
+    bump.inputs['Distance'].default_value = .012
+    if metal > .5:
+        stretch = node('VectorMath', -1300, -520)
+        stretch.operation = 'MULTIPLY'
+        stretch.inputs[1].default_value = (2.1, 1.6, 14)
+        links.new(position, stretch.inputs[0])
+        score = node('TexNoise', -1090, -540)
+        score.inputs['Scale'].default_value = 5
+        score.inputs['Detail'].default_value = 2
+        links.new(stretch.outputs[0], score.inputs['Vector'])
+        cuts = node('Math', -850, -510)
+        cuts.operation = 'LESS_THAN'
+        cuts.inputs[1].default_value = .31
+        links.new(score.outputs[0], cuts.inputs[0])
+        grooves = node('Math', -620, -420)
+        grooves.operation = 'SUBTRACT'
+        links.new(grit, grooves.inputs[0])
+        links.new(cuts.outputs[0], grooves.inputs[1])
+        links.new(grooves.outputs[0], bump.inputs['Height'])
+    else:
+        links.new(grit, bump.inputs['Height'])
+    links.new(bump.outputs[0], bs.inputs['Normal'])
     return m
 
 
-iron = finish('Forged iron', (.116,.096,.105), .78)
-rim = finish('Burnished rims', (.51,.34,.24), .83,.3)
-steel = finish('Honed steel', (.52,.46,.44), .7,.31)
-bone = finish('Ossified mask', (.4,.26,.18), .42)
-ivory = finish('Fang', (.8,.55,.34), .18,.26)
-black = finish('Obsidian', (.009,.005,.009), .05,.61)
-red = finish('Flayed sinew', (.17,.007,.012), .04,.49)
-dark = finish('Marrow', (.034,.002,.005))
-silk = finish('Crimson shroud', (.4,.006,.02))
-fire = finish('Heart', (1,.009,.001), glow=3)
-hot = finish('Pupil', (1,.16,.008), glow=9)
+iron = finish('Forged iron', (.086,.078,.084), .76,.43)
+rim = finish('Burnished rims', (.36,.246,.167), .79,.35)
+steel = finish('Honed steel', (.405,.35,.32), .74,.32)
+bone = finish('Ossified mask', (.29,.169,.103), .16,.48)
+ivory = finish('Fang', (.68,.416,.214), .08,.34)
+black = finish('Obsidian', (.009,.005,.009), .03,.73)
+red = finish('Flayed sinew', (.144,.003,.006), .04,.48)
+dark = finish('Marrow', (.039,.001,.004), .02,.55)
+silk = finish('Crimson shroud', (.248,.003,.009), 0,.66)
+fire = finish('Heart', (1,.009,.001), glow=2.1)
+hot = finish('Pupil', (1,.116,.008), glow=7)
 side = 1
 group = 'Trunk'
 
@@ -281,27 +332,47 @@ for side in (1,-1):
     for i in range(3):
         p = V(blade[i+1])+V((-widths[i+1]*.77,0,.25))
         spike(steel,p,p+V((-.32,0,-.74+i*.13)),.22,(-.13,0,.05))
+    group = 'Shoulder'
+    oval(dark,(2.51,-.82,5.39),(1.11,1.38,1.29))
+    for j in range(39):
+        a = tau*j/39 + rand(-.065,.065)
+        line = []
+        for k in range(12):
+            t = pi*(.045+.91*k/11)
+            b = a+t*.51+.14*sin(3*t+a)+.05*sin(6*t+j)
+            line.append((2.51+1.09*sin(t)*cos(b),-.82+1.35*sin(t)*sin(b),5.39+1.28*cos(t)))
+        width = rand(.046,.108)
+        tube(red if j%3 else dark,line,[.016+width*sin(pi*k/11) for k in range(12)],7)
+        if j%2:
+            tube(dark,[(x,y-.085,z) for x,y,z in line],[.006+.027*sin(pi*k/11) for k in range(12)],6)
+    for i in range(5):
+        a = -1.32+i*.62
+        p = V((2.51+.82*cos(a),-.82+.87*sin(a),6.12))
+        spike(iron,p,p+V((.52*cos(a),.84*sin(a),.88-.085*i)),.226)
+        oval(rim,p,(.23,.23,.118))
+    for i in range(3):
+        p = V((2.01+i*.32,-1.98-.13*sin(i),5.74-i*.11))
+        spike(iron,p,p+V((.4,-.17,.77)),.19)
     group = 'Reliquary'
-    oval(iron,(2.51,-.82,5.39),(1.11,1.38,1.29))
-    for face in (-1,1):
-        def panel(u,v,h=0):
-            return V((2.58+.92*u-.39*v,-.82+face*(1.36+h),5.41+.39*u+.92*v))
-        outline = [(0,1.6),(.93,.88),(.86,.31),(.59,-.34),
-                   (.47,-.83),(0,-1.8),(-.47,-.83),(-.59,-.34),(-.86,.31),(-.93,.88)]
-        plate(iron,[panel(u,v) for u,v in outline],panel(0,0,.18),.048)
-        loop = [panel(u*.86,v*.86,.068) for u,v in outline]
-        tube(steel,loop+[loop[0]],.026)
-        for p in loop:
-            oval(rim,p,(.056,)*3)
-        for u,v in [(0,.86),(0,-.92),(.42,.34),(-.42,.34)]:
-            p = panel(u,v,.24)
-            tube(rim,[panel(0,.34,.24),p],[.081,.066],8)
-            oval(steel,p,(.121,.073,.121))
+
     def outer(u,v,h=0):
-        return V((3.58+h,-.82+u,5.36+v))
-    plate(iron,[outer(u,v) for u,v in outline],outer(0,0,.24))
-    for u,v in [(0,.86),(0,-.92),(.42,.34),(-.42,.34)]:
-        tube(rim,[outer(0,.34,.31),outer(u,v,.31)],[.081,.065],8)
+        return V((3.57+h-.085*v,-.82+u-.12*v,5.39+v))
+
+    outline = [(-.42,1.51),(.42,1.51),(1.02,.68),(.49,-1.32),
+               (0,-1.66),(-.49,-1.32),(-1.02,.68)]
+    lid = [outer(u,v,.18) for u,v in outline]
+    base = [outer(u,v,-.24) for u,v in outline]
+    n = len(lid)
+    mesh(iron,lid+base,[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
+         + [tuple(range(n)),tuple(reversed(range(n,2*n)))])
+    for loop in (lid,base,[outer(u*.85,v*.88,.205) for u,v in outline]):
+        tube(rim,loop+[loop[0]],.041,8)
+    for u,v in outline:
+        oval(steel,outer(.92*u,.93*v,.205),(.053,)*3)
+    for u,v in [(0,.98),(0,-.96),(.48,.39),(-.48,.39)]:
+        p = outer(u,v,.28)
+        tube(rim,[outer(0,.39,.28),p],[.084,.065],8)
+        oval(steel,p,(.073,.115,.115))
     group = 'Shroud'
     for j in range(5):
         verts,faces = [],[]
@@ -368,8 +439,6 @@ for (name,s,mat),(verts,faces) in parts.items():
         verts = [(x,y-1.07*min(1,max(0,(-y-1)/4)),z-.65*math.exp(-((y+3.45)/1.28)**2)) for x,y,z in verts]
     if name in ('Skull','Maw'):
         verts = [(x,y,z+.23) for x,y,z in verts]
-    if name == 'Reliquary':
-        verts = [(x,y,z-.19*max(0,abs(x)-3.2)) for x,y,z in verts]
     if name == 'Rib cage':
         verts = [(x,y,z+.13*abs(x)) for x,y,z in verts]
     data.from_pydata(verts,[],faces)
@@ -377,15 +446,17 @@ for (name,s,mat),(verts,faces) in parts.items():
     bm = bmesh.new()
     bm.from_mesh(data)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    if mat in (bone, iron, steel):
+        for edge in bm.edges:
+            edge.smooth = edge.calc_face_angle(0) < math.radians(47)
     bm.to_mesh(data)
     bm.free()
     data.update()
     obj = bpy.data.objects.new(name+(' L ' if s==1 else ' R ')+mat.name,data)
     collections[name].objects.link(obj)
     data.materials.append(mat)
-    if mat in (red,dark,ivory,black,fire,hot,silk,rim):
-        for f in data.polygons:
-            f.use_smooth = True
+    for f in data.polygons:
+        f.use_smooth = True
 
 studio = bpy.data.collections.new('Studio')
 scene.collection.children.link(studio)
@@ -401,12 +472,12 @@ def place(data,pos):
 
 
 for name,pos,power,color,size in [
-        ('Softbox',(-6,-10,13),2300,(1,.84,.74),7),
-        ('Fill',(8,-7,8),1550,(.72,.8,1),5),
-        ('Rim',(-4,8,11),3000,(.78,.85,1),5),
-        ('Copper',(7,6,6),1300,(1,.46,.24),4),
-        ('Ember',(0,-4.98,4.41),52,(1,.046,.006),0),
-        ('Core',(0,-3.47,3.28),100,(1,.036,.004),0)]:
+        ('Softbox',(-6,-10,13),1900,(1,.8,.67),5),
+        ('Fill',(8,-7,8),950,(.67,.76,1),4),
+        ('Rim',(-4,8,11),3400,(.75,.8,1),3),
+        ('Copper',(7,6,6),1650,(1,.24,.1),3),
+        ('Ember',(0,-4.98,4.41),110,(1,.024,.002),0),
+        ('Core',(0,-3.47,3.28),260,(1,.018,.002),0)]:
     light = bpy.data.lights.new(name,'AREA' if size else 'POINT')
     light.energy,light.color = power,color
     if size:
@@ -414,7 +485,7 @@ for name,pos,power,color,size in [
         light.size = size
     place(light,pos)
 scene.world = bpy.data.worlds.new('Slate')
-scene.world.color = (.3,.29,.3)
+scene.world.color = (.161,.155,.17)
 for name,pos,width in [('Front',(0,-32,4.71),15.6),('Profile',(32,-.85,4.71),16.6),
                        ('Rear',(0,32,4.71),15.6),('Portrait',(11,-24,8),19.8)]:
     cam = place(bpy.data.cameras.new(name),pos)
@@ -427,6 +498,7 @@ for area in bpy.context.screen.areas:
         space.overlay.show_overlays = False
         space.shading.color_type = 'MATERIAL'
         space.shading.show_cavity = True
+        space.shading.type = 'RENDERED'
         space.region_3d.view_distance = 19
         space.region_3d.view_location = focus
         space.region_3d.view_rotation = scene.objects['Front'].rotation_euler.to_quaternion()
@@ -436,15 +508,17 @@ ground = bpy.data.objects.new('Shadow floor',floor)
 studio.objects.link(ground)
 ground.hide_set(True)
 basalt = bpy.data.materials.new('Basalt')
-basalt.diffuse_color = (.115,.111,.12,1)
+basalt.diffuse_color = (.035,.032,.039,1)
 floor.materials.append(basalt)
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 12
+scene.cycles.samples = 16
+scene.cycles.preview_samples = 8
+scene.view_settings.look = 'AgX - Medium High Contrast'
 scene.cycles.max_bounces = 2
 scene.cycles.use_denoising = True
 scene.render.resolution_x,scene.render.resolution_y = 1536,1024
 scene.render.resolution_percentage = 100
-scene.render.filepath = '//../../../outputs/black-mass/front.png'
+scene.render.filepath = '//../../../outputs/black-mass/worn/front.png'
 scene.camera = scene.objects['Front']
 scene['role'] = 'BOSSFIGHT'
 bpy.ops.wm.save_as_mainfile(filepath=str(target),compress=True)
