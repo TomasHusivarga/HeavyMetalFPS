@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { resolve } from 'node:path'
 import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
+import { backgroundPage } from '../background-page.mjs'
 
 const base = resolve('tests/physics-lab')
 const result = await build({
@@ -10,9 +10,8 @@ const result = await build({
   format: 'iife',
   write: false,
 })
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const { browser, page } = await backgroundPage()
 try {
-  const page = await browser.newPage()
   await page.route('**/*', (route) =>
     route.request().url().endsWith('.wasm')
       ? route.fulfill({

@@ -14,13 +14,14 @@ export function mix(files: Record<string, string>) {
   const music = ctx.createGain()
   music.gain.value = 0
   music.connect(bus)
-  let started = false,
-    muted = false
+  let loop: AudioBufferSourceNode | undefined
+  let muted = false
+  let effects = ctx.createGain()
+  effects.connect(bus)
   function start() {
     void ctx.resume()
-    if (started) return
-    started = true
-    const loop = ctx.createBufferSource()
+    if (loop) return
+    loop = ctx.createBufferSource()
     loop.buffer = samples.get('riff') ?? null
     loop.loop = true
     loop.loopStart = 1.47
@@ -45,7 +46,7 @@ export function mix(files: Record<string, string>) {
       gain.gain.setValueAtTime(0, start)
       gain.gain.linearRampToValueAtTime(level, start + 0.009)
       gain.gain.setTargetAtTime(0, start + 0.01, decay)
-      part.connect(gain).connect(bus)
+      part.connect(gain).connect(effects)
       part.start(start)
       part.stop(start + decay * 6)
     }
@@ -75,7 +76,7 @@ export function mix(files: Record<string, string>) {
       const now = ctx.currentTime + delay
       volume.gain.setValueAtTime(gain, now)
       volume.gain.setTargetAtTime(0, now + duration * 0.62, duration * 0.08)
-      source.connect(volume).connect(location).connect(bus)
+      source.connect(volume).connect(location).connect(effects)
       source.start(now, time)
       source.stop(now + duration)
     }
@@ -123,6 +124,15 @@ export function mix(files: Record<string, string>) {
     start,
     emit,
     pause: () => ctx.suspend(),
+    reset() {
+      loop?.stop()
+      loop = undefined
+      music.gain.cancelScheduledValues(ctx.currentTime)
+      music.gain.value = 0
+      effects.disconnect()
+      effects = ctx.createGain()
+      effects.connect(bus)
+    },
     mute() {
       muted = !muted
       bus.gain.value = muted ? 0 : 1

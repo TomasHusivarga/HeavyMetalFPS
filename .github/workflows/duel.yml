@@ -23,5 +23,6 @@ jobs:
         with:
           python-version: '3.14'
       - run: npm ci --ignore-scripts
+      - run: npm run setup:browser
       - run: npm run check
       - run: python -B -m unittest discover -s tests/asset_pipeline

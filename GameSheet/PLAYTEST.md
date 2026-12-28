@@ -1,6 +1,12 @@
 # First repeatable playtest
 
+## Background checks
+
+After installing the project dependencies, run `npm run setup:browser` once per Playwright version. Run `npm run test:background` to verify virtual input, House Lights and the showcase serially. The tests use a muted headless shell and page-only input. Do not use the older scratch scripts that launch installed Chrome. Native permission prompts, Escape confinement and desktop focus require a separately agreed interactive test. Timing samples with a controlled browser clock are unsuitable for performance comparisons.
+
 ## House Lights
+
+Fire once, pause with Esc and select Resume. Confirm five rounds remain. Pause again and select Restart level. Expect the bridge spawn, full health, Jawbreaker with 6 / 24, the breaker objective and a fresh encounter. Check the same action after death and completion. Restart must preserve the mute setting.
 
 Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active. Fire once from the bridge, move while reloading and fire again. Press 2 for the shotgun and 1 to return. Check that each gun keeps its ammo. Ammo boxes give 12 rounds and six shells. Run `node tests/jawbreaker.mjs` to check cadence, damage, reloads and inventory. The standalone build also requires the [Jawbreaker GLB](HAND-CANNON.md#playable-version).
 

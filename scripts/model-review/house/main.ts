@@ -15,7 +15,8 @@ declare global {
   }
 }
 const canvas = document.querySelector('canvas') as HTMLCanvasElement
-const button = document.querySelector('button') as HTMLButtonElement
+const button = document.querySelector('#play') as HTMLButtonElement
+const restart = document.querySelector('#restart') as HTMLButtonElement
 const find = (id: string) => document.getElementById(id) as HTMLElement
 const title = document.querySelector('h1') as HTMLElement
 const veil = find('veil'),
@@ -44,7 +45,9 @@ function panel() {
   find('story').textContent = pause
     ? 'The hall is waiting.'
     : `${won ? 'Below the stage, someone is counting you in.' : 'The crowd calls for an encore.'}\n\n${g.foes.filter((f) => f.hp <= 0).length} / 7 killed     •     ${Math.floor(g.time)}s     •     Secret ${Number(g.secret)} / 1`
-  button.textContent = pause ? 'Resume' : 'Replay track'
+  button.hidden = !pause
+  button.textContent = 'Resume'
+  restart.hidden = false
 }
 function display() {
   find('current').textContent = g.weapon === 'jaw' ? '01  JAWBREAKER' : '02  SHOTGUN'
@@ -70,17 +73,21 @@ function controls(sound: ReturnType<typeof mix>, reset: () => void) {
       void sound.pause()
     }
   }
-  button.onclick = () => {
-    if (g.result !== 'playing') {
-      g = newGame('jaw')
-      reset()
-    }
+  function play() {
     sound.start()
     playing = true
     veil.hidden = true
     hud.hidden = false
     canvas.focus()
     canvas.requestPointerLock()?.catch(() => {})
+  }
+  button.onclick = play
+  restart.onclick = () => {
+    g = newGame('jaw')
+    reset()
+    sound.reset()
+    display()
+    play()
   }
   document.onpointerlockchange = () => {
     if (!document.pointerLockElement) pause()
@@ -174,8 +181,11 @@ async function start() {
     p.style.height = `${21 + Math.random() * 17}%`
     find('echo').append(p)
   }
-  controls(sound, fx.reset)
   let rest = 0
+  controls(sound, () => {
+    rest = 0
+    fx.reset()
+  })
   function render(dt: number) {
     room(g)
     cast(g, dt)

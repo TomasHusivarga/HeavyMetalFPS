@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { build } from 'esbuild'
-import { chromium } from 'playwright-core'
+import { backgroundPage } from './background-page.mjs'
 
 const out = await build({
   entryPoints: ['scripts/model-review/probe-stride.mjs'],
@@ -10,9 +10,8 @@ const out = await build({
   write: false,
   minify: true,
 })
-const browser = await chromium.launch({ channel: 'chrome' })
+const { browser, page } = await backgroundPage()
 try {
-  const page = await browser.newPage()
   await page.addScriptTag({ content: out.outputFiles[0].text })
   const data = readFileSync('outputs/pit-razor-hd/Pit-Razor-web.glb').toString('base64')
   await page.evaluate((bytes) => {

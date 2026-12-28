@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright-core'
 import { clear, distance, lift, point } from '../scripts/model-review/house/map.ts'
 import { guards, neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+import { backgroundPage, openGame } from './background-page.mjs'
 
 function plan(side) {
   const g = newGame('jaw'),
@@ -45,9 +45,8 @@ function plan(side) {
   assert.ok(g.exit, JSON.stringify([g.player, g.hp, guards(g)]))
   return frames
 }
-const browser = await chromium.launch({ channel: 'chrome' })
+const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   const lite = process.argv.includes('--lite')
@@ -60,7 +59,7 @@ try {
   const url =
     process.argv.find((arg) => arg.startsWith('https://')) ??
     pathToFileURL('outputs/browser-demo/House-Lights.html').href
-  await page.goto(url + (lite ? '#lite' : ''), { timeout: 120000 })
+  await openGame(page, url + (lite ? '#lite' : ''))
   await page.waitForFunction(
     () => !document.querySelector('button').disabled,
     {},
@@ -78,7 +77,7 @@ try {
     window.requestAnimationFrame = (cb) => next.push(cb)
     window.frame = ({ dx = 0, forward = 0, side = 0, fire = false, use = false } = {}) => {
       const canvas = document.querySelector('canvas')
-      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx, buttons: 2 }))
+      document.dispatchEvent(new MouseEvent('mousemove', { movementX: dx }))
       for (const [code, on] of Object.entries({
         KeyW: forward > 0,
         KeyS: forward < 0,
@@ -98,8 +97,9 @@ try {
     }
   })
   await page.waitForTimeout(140)
-  const start = async () => {
-    await page.locator('button').click({ force: true })
+  const start = async (label) => {
+    const button = page.getByRole('button', { name: label, exact: true })
+    await button.click({ force: true })
     await page.waitForFunction(() => document.pointerLockElement !== null, null, {
       polling: 50,
       timeout: 3000,
@@ -109,9 +109,29 @@ try {
     page.evaluate((n) => {
       for (let i = 0; i < n; i++) window.frame()
     }, n)
+  await start('Enter the pit')
+  await advance(2)
+  await page.evaluate(() => window.frame({ fire: true }))
+  assert.equal(await page.locator('#count').textContent(), '5')
+  await page.keyboard.press('Escape')
+  const restart = page.getByRole('button', { name: 'Restart level', exact: true })
+  assert.ok(await restart.isVisible(), 'Pause menu needs Restart level')
+  await snap('pause')
+  await start('Resume')
+  await advance(1)
+  assert.equal(await page.locator('#count').textContent(), '5')
+  await page.evaluate(() => document.exitPointerLock())
+  await start('Restart level')
+  await advance(1)
+  assert.equal(await page.locator('#hp').textContent(), '100')
+  assert.equal(await page.locator('#count').textContent(), '6')
+  assert.equal(await page.locator('#reserve').textContent(), '/ 24')
+  assert.equal(await page.locator('#job').textContent(), 'Restore power at the breaker')
+  assert.ok(await page.locator('#veil').isHidden())
+  await page.keyboard.press('Escape')
   for (const side of [-1, 1]) {
     const frames = plan(side)
-    await start()
+    await start('Restart level')
     for (let n = 0; n < frames.length; n += 5) {
       await page.evaluate(
         (batch) => {
@@ -137,12 +157,12 @@ try {
     await snap('result')
     assert.equal(await page.locator('h1').textContent(), 'Track clear')
   }
-  await start()
+  await start('Restart level')
   await advance(12)
   await snap('game')
   await advance(270)
   assert.equal(await page.locator('h1').textContent(), 'You died')
-  await start()
+  await start('Restart level')
   await advance(5)
   assert.equal(await page.locator('#hp').textContent(), '100')
   const ammo = async (n) => assert.equal(await page.locator('#count').textContent(), String(n))

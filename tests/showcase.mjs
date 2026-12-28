@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright-core'
+import { backgroundPage, openGame } from './background-page.mjs'
 
 const out = resolve('outputs/browser-demo')
 const url = process.argv[2] ?? pathToFileURL(resolve(out, 'Dakka-Showcase.html')).href
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const { browser, page } = await backgroundPage({ viewport: { width: 1600, height: 900 } })
 try {
-  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -17,7 +16,8 @@ try {
     if (/^https?:/.test(req.url()) && new URL(req.url()).origin !== new URL(url).origin)
       errors.push(req.url())
   })
-  await page.goto(url)
+  await page.clock.install()
+  await openGame(page, url)
   await page.waitForFunction(
     () =>
       document.querySelector('output').hidden ||
@@ -72,9 +72,13 @@ try {
   await changed(standing)
   await page.keyboard.up('c')
   await page.waitForTimeout(400)
+  const now = await page.evaluate(() => Date.now())
+  await page.clock.pauseAt(new Date(now + 1000))
   await page.keyboard.press('Space')
-  await shot('Dakka-Jump')
+  await page.clock.runFor(270)
+  await page.screenshot({ path: resolve(out, 'Dakka-Jump.jpg'), quality: 95 })
   await changed(standing)
+  await page.clock.resume()
   await page.keyboard.down('Shift')
   await page.keyboard.down('w')
   await page.waitForTimeout(670)

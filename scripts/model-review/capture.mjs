@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build } from 'esbuild'
 import validator from 'gltf-validator'
-import { chromium } from 'playwright-core'
+import { backgroundPage, openGame } from '../../tests/background-page.mjs'
 
 async function verifyMotion(page) {
   await page.locator('#gust').click()
@@ -113,9 +113,8 @@ writeFileSync(
     )
     .replace('/*RENDER*/', () => js.outputFiles[0].text.replaceAll('</script', '<\\/script')),
 )
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const { browser, page } = await backgroundPage({ viewport: { width: 1440, height: 910 } })
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 910 } })
   const failures = []
   page.on('pageerror', (err) => failures.push(err.message))
   page.on('request', (req) => {
@@ -124,7 +123,7 @@ try {
   page.on('console', (m) => {
     if (m.type() === 'error') console.log(m.text().slice(0, 240))
   })
-  await page.goto(pathToFileURL(pageFile).href)
+  await openGame(page, pathToFileURL(pageFile).href)
   await page.waitForFunction(() => window.review?.stats, null, { timeout: 60000 })
   const stats = await page.evaluate(() => window.review.stats)
   console.log(stats)

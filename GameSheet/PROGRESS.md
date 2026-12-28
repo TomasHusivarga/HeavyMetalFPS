@@ -4,6 +4,8 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
+Background QA uses the dedicated Playwright headless shell with virtual pointer lock and muted audio. Both level routes, restart, resume and the showcase passed locally. The showcase now samples the jump at 270 ms of controlled time. Real mouse confinement requires separate interactive testing. Reusable testing guidance mirrored from local toolkit commit cc1e756. Restart level is available on pause, death and completion. It resets the encounter, impact effects and audio playback in place.
+
 [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/) opens first. [Proving Ground](https://tomashusivarga.github.io/HeavyMetalFPS/Dakka-Showcase.html) is linked from the menu. The old level URL forwards the query and quality setting. The release archive maps the standalone level to index.html. The showcase build folder alone is insufficient for release.
 
 Weapon and stage review against d3a8928 covered the cylinder, shroud, shotgun, hand materials, driver cones, suspension, bridge lighting, fossil shading, Pit Razor contrast and impact geometry. No combat tuning or layout changes. Reference frames live in outputs/qa/house-baseline-d3a8928. Shared visual review guidance bc6719a was verified in the starter and mirrored locally. Remaining art priorities include more natural finger joints, a sculpted shotgun grip, varied cloth folds on the stage banners and close-range hit reactions.

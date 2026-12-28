@@ -6,11 +6,13 @@
     "node": ">=24.12.0"
   },
   "scripts": {
+    "setup:browser": "node tests/install-browser.mjs",
+    "test:background": "node tests/background-input.mjs && node tests/house-browser.mjs && node tests/showcase.mjs",
     "build": "python -B scripts/build_duel.py",
     "test": "node --test tests/pit_razor.cjs tests/duel-boundaries.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p demo/simulation",
     "lint": "biome check --error-on-warnings demo tests/pit_razor.cjs tests/duel-browser.mjs tests/duel-boundaries.mjs scripts/bundle-duel.mjs",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tests/duel-browser.mjs"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && node tests/background-input.mjs && node tests/duel-browser.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

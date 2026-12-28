@@ -3,19 +3,14 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright-core'
+import { backgroundPage, openGame } from './background-page.mjs'
 
 const baseline = process.argv.includes('--baseline')
 const fixture = process.env.DUEL_FIXTURE === '1'
 const folder = baseline ? 'duel-baseline' : fixture ? 'disposable/duel-fixture' : 'browser-demo'
 const url = pathToFileURL(resolve('outputs', folder, 'Pit-Razor.html')).href
-const browser = await chromium.launch({
-  channel: 'chrome',
-  headless: true,
-  args: ['--disable-gpu'],
-})
+const { browser, page } = await backgroundPage({ offline: true })
 try {
-  const page = await browser.newPage({ offline: true })
   const failures = []
   page.on('pageerror', (err) => failures.push(err.message))
   page.on('request', (req) => {
@@ -60,7 +55,7 @@ try {
       }
     }
   })
-  await page.goto(url)
+  await openGame(page, url)
   await page.waitForFunction(() => window.readyToStep(), null, { polling: 25, timeout: 10000 })
   const results = {}
   async function check(label, frames, ...expected) {

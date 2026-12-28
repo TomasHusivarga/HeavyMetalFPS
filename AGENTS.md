@@ -39,6 +39,10 @@ Infer the job from the current game and previous turn, including short follow-up
 
 Open [FPS weapon animation](.agents/skills/game-fps-weapon-animation/SKILL.md) automatically for player-view hands, gun handling, shooting feel, recoil, aiming, locomotion sway, equip, swaps, reloads and interruptions. Infer follow-ups such as "give it more punch" from the active weapon. Use it alongside game-animation for rigs and blends, game-sound for timed cues and FPS playtesting for in-game verification. Skip pure damage or ammo arithmetic, enemy-only animation and unrelated map work.
 
+## Background testing
+
+Use tests/background-page.mjs for every browser playtest and one-off game capture, including live checks. Use backgroundPage and openGame before any game input. Run one muted, windowless test at a time. Never use desktop input, focus a window, or run native mouse capture during background work. If the shell is missing, use npm run setup:browser. Do not fall back to normal Chrome. Only perform native pointer lock or fullscreen checks during an explicitly approved interactive session.
+
 ## Production
 
 The owner authorizes publishing the browser game to this project's GitHub Pages after every finished feature or fix. Rebuild and test House Lights and the showcase, publish the reviewed package, then verify both live URLs. Keep the existing showcase URL working. This standing approval is specific to this game's browser build.
