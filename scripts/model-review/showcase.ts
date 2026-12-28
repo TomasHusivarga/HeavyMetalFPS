@@ -220,7 +220,7 @@ function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof
 }
 async function loadModel(i: number) {
   const source = window.assets[i]
-  if (source.endsWith('.glb')) {
+  if (source.length < 256 && source.split('?')[0].endsWith('.glb')) {
     const response = await fetch(source)
     if (!response.ok) throw new Error(`Unable to load ${actors[i].name}`)
     return new Uint8Array(await response.arrayBuffer())
@@ -263,7 +263,7 @@ async function start() {
         mesh.receiveShadows = true
         shadows.addShadowCaster(mesh)
       }
-      const lighting = marker(scene, x, z, radius, i === 1, meshes)
+      const lighting = marker(scene, x, z, radius, i === 1, meshes, result.meshes[0])
       return { meshes, lighting, root: result.meshes[0], rig: result.skeletons[0] }
     }),
   )

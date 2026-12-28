@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -37,11 +38,14 @@ const files = names.map((name) => `${name}.glb`)
 models.forEach((model, i) => {
   writeFileSync(resolve(web, files[i]), model)
 })
-writeFileSync(
-  resolve(web, 'showcase.js'),
-  `${notice}window.assets=${JSON.stringify(files)};${code}`,
-)
+const version = (data) => createHash('sha256').update(data).digest('hex').slice(0, 12)
+const urls = files.map((name, i) => `${name}?v=${version(models[i])}`)
+const script = `${notice}window.assets=${JSON.stringify(urls)};${code}`
+writeFileSync(resolve(web, 'showcase.js'), script)
 writeFileSync(
   resolve(web, 'index.html'),
-  html.replace('<script>/*BUILD*/</script>', '<script src="./showcase.js"></script>'),
+  html.replace(
+    '<script>/*BUILD*/</script>',
+    `<script src="./showcase.js?v=${version(script)}"></script>`,
+  ),
 )

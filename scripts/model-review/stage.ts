@@ -129,6 +129,7 @@ export function marker(
   radius: number,
   hot: boolean,
   meshes: AbstractMesh[],
+  root: AbstractMesh,
 ) {
   if (hot) {
     const shade = new DynamicTexture('Contact', 512, scene, true)
@@ -163,6 +164,7 @@ export function marker(
     shadow.opacityTexture = shade
     shadow.alpha = 0.55
     patch.material = shadow
+    patch.setParent(root)
   }
   const color = hot ? '#ff5119' : '#77caff'
   const ink = new StandardMaterial('Inlay', scene)
