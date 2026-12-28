@@ -1,0 +1,6 @@
+interface:
+  display_name: "Game Ragdoll"
+  short_description: "Test skeletal physics and directional hit reactions"
+  default_prompt: "Use $game-ragdoll to evaluate the character physics handoff."
+policy:
+  allow_implicit_invocation: true

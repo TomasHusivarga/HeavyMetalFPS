@@ -45,6 +45,14 @@ The gun should feel satisfying even when fired into an empty room. Judge the ful
 - **Reload.** For a break-action shotgun, let the barrels drop, spent shells spring free, fresh shells seat with separate clicks and the breech snap shut. Let the player hear the difference between shells seated and ready to fire. Give the nailgun a sliding magazine and a spring-loaded latch. Tie ammo changes to the visible loading action and the final ready cue to the instant firing becomes possible.
 - **Rhythm.** Vary mechanical detail between shots while keeping each weapon's attack recognizable. Let the last report decay naturally when the trigger lifts. Test the first shot after silence and sustained fire under the heaviest music. Keep the reload latch and incoming attacks audible.
 
+## Real-time enemy feasibility
+
+Explore skinned 3D enemies for directional shotgun reactions, wall pins and uneven-ground contact. Keep the existing duel as the sprite baseline. The sprite notes below describe that earlier path. Engine selection and animation work are on hold pending evaluation.
+
+First candidate is TypeScript, Babylon.js and Havok WebAssembly. Retain the detailed Blender source, build a lighter single-root [GLB](https://doc.babylonjs.com/preparingArtForBabylon/dccToGltf), and bake surface detail. Use a right-handed scene for [imported ragdolls](https://doc.babylonjs.com/features/featuresDeepDive/physics/ragdolls). Verify skin, distance, grip and scale before simulating. Compare a rendered enemy against the eight views and measure load time and frame times. Test one-way collapse first. Partial reactions, pin constraints and controlled recovery require separate tests.
+
+Run the optional isolated physics probe after the root setup using `npm ci --prefix tests/physics-lab --ignore-scripts` and `node tests/physics-lab/check.mjs`. It uses local WASM in Chrome with a null renderer. Equal masses and opposite impulses should yield opposite horizontal centre-of-mass travel before floor contact. Final resting positions can vary as the chain tips.
+
 ## Art, camera, sound and interaction
 
 Use [Factorio](https://factorio.com/blog/post/fff-19) as the reference for detailed, smoothly animated pre-rendered sprites. Model, rig and animate monsters in Blender. Keep the editable 3D source and render transparent frames from first-person viewing angles. Preserve smooth edges, subtle shading and material detail through export. Skip pixelation, palette reduction and deliberately choppy animation.

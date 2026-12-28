@@ -14,6 +14,10 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+[Revised Pit Razor](../outputs/pit-razor-forged/pit-razor-model.blend) and matched [primary](../outputs/pit-razor-forged/four-views.jpg) and [diagonal](../outputs/pit-razor-forged/diagonals.jpg) views are for model review. From the charge file run scripts/forge_pit_razor.py with -- --save in background Blender, then scripts/review_pit_razor.py on the saved copy. Original keys preserved. No fall correction in this version. Expect floor intersections during the old fall, especially leather and cheek hardware. Animation changes are paused pending a technology decision.
+
+The source has 1,472 visible character mesh objects and 705,692 evaluated mesh triangles at frame 1, excluding unconverted curves. Its 17 unparented bones need a separate single-root game skeleton. The headless Chrome physics proxy passed neutral and opposed impulse trials, bounded span and disposal. No rendered character, frame budget, pin or recovery has been validated.
+
 The typed duel matched the original at 13 deterministic offline Chrome checkpoints for canvas pixels, HUD text and sound triggers. Eight simulation tests cover combat and recovery. The import test rejects cycles and simulation dependencies on the view. Automated cue checks do not measure perceived mix or physical mouse feel.
 
 [Pit Razor charge](../outputs/pit-razor-rush/pit-razor-rush.mp4) is a continuous 156-frame motion study at 24 fps. The [Blender shot](../outputs/pit-razor-rush/pit-razor-charge.blend) has a 17-bone rig, timeline markers and packed project foley. He watches, loads up, runs, takes the blast at frame 100 and falls. The cleavers make contact at 119 and 123. Hair, leather and the blindfold use keyed motion in this shot. This is a camera-specific performance. It has no looping actions or demo integration.
@@ -73,6 +77,8 @@ Windows task `AI Game Lab - disposable files` runs daily at 03:00 local time und
 All 13 starter utility tests passed. For an engine trial, use [the playtest record](PLAYTEST.md) to check movement, one interaction, inventory feedback, save and reload, repeatable inputs, screenshots and a standalone build. Record manual interventions and verify the exported game independently. Check portability before relying on engine-specific features.
 
 ## Shared toolkit contributions and adopted revisions
+
+Adopted the whole-character review section from 92edda4 and game-ragdoll with its automatic routing from aeaed82. The engine experiment stays local to this game.
 
 Selectively adopted a272e62 (five engineering skills and coding instructions) and a9622c2 (portable asset test) on the original toolkit snapshot. The duel check command and its limits are local. A fresh Codex routing probe chose all five skills for a reload change. Nested shell provisioning blocked a separate file-read probe.
 

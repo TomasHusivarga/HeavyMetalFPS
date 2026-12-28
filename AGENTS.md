@@ -29,7 +29,7 @@ For the Pit Razor duel run `npm run check` from the game root. See GameSheet/PLA
 
 ## Production
 
-Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.
+Open the relevant local .agents/skills entry before work. Use game-development for stack selection and programming. Prefer text sources, reviewed commands, automated checks and a real playthrough. Use GameSheet/PLAYTEST.md to reproduce the first interaction. Use astra-write-brief for scope, astra-plan-then-goal for acceptance, astra-build-world for environments and game-art-director for creative work. Use [game-ragdoll](.agents/skills/game-ragdoll/SKILL.md) for skeletal physics, knockdowns and physical hit reactions. Apply blender-character-workflow, game-visual-review, game-animation, game-interface, game-sound, game-performance and game-social-edit as applicable. Read local references as needed. Verify examples against the actual engine and approved brief.
 
 For new visual directions show numbered concepts and wait for owner selection. For revisions use a current gameplay reference. Use hosted GPT image generation for concepts and save outputs here. Include the following in image prompts.
 
