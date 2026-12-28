@@ -1,5 +1,13 @@
 # Hand cannon study
 
+Keep the skull, cylinder and wrapped grip. Choose a [solid front](../outputs/concepts/hand-cannon/solid-fronts.png) from 01 long round, 02 angular or 03 short silver. These are inspection poses. Check the actual firing pose separately.
+
+## Solid front study prompt
+
+Create three numbered first-person fantasy game concept paintings based on the RIGHT panel of this reference. A vertical stack of three wide gameplay views with small ivory numbers 01, 02, 03. Show the same sunset skull arena, approaching fantasy monster and studded glove in each. The hero's exaggerated heavy metal fantasy revolver fills the lower right, slightly angled across the view so the side is visible. Preserve the rear design from the image in each panel: glowing red eyed demon skull looking back at player, battered silver drum and crimson leather wrapping. Simplify the front so it reads as big solid metal, without the ornate cathedral windows, spikes, gold or glowing orange stripe. Explore three distinct silhouettes in the same pose. 01 a long classic rounded dark steel magnum silhouette with a silver rim. 02 a chunky broad angular block of blackened iron with bright worn bevels like a sledgehammer. 03 a squat oversized silver thunderous stub with a dark collar. Big, weighty, bold, expressive fantasy game art. Keep the enemy readable. No other typography. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Previous hybrid
+
 The owner selected [01 front and 02 rear](../outputs/concepts/hand-cannon/front-01-rear-02.png). Keep the five glowing Gothic arches through the front of the frame. Use the worn silver cylinder, rear-facing demon skull and wrapped red grip from 02. Omit the bell. Both views are concept art.
 
 ## Hybrid prompt
