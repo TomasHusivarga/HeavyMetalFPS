@@ -1,0 +1,6 @@
+interface:
+  display_name: "Environment Artist"
+  short_description: "Build readable scenery and modular game environments"
+  default_prompt: "Use $game-environment-artist to dress this playable area while preserving movement and sightlines."
+policy:
+  allow_implicit_invocation: true

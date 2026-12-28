@@ -1,0 +1,6 @@
+interface:
+  display_name: "Combat Encounter Designer"
+  short_description: "Shape combat pressure, enemy placement and resources"
+  default_prompt: "Use $game-combat-encounter-designer to diagnose this fight and test a change to enemy pressure."
+policy:
+  allow_implicit_invocation: true

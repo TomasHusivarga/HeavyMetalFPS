@@ -1,0 +1,6 @@
+interface:
+  display_name: "Lighting and Atmosphere"
+  short_description: "Light game spaces for navigation and combat clarity"
+  default_prompt: "Use $game-lighting-and-atmosphere to check navigation and threat visibility through lighting changes."
+policy:
+  allow_implicit_invocation: true

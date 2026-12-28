@@ -1,0 +1,20 @@
+---
+name: game-fps-playtester
+description: Playtest or audit first-person shooter levels, encounters, progression, stuck spots, navigation, difficulty, exploits and performance. Preserve review-only scope.
+---
+
+# FPS Playtester
+
+Start with an uninterrupted journey from the intended entry to the exit. Verify the local target, build, save isolation and controls first. Respect read-only scope. For a plan or missing build, trace risks on paper and label every runtime test pending. Never substitute a showcase or isolated duel for a campaign playthrough.
+
+## Try to disprove the design
+
+- Record build, route, difficulty, seed if relevant, input device, inventory and settings. On a first pass avoid hints and secrets. Note the first hesitation, unexpected hit and missed exit. Use a fresh player for claims about discovery. A reviewer who knows the solution can only check cues.
+- Trace each branch, objective order and one-way transition. Try an early switch, missed lift, return after activation, retreat through a closing gate and revisit after completion. Check death, retry and supported save restores before, during and after a trigger. Look for lost keys, repeated rewards, duplicated enemies or stranded objectives.
+- Rush, retreat, hold the doorway, circle both ways, climb props, fire through gaps and pull enemies across room boundaries. Try skipping optional fights. Distinguish clever shortcuts from broken progression. Lure the largest pursuer through the tightest corner. Leave a distant enemy alive and check exit behavior.
+- Compare low supplies without secrets against a stocked run. Record first cue, first damage, target order, ammunition spent, pickups, time trapped and end inventory. Replay the weakest route into the next fight.
+- Repeat fast turns and backward dodges in the dressed build. Check muted readability, then directional warnings with sound. Compare frame times in quiet and peak action, including the weakest supported settings. Watch the route in motion.
+
+## Report evidence
+
+For each failure give location, starting state, shortest input sequence, expected and actual outcome, frequency, impact and capture or log. Prioritize blocked progress, unavoidable damage and lost state. Route findings to layout, encounter or art owners. Retest the original failure, a neighboring route and the whole journey after changes. Separate observed results, design judgments and gaps.

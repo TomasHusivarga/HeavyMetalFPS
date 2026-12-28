@@ -1,0 +1,6 @@
+interface:
+  display_name: "Skybox and Vistas"
+  short_description: "Compose distant scenery and test panoramic skies"
+  default_prompt: "Use $game-skybox-and-vistas to plan the skyline and check it from playable viewpoints."
+policy:
+  allow_implicit_invocation: true
