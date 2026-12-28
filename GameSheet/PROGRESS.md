@@ -4,6 +4,8 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
+The owner rejected the enclosed hall's visual scale. [Three replacement environments](HOUSE-LIGHTS-CONCEPTS.md) await a choice. The playable build is unchanged.
+
 The owner favors a finite, story-driven FPS campaign. [Dead Air](DESIGN.md#campaign-pitch--dead-air) is a working pitch. Plot, locations and boss order are open. Check for narrative skills before expanding it. The current snapshot includes environmental storytelling in game-art-director, with no dedicated campaign-writing skill found.
 
 Prove weapon feel on one monster with the shotgun and nailgun before expanding the roster. The effects and wall attachment described in the design are untested.

@@ -1,0 +1,19 @@
+# House Lights environment study
+
+The owner rejected the scale and scenery of the enclosed hall. Keep the playable route compact while giving the player a horizon and a landmark large enough to fight through. [Double Fine’s world description](https://www.doublefine.com/games/brutal-legend) prompted a change of scale. No game assets were imported.
+
+Compare the [current player view](../outputs/qa/house/game.jpg) with the [local concept sheet](../outputs/concepts/house-lights/vistas-01-03.png). All three directions are pending selection.
+
+1. The Last Chord. A wrecked tour truck divides the approach. Power hauls the lower jaw up into a bridge to the stage.
+2. Needle Drop. Cross the grooves toward the spindle. Power swings the cutting arm over the route and leaves a trail of sparks.
+3. The Bell Pit. Cross the foundry along the broken terraces. Power releases the bell and its swing opens the far crossing.
+
+Check the silhouette at eye height, from both branches and directly beneath the landmark. The foreground should still give a charging Razor a clear outline.
+
+## Concept prompt
+
+Create a tall 2:3 concept sheet consisting of exactly three full width panoramic widescreen FPS gameplay views stacked vertically, equal heights, thin black dividers. Each has only a small clear ivory number 01 / 02 / 03 upper left. No other typography. Three utterly distinct environments for the original brutal heavy metal shooter DEAD AIR. Compelling hand art-directed 1980s metal album cover imagery made into credible gritty high-end fully 3D game environments, epic, awe-inspiring, tangible. Rich colors, authentic scuffed steel, huge variety of shapes and asymmetric compositions. Each camera on foot at human eye level looking slightly upward with an ornate twin-barrel shotgun in black leather gloved hands low at bottom right, small enough not to block things. Each shows a clear wide open combat space with a legible route split, near cover and tiny human-scale railings and lights to emphasize impossible scale far beyond. No people, no enemies. No generic warehouse, no text signs.
+01. THE LAST CHORD. A live concert stage built BETWEEN THE GAPING JAWS of a mountain-sized horned fossil leviathan on a windswept rust-red mesa. Its enormous snarling, long fanged skull in three-quarter view worn out of the cliff with a single huge cracked upswept horn silhouetted against violent golden sunset and distant jagged spires. Teeth the size of skyscrapers. Blood red concert banners, tiny teal stage spotlights inside its throat, windblown ash, grounded tarmac approach split by a wrecked tour truck.
+02. NEEDLE DROP. Cold blue moonlit high mountain industrial gothic skyline. A gigantic black vinyl record like a horizontal circular city suspended in an abyss, its luminous concentric grooves recede to a spire cathedral on its central spindle. One single colossal articulated brass gramophone needle on a heavy industrial pivot arm sweeps diagonally into the scene from upper left, its needle cutting a blazing shower of bright sparks through the grooves. Player on a grated platform right beside these grooves. Purple storm sky, distant snow peaks, dramatic high cobalt silver amber palette.
+03. THE BELL PIT. Looking across an open volcanic chasm from a ruined black stone amphitheater of steps and broken flying buttresses. A single gigantic ornate cracked bronze church bell suspended above a pit of surging molten iron on four taut gigantic chains, rows of dead pipes like a pipe organ along canyon walls, crimson light coming through bell's crack. Twin bridges curve down around a molten waterfall. Sulfur green sky above, coal blacks, furnace orange below.
+Each should feel like a different unforgettable place with its own horizon and color story. Keep gun consistent. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
