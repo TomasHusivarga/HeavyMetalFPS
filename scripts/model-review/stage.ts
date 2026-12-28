@@ -113,7 +113,8 @@ export function stage(scene: Scene) {
   lamp('Bounce', new V(6, 3, 7), '#b2ceff', 1.25)
   key.shadowMinZ = 0.1
   key.shadowMaxZ = 37
-  key.shadowFrustumSize = 31
+  key.position.scaleInPlace(1.3).x += 3
+  key.shadowFrustumSize = 42
   const shadows = new ShadowGenerator(2048, key)
   shadows.usePercentageCloserFiltering = true
   shadows.normalBias = 0.004
@@ -129,43 +130,7 @@ export function marker(
   radius: number,
   hot: boolean,
   meshes: AbstractMesh[],
-  root: AbstractMesh,
 ) {
-  if (hot) {
-    const shade = new DynamicTexture('Contact', 512, scene, true)
-    const ctx = shade.getContext() as CanvasRenderingContext2D
-    const scale = 256 / radius
-    const pos = new V()
-    ctx.fillStyle = 'rgba(0,0,0,.09)'
-    for (const mesh of meshes) {
-      const world = mesh.computeWorldMatrix(true)
-      const data = mesh.getVerticesData('position')
-      if (!data) continue
-      for (let i = 0; i < data.length; i += 9) {
-        V.TransformCoordinatesFromFloatsToRef(data[i], data[i + 1], data[i + 2], world, pos)
-        if (pos.y > 0.25) continue
-        ctx.beginPath()
-        ctx.arc(256 + (pos.x - x) * scale, 256 - (pos.z - z) * scale, 0.092 * scale, 0, Math.PI * 2)
-        ctx.fill()
-      }
-    }
-    ctx.filter = 'blur(4px)'
-    ctx.drawImage(ctx.canvas, 0, 0)
-    shade.hasAlpha = true
-    shade.update()
-    const patch = MeshBuilder.CreateGround(
-      'Contact',
-      { width: radius * 2, height: radius * 2 },
-      scene,
-    )
-    patch.position.set(x, 0.003, z)
-    const shadow = new StandardMaterial('Contact', scene)
-    shadow.disableLighting = true
-    shadow.opacityTexture = shade
-    shadow.alpha = 0.55
-    patch.material = shadow
-    patch.setParent(root)
-  }
   const color = hot ? '#ff5119' : '#77caff'
   const ink = new StandardMaterial('Inlay', scene)
   ink.disableLighting = true
@@ -182,46 +147,48 @@ export function marker(
   lamp.intensity = hot ? 19 : 8
   lamp.range = radius * 2.7
   lamp.radius = 0.55
-  if (!hot) {
-    const front = new PointLight('Razor key', new V(x + 1.4, 2.4, z + 1.7), scene)
+  const front = hot ? null : new PointLight('Razor key', new V(x + 1.4, 2.4, z + 1.7), scene)
+  if (front) {
     front.diffuse.set(1, 0.83, 0.68)
     front.intensity = 6
     front.range = 4
     front.radius = 0.35
-    const contacts = ['FootL', 'FootR'].map((name) => {
-      const foot = meshes[0].skeleton?.bones.find((b) => b.name === name)?.getTransformNode()
-      if (!foot) throw new Error('Missing ankle')
-      const rest = foot.computeWorldMatrix(true).getTranslation().y
-      const patch = MeshBuilder.CreateGround('Footprint', { width: 0.74, height: 0.82 }, scene)
-      const texture = new DynamicTexture('Penumbra', 128, scene, true)
-      const ctx = texture.getContext()
-      const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64)
-      g.addColorStop(0, '#000')
-      g.addColorStop(1, '#0000')
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, 128, 128)
-      texture.hasAlpha = true
-      texture.update()
-      const shadow = new StandardMaterial('Ground contact', scene)
-      shadow.disableLighting = true
-      shadow.opacityTexture = texture
-      patch.material = shadow
-      return { foot, rest, shadow, patch }
-    })
-    return (position: V, yaw: number) => {
-      const sin = Math.sin(yaw),
-        cos = Math.cos(yaw)
-      lamp.position.set(position.x - sin, 1.3, position.z - cos)
-      front.position.set(
-        position.x + 1.4 * cos + 1.7 * sin,
-        2.4,
-        position.z + 1.7 * cos - 1.4 * sin,
-      )
-      for (const { foot, rest, shadow, patch } of contacts) {
-        const p = foot.computeWorldMatrix(true).getTranslation()
-        patch.position.set(p.x, 0.004, p.z)
-        shadow.alpha = 0.62 * Math.max(0, Math.min(1, 1 - (p.y - rest) * 3.2))
-      }
+  }
+  const names = hot ? ['FrontFootL', 'RearFootL', 'FrontFootR', 'RearFootR'] : ['FootL', 'FootR']
+  const contacts = names.map((name) => {
+    const foot = meshes[0].skeleton?.bones.find((b) => b.name === name)?.getTransformNode()
+    if (!foot) throw new Error('Missing ankle')
+    const rest = foot.computeWorldMatrix(true).getTranslation().y
+    const patch = MeshBuilder.CreateGround(
+      'Footprint',
+      { width: hot ? 1.13 : 0.74, height: hot ? 1.26 : 0.82 },
+      scene,
+    )
+    const texture = new DynamicTexture('Penumbra', 128, scene, true)
+    const ctx = texture.getContext()
+    const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 64)
+    g.addColorStop(0, '#000')
+    g.addColorStop(1, '#0000')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 128, 128)
+    texture.hasAlpha = true
+    texture.update()
+    const shadow = new StandardMaterial('Ground contact', scene)
+    shadow.disableLighting = true
+    shadow.opacityTexture = texture
+    patch.material = shadow
+    return { foot, rest, shadow, patch }
+  })
+  return (position: V, yaw: number) => {
+    const sin = Math.sin(yaw),
+      cos = Math.cos(yaw)
+    lamp.position.set(position.x - sin * radius * 0.66, 1.3, position.z - cos * radius * 0.66)
+    front?.position.set(position.x + 1.4 * cos + 1.7 * sin, 2.4, position.z + 1.7 * cos - 1.4 * sin)
+    for (const { foot, rest, shadow, patch } of contacts) {
+      const p = foot.computeWorldMatrix(true).getTranslation()
+      patch.position.set(p.x, 0.004, p.z)
+      patch.isVisible = foot.isEnabled()
+      shadow.alpha = 0.62 * Math.max(0, Math.min(1, 1 - (p.y - rest) * 3.2))
     }
   }
 }

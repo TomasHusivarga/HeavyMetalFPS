@@ -6,6 +6,7 @@ import {
   Scene,
   Vector3 as V,
 } from '@babylonjs/core'
+import { animateMass } from './mass-motion'
 import { animateRazor } from './razor-motion'
 import '@babylonjs/loaders/glTF/2.0/index.js'
 import '@babylonjs/loaders/glTF/glTFFileLoader.js'
@@ -56,7 +57,16 @@ function toggleFullscreen() {
   if (document.fullscreenElement) void document.exitFullscreen()
   else void document.documentElement.requestFullscreen().catch(() => {})
 }
-function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof animateRazor>) {
+function controls(
+  camera: FreeCamera,
+  gust: () => void,
+  razor: ReturnType<typeof animateRazor>,
+  mass: ReturnType<typeof animateMass>,
+) {
+  const subjects = [razor, mass]
+  const modes = [0, 0]
+  let selected = 0
+  const local = obstacles.slice(1).map(([x, z]) => [x - actors[1].x, z - actors[1].z])
   const keys = new Set<string>()
   let yaw = 0,
     pitch = 0
@@ -74,52 +84,62 @@ function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof
     viewIndex = 0
   const angles = [-0.76, -Math.PI / 2, Math.PI, 0, Math.PI / 2]
   const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
+  const selectors = Array.from(document.querySelectorAll<HTMLButtonElement>('footer button'))
+  function refresh() {
+    buttons.slice(0, 3).forEach((b, j) => {
+      b.setAttribute('aria-pressed', String(modes[selected] === j))
+    })
+    selectors.forEach((b, i) => {
+      b.setAttribute('aria-pressed', String(i === selected))
+    })
+  }
   function inspect() {
-    const yawView = razor.heading + angles[viewIndex]
-    const d = 3.95 * Math.max(1, 1.72 / (canvas.width / canvas.height))
+    const actor = subjects[selected]
+    const yawView = actor.heading + angles[viewIndex]
+    const d = (selected ? 9.85 : 3.95) * Math.max(1, 1.72 / (canvas.width / canvas.height))
+    const p = actor.root.position
     camera.position.set(
-      razor.root.position.x + Math.sin(yawView) * d,
-      1.34,
-      razor.root.position.z + Math.cos(yawView) * d,
+      p.x + Math.sin(yawView) * d,
+      selected ? 2.45 : 1.34,
+      p.z + Math.cos(yawView) * d,
     )
     yaw = -yawView
-    pitch = -0.09
-    camera.setTarget(target.set(razor.root.position.x, 1, razor.root.position.z))
+    pitch = Math.atan2(actors[selected].height - camera.position.y, d)
+    camera.setTarget(target.set(p.x, actors[selected].height, p.z))
   }
   function preset(index: number) {
-    follow = index === 0 && !document.pointerLockElement
-    if (index === 0) {
-      viewIndex = 0
-      inspect()
-      stop()
-      title.textContent = actors[0].name
-      return
-    }
     stop()
     lift = vy = 0
     eye = 1.7
-    const subject = actors[index]
-    const distance =
-      (subject ? subject.distance : 9.45) * Math.max(1, 1.72 / (canvas.width / canvas.height))
+    selected = index === 1 ? 1 : 0
+    viewIndex = selected ? 3 : 0
+    follow = index !== 2 && !document.pointerLockElement
+    title.textContent = actors[index]?.name ?? 'Proving ground'
+    refresh()
+    if (index !== 2) {
+      inspect()
+      return
+    }
     yaw = 0
-    camera.position.set(
-      (subject?.x ?? -0.5) - Math.sin(yaw) * distance,
-      1.7,
-      (subject?.z ?? 0) + Math.cos(yaw) * distance,
-    )
-    pitch = Math.atan2((subject?.height ?? 1.64) - 1.7, distance)
-    title.textContent = subject?.name ?? 'Proving ground'
+    const distance = 9.45 * Math.max(1, 1.72 / (canvas.width / canvas.height))
+    camera.position.set(-0.5, 1.7, distance)
+    pitch = Math.atan2(-0.06, distance)
   }
+  selectors.forEach((b, i) => {
+    b.onclick = () => {
+      preset(i)
+      b.blur()
+    }
+  })
   function action(i: number) {
     if (i < 3) {
-      razor.setMode(i)
-      buttons.slice(0, 3).forEach((b, j) => {
-        b.setAttribute('aria-pressed', String(i === j))
-      })
+      subjects[selected].setMode(i)
+      modes[selected] = i
+      refresh()
     } else if (i === 3) viewIndex = (viewIndex + 1) % angles.length
     if (!document.pointerLockElement) {
       follow = true
-      title.textContent = actors[0].name
+      title.textContent = actors[selected].name
       stop()
     }
   }
@@ -185,10 +205,16 @@ function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof
   return (dt: number) => {
     obstacles[0][0] = razor.root.position.x
     obstacles[0][1] = razor.root.position.z
+    const c = Math.cos(mass.heading),
+      s = Math.sin(mass.heading)
+    local.forEach(([x, z], i) => {
+      obstacles[i + 1][0] = mass.root.position.x + c * x + s * z
+      obstacles[i + 1][1] = mass.root.position.z + c * z - s * x
+    })
     if (follow) {
       camera.fov = 0.81
       inspect()
-      return true
+      return selected
     }
     yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.9
     pitch = Math.max(-1.43, Math.min(1.43, pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.4))
@@ -212,10 +238,10 @@ function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof
     p.y = eye + lift
     const fov = document.pointerLockElement === canvas ? 1.13 : 0.81
     camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 14))
-    p.x = Math.min(14, Math.max(-14, p.x))
-    p.z = Math.min(14, Math.max(-14, p.z))
+    p.x = Math.min(29, Math.max(-22, p.x))
+    p.z = Math.min(29, Math.max(-22, p.z))
     camera.setTarget(target.set(p.x + sin, p.y + Math.tan(pitch), p.z - cos))
-    return false
+    return -1
   }
 }
 async function loadModel(i: number) {
@@ -263,13 +289,14 @@ async function start() {
         mesh.receiveShadows = true
         shadows.addShadowCaster(mesh)
       }
-      const lighting = marker(scene, x, z, radius, i === 1, meshes, result.meshes[0])
+      const lighting = marker(scene, x, z, radius, i === 1, meshes)
       return { meshes, lighting, root: result.meshes[0], rig: result.skeletons[0] }
     }),
   )
   window.assets = []
   const sim = makeDynamics(models[1].meshes)
   const razor = animateRazor(models[0].root, models[0].rig, models[0].meshes)
+  const mass = animateMass(models[1].root, models[1].rig)
   const update = controls(
     camera,
     () => {
@@ -277,6 +304,7 @@ async function start() {
       razor.gust()
     },
     razor,
+    mass,
   )
   update(0)
   scene.render()
@@ -287,9 +315,12 @@ async function start() {
     const dt = Math.min(0.067, engine.getDeltaTime() / 1000)
     razor.step(dt)
     models[0].lighting?.(razor.root.position, razor.heading)
+    mass.step(dt)
+    models[1].lighting?.(mass.root.position, mass.heading)
     const inspecting = update(dt)
-    models[1].root.setEnabled(!inspecting)
-    if (!inspecting) sim.step(dt)
+    models[0].root.setEnabled(inspecting !== 1)
+    models[1].root.setEnabled(inspecting !== 0)
+    if (inspecting !== 0) sim.step(dt, mass.speed, mass.impact)
     scene.render()
   })
 }

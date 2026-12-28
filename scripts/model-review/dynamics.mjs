@@ -90,7 +90,7 @@ function solve(edges, reverse) {
     if (b.w) b.p.subtractInPlace(delta)
   }
 }
-function move(a, time, pulse) {
+function move(a, time, pulse, speed, impact) {
   if (!a.w) return
   const { p, prev, rest: r, chain } = a
   const wave = Math.sin(time * 4 + r.z * 3 + r.y * 2)
@@ -102,15 +102,23 @@ function move(a, time, pulse) {
     z = p.z
   p.x +=
     (x - prev.x) * drag +
-    dt * dt * ((r.x - x) * spring + wind * (chain ? 0.85 : 2.6) + pulse * (chain ? 7 : 15))
+    dt *
+      dt *
+      ((r.x - x) * spring -
+        speed * speed * 0.07 +
+        wind * (chain ? 0.85 : 2.6) +
+        pulse * (chain ? 7 : 15))
   p.y +=
     (y - prev.y) * drag +
     dt *
       dt *
       ((r.y - y) * spring +
         (chain ? -1.8 : -1.3 + wind * 2.2) +
+        -impact * 6 +
         pulse * (chain ? 3 : 12 + wave * 5))
-  p.z += (z - prev.z) * drag + dt * dt * ((r.z - z) * spring + wave - pulse * (chain ? 5 : 12))
+  p.z +=
+    (z - prev.z) * drag +
+    dt * dt * ((r.z - z) * spring - speed * (chain ? 0.45 : 1.55) + wave - pulse * (chain ? 5 : 12))
   prev.set(x, y, z)
 }
 function limit({ p, rest: r, chain }) {
@@ -171,7 +179,7 @@ export function makeDynamics(meshes) {
     chains.upload()
     cloth.upload()
   }
-  function step(seconds) {
+  function step(seconds, speed = 0, impact = 0) {
     remaining += seconds
     if (remaining + 1e-9 < dt) return
     while (remaining + 1e-9 >= dt) {
@@ -180,7 +188,7 @@ export function makeDynamics(meshes) {
       const pulse = Math.sin(Math.PI * Math.min(1, elapsed / 0.29))
       elapsed += dt
       points.forEach((a) => {
-        move(a, time, pulse)
+        move(a, time, pulse, speed, impact)
       })
       for (let j = 0; j < 5; j++) {
         solve(fabricEdges, j % 2)

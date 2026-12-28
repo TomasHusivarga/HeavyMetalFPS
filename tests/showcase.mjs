@@ -142,6 +142,22 @@ try {
   await page.keyboard.up('ArrowUp')
   await page.keyboard.press('h')
   await shot('Boss-HD')
+  await page.keyboard.press('h')
+  await page.getByRole('button', { name: /Black Mass/ }).click()
+  await page.keyboard.press('5')
+  await page.waitForTimeout(1400)
+  await shot('Mass-Walk')
+  await page.keyboard.press('v')
+  await page.getByRole('button', { name: /Run/ }).click()
+  await page.waitForTimeout(1800)
+  await shot('Mass-Run')
+  await page.keyboard.press('4')
+  await page.waitForTimeout(2500)
+  await shot('Mass-Idle')
+  assert.equal(
+    await page.getByRole('button', { name: /Idle/ }).getAttribute('aria-pressed'),
+    'true',
+  )
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

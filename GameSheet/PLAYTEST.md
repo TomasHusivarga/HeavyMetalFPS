@@ -4,7 +4,9 @@
 
 Open [HeavyMetalFPS](https://tomashusivarga.github.io/HeavyMetalFPS/) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
 
-Before capturing the mouse, use the Idle, Walk and Run buttons or 4, 5 and 6. V cycles the follow camera through five angles. Check the knees at full compression, ankle contacts, shifting hips, trailing hair and loose leather. Press G for a gust. Click the ground to return to first person. In first person the speed keys change Pit Razor's motion without taking over your view.
+Select Pit Razor (1) or Black Mass (2). Use the Idle, Walk and Run buttons or 4, 5 and 6. V cycles the follow camera through five angles. Each creature keeps its own speed. Click the ground to return to first person. The speed keys still affect the selected creature. The overview (3) returns control to Pit Razor.
+
+Check the boss in profile. Look for continuous support while stalking, hind drive, suspension and staggered front catches at speed. Brake into idle and check all four feet, blade clearance, chain swing and cloth recovery. Press G for a gust. Switch back to Pit Razor and check knee compression, ankle contacts, trailing hair and loose leather. Run `node tests/mass-stride.mjs` and `node tests/stride.mjs` against the HD exports.
 
 Install dependencies with `npm ci --ignore-scripts` at the root and `npm ci --ignore-scripts --prefix scripts/model-review`. Generate the two showcase variants from the same Blender sources as the model reviews. Append `-- --hd` to the Blender invocations of pit_razor_runtime.py and black_mass_runtime.py. Append `--hd` to compact.py and check_import.py with the existing boss flag where applicable. These variants use outputs/pit-razor-hd and outputs/black-mass-hd. Release the matching disposable markers after checking the GLBs.
 

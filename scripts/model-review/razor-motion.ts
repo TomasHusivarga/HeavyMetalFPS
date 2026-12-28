@@ -1,4 +1,5 @@
 import { type AbstractMesh, Quaternion as Q, type Skeleton, Vector3 as V } from '@babylonjs/core'
+import { joint, rotated, rotation } from './joints'
 import { razorFabric } from './razor-fabric'
 
 const tau = 2 * Math.PI
@@ -7,28 +8,6 @@ const speeds = [0, 1.56, 5.25]
 const smooth = (t: number) => t * t * (3 - 2 * t)
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const clamp = (t: number) => Math.max(0, Math.min(1, t))
-const rotated = (v: V, q: Q) => v.rotateByQuaternionToRef(q, new V())
-const rotation = (a: V, b: V) =>
-  Q.FromUnitVectorsToRef(a.normalizeToNew(), b.normalizeToNew(), new Q())
-function joint(rig: Skeleton, name: string) {
-  const node = rig.bones.find((b) => b.name === name)?.getTransformNode()
-  if (!node?.rotationQuaternion) throw new Error(`Missing joint ${name}`)
-  node.computeWorldMatrix(true)
-  const rest = node.absoluteRotationQuaternion.clone()
-  const local = node.rotationQuaternion.clone()
-  const parent = rest.multiply(local.conjugate())
-  return {
-    node,
-    position: node.getAbsolutePosition().clone(),
-    pose(delta: Q, parentDelta: Q) {
-      node.rotationQuaternion = parent
-        .conjugate()
-        .multiply(parentDelta.conjugate())
-        .multiply(delta)
-        .multiply(rest)
-    },
-  }
-}
 type Joint = ReturnType<typeof joint>
 function leg(rig: Skeleton, side: string, hips: Joint) {
   const sign = side === 'L' ? -1 : 1

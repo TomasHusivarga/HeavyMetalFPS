@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+Black Mass now breathes, stalks at 1.65 m/s and bounds at 7.6 m/s on its own curved demo path. The chain and shroud solver responds to speed, turns and landing phase. The browser test uses the exported skeleton at 30, 60 and 120 fps. Planted ankle drift stayed below 1 mm, the walk retained support and estimated blade tips stayed clear. Tip markers and circular player obstacles approximate the geometry. Review the gallop and braking from both sides before extending this to combat or terrain. The local animation skill and GameDevToolkit commit a2e4ec2 record the four-paw contact and clearance checks.
+
 The HD showcase has procedural idle, walk and run on Pit Razor. The loop travels at 1.56 or 5.25 m/s. A separate export places the left knee closer to the mesh bend and redistributes the nearby skin weights. The 120 Hz solver held planted ankle drift below 1 mm during the tested sequence at 30, 60 and 120 Hz. The mane uses 48 spring groups. Another 26 groups cover the blindfold, loose panels, leg cuffs and other clothing. Fitted layers move less. These are guided deformations without full self-collision. The follow view isolates Pit Razor. Original Blender sources, model reviews and sprite duel remain separate.
 
 Both HD models have 6144 px color and 4096 px normal and surface maps. The boss skull received extra UV space. From the low frontal test view, nearly black visible brow samples fell from 15 of 487 to zero. Both HD web GLBs passed validation and Blender reimport. Combined model size is about 71.3 MB. Desktop Chrome is the tested target. Toolkit 73d5305 and the local skill record the gait and clothing checks.
