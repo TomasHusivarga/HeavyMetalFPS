@@ -8,7 +8,7 @@ The working concept is a browser shooter with the fast movement and combat of cl
 
 All enemies must be nonhuman. Design original creatures whose anatomy suggests their attack, even in silhouette. The [Metal Beast](https://www.doublefine.com/news/nice) and [Hate Cage studies](https://www.doublefine.com/games/brutal-legend/making) are references for exaggerated proportions and movement.
 
-Concept 02 in `outputs/concepts/02-metal-fauna.png` explores cymbal jaws, a stringed bird and a vinyl-winged moth. These designs await owner selection.
+The owner rejected Concept 02 and the literal animal direction. Avoid animal enemies dressed up with musical instruments. Concept 03 in `outputs/concepts/03-black-mass.png` explores a chained iron reliquary with a living core. This boss proposal awaits review.
 
 ### Weapon impact
 
