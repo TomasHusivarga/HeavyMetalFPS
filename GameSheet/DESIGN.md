@@ -6,6 +6,15 @@ The working concept is a browser shooter with the fast movement and combat of cl
 
 ## World, characters and mechanics
 
+### Weapon impact
+
+Shooting and killing monsters is the first thing to prove. Each weapon should leave unmistakable evidence of how the fight went. Keep movement and aim responsive through recoil and every kill. Trigger the shot immediately, regardless of the musical beat.
+
+- **Shotgun.** A close, centered killing blast tears a monster apart. Throw chunks and broken armor along the blast direction, fan blood across the wall behind it and let heavy pieces hit the floor after the roar. A grazing hit snaps the struck shoulder back and leaves a narrower spray. Let the player see the difference through the smoke.
+- **Nailgun.** Give each shot a hard mechanical punch. A killing nail drives the monster backward along its flight path. If it reaches a nearby solid wall, punctuate contact with a second, distinct clang. The body catches on the nail, swings and sags while blood runs down the wall. In open space it tumbles to the ground.
+
+Keep blood on the surfaces it hits and leave the next target visible. For pinned sprites, test a fixed world-space attachment at the nail. Align each rendered view to that point through the slump so strafing cannot pull the body off the wall.
+
 ## Art, camera, sound and interaction
 
 Use [Factorio](https://factorio.com/blog/post/fff-19) as the reference for detailed, smoothly animated pre-rendered sprites. Model, rig and animate monsters in Blender. Keep the editable 3D source and render transparent frames from first-person viewing angles. Preserve smooth edges, subtle shading and material detail through export. Skip pixelation, palette reduction and deliberately choppy animation.
@@ -22,6 +31,8 @@ Proposed first encounter
 - Keep layers aligned to the audio clock. Change riffs at phrase boundaries and leave enemy attack cues audible over the loudest mix.
 
 ## First playable milestone and acceptance criteria
+
+Fight the same monster in open space and beside a wall. Compare a miss, a glancing hit and a close kill. Strafe past a pinned body and check the nail stays seated from both sides. Repeat in a crowd with the full score, then muted. Check that the player can identify the hit, track the next attacker and keep moving through the aftermath. Measure browser frame times as blood and debris accumulate.
 
 Circle the first monster during a charge and an attack. At the closest fighting distance, compare the browser sprite with the Blender render. Check that leather creases and metal highlights survive and that hair and chains follow the body smoothly. Watch for sudden angle changes, shimmering edges and visible flatness from stairs. Check foot placement, weapon reach and attack timing. Measure texture memory and frame times with a crowd before choosing the final resolution, frame rate and direction count.
 
