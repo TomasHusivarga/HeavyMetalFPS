@@ -8,8 +8,9 @@ from mathutils.bvhtree import BVHTree
 
 scene = bpy.context.scene
 folder = Path(__file__).resolve().parents[1] / 'assets/bosses/black-mass-unbound'
-assert Path(bpy.data.filepath) == folder / 'black-mass-counterroll.blend'
-assert (scene.frame_start,scene.frame_end,scene.render.fps) == (10,153,24)
+brace = Path(bpy.data.filepath) == folder / 'black-mass-brace.blend'
+assert brace or Path(bpy.data.filepath) == folder / 'black-mass-counterroll.blend'
+assert (scene.frame_start,scene.frame_end,scene.render.fps) == ((76,183,24) if brace else (10,153,24))
 objects = scene.objects
 body = objects['Load']
 parts = [o for o in objects if o.type=='MESH' and not o.hide_render and o.name.startswith(
@@ -19,12 +20,15 @@ parts = [o for o in objects if o.type=='MESH' and not o.hide_render and o.name.s
 topology = {}
 up = {}
 planted = {}
-for frame in range(10,154):
+anchors = {}
+chest = {}
+for frame in range(scene.frame_start,scene.frame_end+1):
     scene.frame_set(frame)
     assert 18 < scene.camera.data.lens < 50,frame
     graph = bpy.context.evaluated_depsgraph_get()
     view = np.asarray(scene.camera.matrix_world.inverted())
     up[frame] = body.matrix_world.to_3x3() @ Vector((0,0,1))
+    chest[frame] = (body.matrix_world @ Vector((0,-2,4))).z
     trees = {}
     boxes = {}
     points = {}
@@ -69,10 +73,24 @@ for frame in range(10,154):
                 continue
             assert not tree(name).overlap(tree(other)),(frame,name,other)
         assert lo[2]>=-.02,(frame,name,lo[2])
+    if brace:
+        for side,first,last in [('R',94,156),('L',119,151)]:
+            if first<=frame<=last:
+                steel = objects['Reaper '+side+' Honed steel']
+                index = min(steel.data.vertices,key=lambda v:v.co.z).index
+                tip = points[steel.name][index]
+                assert abs(tip[2]-.012)<.001,(frame,side,tip)
+                assert np.linalg.norm(tip-anchors.setdefault(side,tip))<.001,(frame,side,tip)
     for foot in objects:
-        if foot.name.endswith(' plant') and frame>=106:
+        if foot.name.endswith(' plant') and frame>=(142 if brace else 106):
             assert (foot.matrix_world.translation-planted.setdefault(foot.name,foot.matrix_world.translation.copy())).length<.001
-assert up[30].z>.95 and up[46].z<-.9 and up[106].z>.95
-assert up[52].x<-.32 and up[65].x>.32 and up[76].x<-.32, (up[52],up[65],up[76])
+if brace:
+    assert up[76].z<-.8 and up[146].z>.95
+    assert chest[119]-chest[126]>.5 and chest[146]-chest[126]>1.4
+    assert abs(chest[135]-chest[138])<.1
+    print('Checked both blade anchors, compression and push')
+else:
+    assert up[30].z>.95 and up[46].z<-.9 and up[106].z>.95
+    assert up[52].x<-.32 and up[65].x>.32 and up[76].x<-.32, (up[52],up[65],up[76])
 assert len(planted)==4
-print('Checked roll, failed kick, forearms and four planted feet')
+print('Checked roll, forearms and four planted feet')

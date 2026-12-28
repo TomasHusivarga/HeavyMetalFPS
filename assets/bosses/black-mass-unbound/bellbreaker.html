@@ -35,6 +35,8 @@
     <option value="derailment">Derailment</option>
     <option value="rise">Derailment + Rise</option>
     <option value="recoil">Counterroll</option>
+    <option value="brace">Brace</option>
+    <option value="profile">Brace · Side</option>
   </select>
   <output></output>
 </footer>
@@ -51,16 +53,22 @@
   const fall = [[30,'Shoulder hit'],[34,'Bank'],[36,'First contact'],[40,'Halo scrape'],[51,'Overturn'],[68,'Exposed ribs']];
   const rise = [[30,'Shoulder hit'],[109,'First hook'],[127,'Second hook'],[145,'Brace'],[155,'Rip free'],[166,'Bellow']];
   const recoil = [[30,'Shot'],[45,'Overturn'],[65,'Kick'],[86,'Hip drive'],[106,'Footing'],[128,'Bellow']];
+  const brace = [[94,'First hand'],[119,'Second hand'],[126,'Compress'],[136,'Strain'],[146,'Push up'],[156,'Release']];
   const moves = {
     bellbreaker: {file:'bellbreaker', first:1, last:144, sequence:taunt},
     maul: {file:'maul-hunt', first:1, last:60, sequence:maul},
     original: {file:'maul', first:1, last:60, sequence:original},
     derailment: {file:'derailment', first:10, last:96, sequence:fall},
     rise: {file:'derailment-rise', first:10, last:192, sequence:rise},
-    recoil: {file:'recoil', first:10, last:153, sequence:recoil}
+    recoil: {file:'recoil', first:10, last:153, sequence:recoil},
+    brace: {file:'brace', first:76, last:183, sequence:brace},
+    profile: {file:'brace-side', first:76, last:183, sequence:brace}
   };
   let move = moves.bellbreaker;
   function showMove() {
+    const previous = move;
+    const time = clip.currentTime;
+    const paused = clip.paused;
     move = moves[selector.value];
     const name = selector.selectedOptions[0].textContent;
     document.title = document.querySelector('h1').textContent = name + ' · The Black Mass Unbound';
@@ -69,6 +77,13 @@
     });
     clip.defaultPlaybackRate = clip.playbackRate;
     clip.src = '../../../outputs/black-mass/motion/' + move.file + '.mp4';
+    if (previous.sequence === brace && move.sequence === brace) {
+      clip.currentTime = time;
+      if (paused) {
+        clip.pause();
+        return;
+      }
+    }
     clip.play();
   }
   selector.onchange = showMove;

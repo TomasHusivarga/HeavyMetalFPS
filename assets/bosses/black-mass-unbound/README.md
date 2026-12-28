@@ -2,6 +2,10 @@
 
 **BOSSFIGHT** · Front concept approved · Material and blood motion study pending review
 
+[Brace](../../../outputs/black-mass/motion/brace.mp4) · [Side view](../../../outputs/black-mass/motion/brace-side.mp4) · [Blender](black-mass-brace.blend) · [Pose viewer](bellbreaker.html?brace)
+
+The [silent recovery study](../../../scripts/black_mass_brace.py) starts on the back at frame 76. The near scythe catches at frame 94 and the far one at 119. Both hold while the chest drops at 126, strains at 136 and clears the floor at 146. The feet take over before the blades lift in sequence. Pause and switch between Brace and Brace · Side to compare the same pose.
+
 [Counterroll](../../../outputs/black-mass/motion/recoil.mp4) · [Blender](black-mass-counterroll.blend) · [Pose viewer](bellbreaker.html?recoil) · [Stereo mix](../../../outputs/black-mass/motion/recoil.wav)
 
 The [alternate take](../../../scripts/black_mass_recoil.py) starts from Maul Hunt. The legs kick against the roll, then the hips turn the body over and the feet take the load in sequence. The blades fold forward with the shoulders. The [Blender check](../../../scripts/check_black_mass_recoil.py) tests the distal arms against the body and legs, and checks for foot drift after the catch. The [new score and effects mix](../../../scripts/mix_black_mass_recoil.py) runs six seconds.
