@@ -2,6 +2,7 @@ import { Engine, FreeCamera, Scene, Vector3 as V } from '@babylonjs/core'
 import { weapon } from './gun'
 import { hall } from './hall'
 import { impacts } from './impact'
+import { atmosphere } from './lighting'
 import { mix } from './mix'
 import { spawn } from './razors'
 import { type Emit, newGame, objective, prompt, step } from './rules'
@@ -144,6 +145,7 @@ async function start() {
     scene,
     Uint8Array.from(atob(model), (c) => c.charCodeAt(0)),
   )
+  const air = atmosphere(scene, camera)
   await sound.ready
   const emit: Emit = (...e) => {
     fx.emit(g, ...e)
@@ -171,6 +173,7 @@ async function start() {
       : 0.23
     const yaw = playing ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw), Math.cos(g.yaw)) : -0.29
     camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))
+    air(g)
     scene.render()
   }
   render(0.016)

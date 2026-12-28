@@ -15,3 +15,5 @@ Start with a current player view and the intended mood. Mark the route, target s
 4. Bake stable lighting where supported. Reserve dynamic shadows for changing geometry or essential cues. Inspect light leaks, shadow bias, contact, cascade transitions and overlapping lights at peak action.
 
 Run both directions through bright and dark transitions. Turn quickly, fire, trigger the densest effects and observe exposure recovery. Compare fixed exposure, base light, shadows, fog and post effects separately to isolate failures. Check quality fallbacks with effects disabled. Capture matching frames and motion with frame times. State which cue failed, from where and for how long.
+
+When adding lights, check the per-material light limit on the enemy, weapon and environment. Compare a moving target at the same distance with fixtures off, fixtures on and a muzzle flash. Even a dim light can displace an important rim light when the renderer selects lights by list order. Filter unrelated fixtures before raising the limit. Check both the full and reduced effects paths.

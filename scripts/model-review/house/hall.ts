@@ -1,13 +1,5 @@
-import {
-  Color4,
-  DirectionalLight,
-  GlowLayer,
-  HemisphericLight,
-  Mesh,
-  PointLight,
-  Scene,
-  Vector3 as V,
-} from '@babylonjs/core'
+import { Color4, GlowLayer, Mesh, PointLight, Scene, Vector3 as V } from '@babylonjs/core'
+import { sunlight } from './lighting'
 import { fixed, gate, supplies } from './map'
 import { type Game, guards } from './rules'
 import { crest, rgb, workshop } from './steel'
@@ -15,22 +7,12 @@ import { bell, landscape } from './vista'
 export async function hall(scene: Scene, canyon: string, atlas: string) {
   scene.clearColor = new Color4(0.05, 0.024, 0.029, 1)
   scene.fogMode = Scene.FOGMODE_EXP2
-  scene.fogDensity = 0.009
+  scene.fogDensity = 0.0065
   scene.fogColor = rgb('#8a4030')
   const shop = workshop(scene)
   const { box, metal, mat, rod, label } = shop
   const surfaces = await landscape(scene, shop, canyon, atlas)
   const { deck: floor, steel, chain, bronze, bone, fang, ivory } = surfaces
-  const sky = new HemisphericLight('house', V.Up(), scene)
-  sky.intensity = 0.64
-  sky.diffuse = rgb('#e2e8ff')
-  sky.groundColor = rgb('#5e424d')
-  const key = new DirectionalLight('key', new V(-0.45, -1, -0.48), scene)
-  key.intensity = 1.28
-  key.diffuse = rgb('#ffd3af')
-  const rim = new DirectionalLight('rim', new V(0.45, -0.3, 1), scene)
-  rim.intensity = 1.4
-  rim.diffuse = rgb('#799dff')
   function lamp(x: number, y: number, z: number, color: string, power: number, range: number) {
     const l = new PointLight('lamp', new V(x, y, z), scene)
     l.diffuse = rgb(color)
@@ -39,8 +21,9 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     return l
   }
   const flash = lamp(0, 2, 0, '#ff9947', 0, 8)
+  const light = sunlight(scene)
   const glow = new GlowLayer('halation', scene, { blurKernelSize: 38, mainTextureRatio: 0.4 })
-  glow.intensity = 0.44
+  glow.intensity = 0.68
   const black = mat('rubber', '#121118'),
     iron = mat('steel', '#585762'),
     red = mat('oxide', '#8d2616')
@@ -80,11 +63,6 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
         const x = s * (4 + j * 1.35)
         rod(black, new V(x, 10.9, z), new V(x, 10.3, z), 0.4)
         rod(ice, new V(x, 10.3, z), new V(x, 10.21, z), 0.34)
-        const beam = mat('haze', '#6ecbff', 1)
-        beam.alpha = 0.075
-        beam.backFaceCulling = false
-        beam.disableDepthWrite = true
-        rod(beam, new V(x, 10.25, z), new V(x - s * (5 - j * 3), 0.12, z - 3), 0.26, 1.7)
       }
     }
   }
@@ -196,6 +174,25 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     for (const list of groups.values()) if (list.length > 1) Mesh.MergeMeshes(list, true, true)
   }
   batch()
+  const cinders = box(fire, 0, 0, 0, 0.022, 0.054, 0.022)
+  const count = 390
+  const matrices = new Float32Array(count * 16)
+  for (let i = 0; i < count; i++) {
+    const offset = i * 16
+    matrices[offset] = matrices[offset + 5] = matrices[offset + 10] = matrices[offset + 15] = 1
+  }
+  cinders.thinInstanceSetBuffer('matrix', matrices, 16, false)
+  cinders.alwaysSelectAsActiveMesh = true
+  function drift(t: number) {
+    for (let i = 0; i < count; i++) {
+      const offset = i * 16
+      const phase = t * (0.5 + 0.34 * Math.sin(i * 18)) + i * 91.7
+      matrices[offset + 12] = (i % 2 ? 1 : -1) * (3 + ((i * 3.61) % 17)) + 1.4 * Math.sin(phase)
+      matrices[offset + 13] = (phase % 15) - 2
+      matrices[offset + 14] = ((i * 13.47) % 50) - 25 + Math.cos(phase * 0.75)
+    }
+    cinders.thinInstanceBufferUpdated('matrix')
+  }
   const toll = bell(scene, shop, surfaces)
   const drops = supplies.map(([x, z, kind]) => {
     const root = new Mesh('pickup', scene)
@@ -212,6 +209,8 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     return root
   })
   return (g: Game) => {
+    drift(g.time + g.exit)
+    light(g)
     toll(g.power, g.time + g.exit)
     shutter.position.y = g.power ? -gate.h / 2 + 0.045 : gate.h / 2
     warning.isVisible = !g.power

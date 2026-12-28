@@ -50,12 +50,16 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
-  mkdirSync('outputs/qa/house', { recursive: true })
-  const snap = async (k) => page.screenshot({ path: `outputs/qa/house/${k}.jpg` })
+  const lite = process.argv.includes('--lite')
+  const folder = lite ? 'outputs/qa/house-lite' : 'outputs/qa/house'
+  mkdirSync(folder, { recursive: true })
+  const snap = async (k) => page.screenshot({ path: `${folder}/${k}.jpg` })
   page.on('console', (m) => {
     if (m.text().includes('Unable to compile effect')) errors.push('shader failed')
   })
-  await page.goto(pathToFileURL('outputs/browser-demo/House-Lights.html').href)
+  await page.goto(
+    pathToFileURL('outputs/browser-demo/House-Lights.html').href + (lite ? '#lite' : ''),
+  )
   await page.waitForFunction(
     () => !document.querySelector('button').disabled,
     {},
@@ -110,6 +114,7 @@ try {
         },
         frames.slice(n, n + 5),
       )
+
       if (n % 35 === 0 && side < 0) await snap(`trip${n}`)
     }
     await advance(14)

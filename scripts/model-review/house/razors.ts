@@ -20,7 +20,7 @@ export async function spawn(scene: Scene, data: Uint8Array) {
   const asset = await LoadAssetContainerAsync(data, scene, { pluginExtension: '.glb' })
   const { mat } = workshop(scene)
   const dark = mat('contact', '#070306', 1)
-  dark.alpha = 0.55
+  dark.alpha = 0.32
   const actorLights = [
     new DirectionalLight('silver', new V(0.6, -0.75, -0.7), scene),
     new DirectionalLight('edge', new V(-0.6, -0.3, 0.7), scene),
@@ -33,7 +33,7 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     m.makeGeometryUnique()
     const skin = m.material as PBRMaterial
     for (const l of actorLights) l.includedOnlyMeshes.push(m)
-    for (const l of scene.lights) if (l.name === 'lamp') l.excludedMeshes.push(m)
+    for (const l of scene.lights) if (l.name === 'stage') l.excludedMeshes.push(m)
     skin.maxSimultaneousLights = 6
     for (const layer of scene.effectLayers) if (layer instanceof GlowLayer) layer.addExcludedMesh(m)
     skin.emissiveColor.set(0, 0, 0)
