@@ -4,6 +4,8 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
+Choose a [hand cannon](HAND-CANNON.md) before modeling. Check the selected silhouette through a shot, reload and follow-up shot in first person. Keep the existing shotgun available.
+
 House Lights now uses a shadowed sunset, depth-based ambient occlusion, drifting embers and volumetric light through the haze. Compare the [old lift](../outputs/qa/house-before-light/trip280.jpg) with the [powered lift](../outputs/qa/house/trip280.jpg). Both routes, retry and pause passed in desktop Chrome with full and reduced effects. A short 1280×720 opening sample measured 7.0 ms median frame interval and 13.7 ms at the 95th percentile. Lower-end hardware and sustained combat performance remain unmeasured. Local toolkit commit 63d8548 adds the actor light budget check to both lighting guides. Starter verification passed.
 
 The owner chose [01 and 03](HOUSE-LIGHTS-CONCEPTS.md). The local [House Lights build](../outputs/browser-demo/House-Lights.html) combines the jaw stage with the foundry bell. Both routes reached the finish in automated desktop Chrome play. Pursuit, death, replay and the nine root tests passed. Review the [approach](../outputs/qa/house/game.jpg) and [lift](../outputs/qa/house/bell.jpg) against the [original](../outputs/browser-demo/House-Lights-original.html). The set pieces are prototype geometry. Fresh player feedback is pending. The public showcase is unchanged.

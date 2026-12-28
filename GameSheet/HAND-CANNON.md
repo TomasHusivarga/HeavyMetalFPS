@@ -1,0 +1,16 @@
+# Hand cannon study
+
+The [local concept sheet](../outputs/concepts/hand-cannon/01-03.png) uses the [bridge view](../outputs/qa/house/game.jpg) as a reference. The right column is a mockup. No gameplay changes yet.
+
+1. The Toll echoes the cracked bell above the lift.
+2. Jawbreaker echoes the fossil arch. The skull faces the shooter.
+3. Overdrive pairs hot rod exhausts with a finned barrel.
+
+## Image prompt
+
+Create a landscape 3:2 premium videogame weapon design comparison sheet, exactly THREE horizontal rows, two columns. Reference screenshot is only for the environment and lighting in the RIGHT column. Replace its shotgun completely. We are designing an ORIGINAL larger-than-life single barrel revolver hand cannon for an outrageous heavy metal FPS. Massive and beautifully proportioned, a huge exposed fluted cylinder, high hammer spur, big single bore and short curved pistol grip. Fierce, tactile, designed by a master custom hot rod builder and heavy metal album cover artist. Believable AAA hard surface 3D art. No copied game weapons, no franchise markings.
+LEFT 54% of each row is dark neutral charcoal studio, a single HUGE beautifully lit unclipped SIDE PROFILE of the whole gun without hands, muzzle facing left, rich highlights, visible grip. Label far left in bold ivory condensed type with just 01, 02, 03 respectively. RIGHT 46% each row is a realistic close-up FPS gameplay preview of THAT EXACT gun in the provided arena under the jaws, warm sunset rim and cold blue reflected steel. From player's eyes looking down the TOP AND REAR of the corresponding revolver, right hand gripping in black worn studded biker leather glove entering from lower right, barrel pointing into the distance towards center, strong perspective foreshortening. Fill right half of each gameplay viewport with gun but keep center clear. No HUD. No shotgun, no rifles. Each row VERY different iconic silhouette, color and metalworking.
+01 — THE TOLL. Elegant long, tall squared blackened cathedral iron barrel with gothic arched cutouts exposing a glowing furnace slit, tarnished church brass enormous bell-shaped fluted cylinder with an incandescent orange lightning-shaped casting crack across it echoing the giant bell in the level, brass clapper hammer, dark oxblood checkered grip. Beautiful restrained gothic doom metal.
+02 — JAWBREAKER. Savage compact brutish snub revolver, enormous battered bright silver drum, charcoal metal frame, a sculpted aged fossil bone upper jaw forming the barrel shroud with three curved ivory fangs embracing the front underlug. Rear is a beautifully sculpted snarling demon skull with tiny crimson eye embers on backplate visible to the shooter, ripped red leather grip. Death metal.
+03 — OVERDRIVE. Aggressive long forward swept wedge silhouette, hot rod deep candy red lacquer with hand pinstriped ivory flames, machined black cylinder with bright chrome edges, twin chromed exhaust headers sweeping along the barrel flank, spiked knuckle guard, black leather grip. Big V8 engine power, 1980s speed metal.
+Clean precise composition. No extra text except numbers. Thin crisp panel divisions, no margins wasted, clear material separation, grease, nicks and soot. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
