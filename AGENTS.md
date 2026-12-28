@@ -10,6 +10,8 @@ Use the local snapshot recorded in TOOLKIT_REVISION for production. Review incom
 
 ## Isolation
 
+Put reproducible render passes, temporary exports and cache payloads in outputs/disposable or .runtime/disposable. Give each job its own folder and create a .keep file there before starting. Remove the marker only after the job has closed and all valuable results are saved elsewhere. Never put sources, references, saves, releases or unique work in either bin. Review storage after large jobs and flag unexpected growth outside the bins. Run python -B scripts/clean_disposable.py to preview cleanup. With --apply it removes files older than seven days and the oldest files over one day old if eligible storage exceeds 10 GiB. Scheduling is per project.
+
 Verify the current Git root, branch, remote and working changes before writing. Each target must resolve inside this game except for the explicit shared toolkit contribution above. Keep caches in .runtime and captures and generated files under outputs. Do not copy service settings, global defaults, secrets, engine caches, saves or source assets from other games. No engine connection is preconfigured.
 
 Before launching or controlling any runtime, verify the project directory, save path, process and active scene or browser tab belong here. Check the Blender file and export destination independently. Use a project-specific endpoint and a separate local knowledge index if configured. If a tool points elsewhere or its target is unknown, stop that operation. Never use a default connection to another game. Build and save identifiers must be unique before the first run.
