@@ -6,7 +6,7 @@ Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active
 
 Compare the bridge, breaker and lift in the default build and with `#lite` appended to the file URL. Reload after changing the hash. Lite retains distance fog and direct lights but skips dynamic shadows, volumetric scattering and screen-space ambient occlusion. Run `node tests/house-browser.mjs --lite` for separate captures in outputs/qa/house-lite.
 
-Open [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/House-Lights.html) or the [offline build](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
+Open [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/) or the [offline build](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
 
 Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers shells. Rigging on the right offers health. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
 
@@ -14,7 +14,7 @@ Build with `node scripts/model-review/house/build.mjs` after installing the root
 
 ## First-person showcase
 
-Open [HeavyMetalFPS](https://tomashusivarga.github.io/HeavyMetalFPS/) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
+Open [Model showcase](https://tomashusivarga.github.io/HeavyMetalFPS/Dakka-Showcase.html) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
 
 Select Pit Razor (1) or Black Mass (2). Use the Idle, Walk and Run buttons or 4, 5 and 6. V cycles the follow camera through five angles. Each creature keeps its own speed. Click the ground to return to first person. The speed keys still affect the selected creature. The overview (3) returns control to Pit Razor.
 
@@ -26,7 +26,7 @@ Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` wi
 
 Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
 
-After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The previous tag and digest allow rollback.
+After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 

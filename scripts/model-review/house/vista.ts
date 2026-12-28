@@ -6,6 +6,7 @@ import {
   type Scene,
   Texture,
   Vector3 as V,
+  VertexData,
 } from '@babylonjs/core'
 import type { Shop } from './steel'
 
@@ -87,6 +88,14 @@ export async function landscape(scene: Scene, shop: Shop, canyon: string, atlas:
         for (let j = 0; j < 3; j++) p[i + j] *= a
       }
       b.setVerticesData('position', p)
+      const normals = b.getVerticesData('normal')
+      const indices = b.getIndices()
+      if (normals && indices) {
+        VertexData.ComputeNormals(p, indices, normals, {
+          useRightHandedSystem: scene.useRightHandedSystem,
+        })
+        b.setVerticesData('normal', normals)
+      }
     }
     b.rotation.z = tilt
     b.position.set(x, y, z)

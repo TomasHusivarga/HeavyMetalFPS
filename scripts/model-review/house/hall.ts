@@ -1,4 +1,12 @@
-import { Color4, GlowLayer, Mesh, PointLight, Scene, Vector3 as V } from '@babylonjs/core'
+import {
+  Color4,
+  GlowLayer,
+  Mesh,
+  MeshBuilder,
+  PointLight,
+  Scene,
+  Vector3 as V,
+} from '@babylonjs/core'
 import { sunlight } from './lighting'
 import { fixed, gate, supplies } from './map'
 import { type Game, guards } from './rules'
@@ -41,7 +49,11 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     }
     for (let z = 20; z < 31; z += 4) {
       box(bronze, 4.36 * s, 0.89, z, 0.43, 1.8, 0.43)
-      box(fire, 4.36 * s, 1.79, z, 0.29, 0.21, 0.29)
+      box(fire, 4.36 * s, 1.81, z, 0.38, 0.32, 0.38)
+      for (const y of [0.15, 1.64, 1.8, 1.98]) box(chain, 4.36 * s, y, z, 0.49, 0.066, 0.49)
+      for (const sign of [-1, 1])
+        box(black, 4.36 * s + sign * 0.17, 1.81, z + 0.195, 0.05, 0.33, 0.06)
+      box(chain, 4.36 * s, 2.06, z, 0.27, 0.12, 0.27)
     }
   }
   function perimeter(x: number, z: number, w: number, d: number) {
@@ -66,12 +78,60 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
       }
     }
   }
+  const cone = mat('paper cone', '#252126')
+  cone.specularColor.set(0.04, 0.04, 0.05)
+  const rim = mat('machined rim', '#82746a')
+  const profile = [
+    [0, 0.16],
+    [0.14, 0.15],
+    [0.22, 0.11],
+    [0.255, 0.065],
+    [0.29, 0.061],
+    [0.57, 0.164],
+    [0.61, 0.185],
+    [0.65, 0.21],
+    [0.69, 0.2],
+    [0.73, 0.145],
+    [0.74, 0.01],
+  ].map(([radius, z]) => new V(radius, z, 0))
   function speakers({ x, z, w, h, d }: typeof gate) {
-    for (let y = 0.95; y < h; y += 1.85)
-      for (let dx = -w / 2 + 1; dx <= w / 2; dx += 2) {
-        rod(black, new V(x + dx, y, z + d / 2), new V(x + dx, y, z + d / 2 + 0.1), 0.83)
-        rod(iron, new V(x + dx, y, z + d / 2 + 0.09), new V(x + dx, y, z + d / 2 + 0.16), 0.65, 0.3)
-        rod(black, new V(x + dx, y, z + d / 2 + 0.15), new V(x + dx, y, z + d / 2 + 0.22), 0.29)
+    const front = z + d / 2
+    for (let y = 0.95; y < h - 0.5; y += 1.85)
+      for (let dx = -w / 2 + 1; dx <= w / 2 - 0.8; dx += 2) {
+        const cx = x + dx
+        const driver = MeshBuilder.CreateLathe(
+          'woofer',
+          { shape: profile, tessellation: 40, sideOrientation: Mesh.DOUBLESIDE },
+          scene,
+        )
+        driver.rotation.x = Math.PI / 2
+        driver.position.set(cx, y, front + 0.01)
+        driver.material = cone
+        for (const [radius, depth, width, material] of [
+          [0.81, 0.044, 0.08, black],
+          [0.796, 0.09, 0.028, rim],
+          [0.738, 0.1, 0.036, black],
+          [0.247, 0.097, 0.012, iron],
+        ] as const) {
+          const path = Array.from({ length: 37 }, (_, i) => {
+            const a = (i * Math.PI) / 18
+            return new V(radius * Math.cos(a), radius * Math.sin(a), 0)
+          })
+          const ring = MeshBuilder.CreateTube(
+            'speaker surround',
+            { path, radius: width / 2, tessellation: 6 },
+            scene,
+          )
+          ring.position.set(cx, y, front + depth)
+          ring.material = material
+        }
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4
+          const px = cx + 0.85 * Math.cos(a),
+            py = y + 0.85 * Math.sin(a)
+          rod(rim, new V(px, py, front), new V(px, py, front + 0.052), 0.036)
+        }
+        box(chain, cx, y - 0.905, front + 0.028, 1.96, 0.053, 0.064)
       }
   }
   function structures(b: typeof gate) {
@@ -83,9 +143,24 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     box(steel, x, h / 2, z, w, h, d)
     for (const y of [0.12, h - 0.12]) box(iron, x, y, z, w + 0.06, 0.14, d + 0.06)
     for (const k of [-1, 1]) box(black, x + k * (w / 2 - 0.11), h / 2, z, 0.2, h, d + 0.07)
-    if (kind === 'tower') speakers(b)
-
+    if (kind === 'tower') {
+      speakers(b)
+      for (const side of [-1, 1]) {
+        const px = x + side * (w / 2 - 0.11)
+        for (let i = 0; i < Math.floor(h); i++)
+          box(ice, px, i + 0.46, z + d / 2 + 0.055, 0.053, 0.68, 0.032)
+      }
+    }
+    if (kind === 'case' || kind === 'switch') reinforce(b)
     if (kind === 'barrier') barrier(x, z)
+  }
+  function reinforce({ x, z, w, d, h, kind }: typeof gate) {
+    for (const side of [-1, 1]) {
+      const px = x + side * w * (kind === 'switch' ? 0.42 : 0.32)
+      box(chain, px, h / 2, z + d / 2 + 0.06, 0.117, h, 0.08)
+      for (const y of [0.22, h - 0.22]) box(bronze, px, y, z + d / 2 + 0.105, 0.24, 0.22, 0.07)
+    }
+    for (const y of [0.27, h - 0.27]) box(chain, x, y, z + d / 2 + 0.055, w, 0.041, 0.046)
   }
   function barrier(x: number, z: number) {
     for (let i = -2; i <= 2; i++) {
@@ -104,7 +179,7 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
   const shutter = box(bone, 0, gate.h / 2, 5, 4, gate.h, 1.49)
   const warning = label('POWER', 0, 0.77, 5.77, 2.1)
   const lever = box(fire, 0, 1.45, -2.4, 1.05, 0.34, 0.2)
-  label('BREAKER', 0, 2.1, -2.39, 1.4)
+  label('BREAKER', 0, 2.1, -2.32, 1.4)
   for (const side of [-1, 1])
     label('⚡ POWER', side * 0.81, 1.4, -3, 1, '#ffb32b', (side * Math.PI) / 2)
   const stage = box(red, 0, 0.012, -16, 7.8, 0.024, 5.8)
@@ -122,6 +197,27 @@ export async function hall(scene: Scene, canyon: string, atlas: string) {
     }
     for (let i = 0; i < 15; i++) box(fire, s * 3.1, 0.14 + i * 0.11, -18.95, 0.18, 0.07, 0.15)
     box(chain, s * 3.1, 1.35, -18.95, 0.18, 0.39, 0.2)
+    const anchor = new V(s * 13.9, 10.72, -8)
+    const tower = new V(s * 26, 31, -23)
+    const span = tower.subtract(anchor)
+    const links = Math.round(span.length() / 0.99)
+    rod(bronze, anchor.add(new V(0, -0.55, 0)), anchor.add(new V(0, 0.55, 0)), 0.38)
+    for (let i = 0; i <= links; i++) {
+      const t = i / links
+      const link = MeshBuilder.CreateTorus(
+        'suspension',
+        { diameter: 1.04, thickness: 0.19, tessellation: 12 },
+        scene,
+      )
+      link.material = chain
+      link.scaling.z = 1.48
+      link.position.copyFrom(anchor.add(span.scale(t)))
+      link.position.y -= 1.42 * Math.sin(Math.PI * t)
+      const tangent = span.clone()
+      tangent.y -= 1.42 * Math.PI * Math.cos(Math.PI * t)
+      link.lookAt(link.position.add(tangent))
+      link.rotate(V.Forward(), ((i % 2) * Math.PI) / 2)
+    }
     lights(s)
   }
   function trusses() {

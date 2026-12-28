@@ -1,14 +1,16 @@
 import { MeshBuilder as B, type FreeCamera, Mesh, type Scene } from '@babylonjs/core'
+import type { Finish } from './armory'
 import type { Game } from './rules'
 import { workshop } from './steel'
-export function weapon(scene: Scene, camera: FreeCamera) {
-  const { box, mat, metal } = workshop(scene)
-  const steel = metal('blued gunmetal', '#515163', 1)
-  const dark = mat('bore', '#161419'),
-    silver = mat('nickel', '#a9a6a4'),
-    brass = mat('bronze', '#ae6934')
-  const wood = metal('walnut', '#782818', 1),
-    shell = mat('hull', '#bb1a0d')
+export function weapon(scene: Scene, camera: FreeCamera, coat: Finish) {
+  const { box, mat } = workshop(scene)
+  const steel = coat(mat('blued gunmetal', '#242333'), true)
+  const dark = mat('bore', '#100f14'),
+    silver = coat(mat('nickel', '#574e46'), true),
+    brass = coat(mat('bronze', '#995121'), true)
+  const wood = coat(mat('oxblood wrap', '#722019'), false),
+    glove = coat(mat('gauntlet', '#29212a'), false),
+    shell = mat('hull', '#8d120b')
   const light = mat('sight', '#ff4808', 2),
     hot = mat('flash', '#ffcb63', 2)
   const root = new Mesh('stock', scene)
@@ -48,14 +50,24 @@ export function weapon(scene: Scene, camera: FreeCamera) {
   const shells = [-1, 1].map((s) => {
     const x = s * 0.047
     tube(hinge, steel, x, 0.07, -0.37, 0.047, 0.75)
+    tube(root, steel, x, 0.012, -0.012, 0.056, 0.25)
+    for (const z of [-0.116, 0.09]) tube(root, brass, x, 0.012, z, 0.057, 0.006)
     for (const z of [-0.02, -0.13, -0.145, -0.55, -0.72])
       tube(hinge, z === -0.13 ? brass : silver, x, 0.07, z, 0.049, 0.015)
     tube(hinge, dark, x, 0.07, 0.009, 0.036, 0.014)
     const hull = tube(hinge, shell, x, 0.07, 0.03, 0.032, 0.098)
-    tube(hull, brass, 0, 0, 0, 0.034, 0.014).rotation.x = 0
-    const hammer = box(dark, s * 0.069, 0.104, 0.022, 0.023, 0.091, 0.032, root)
+    tube(hull, brass, 0, 0.044, 0, 0.034, 0.016).rotation.x = 0
+    tube(hull, silver, 0, 0.053, 0, 0.011, 0.004).rotation.x = 0
+    const hammer = tube(root, steel, s * 0.069, 0.103, 0.023, 0.013, 0.086)
     hammer.rotation.x = 0.44
-    box(silver, s * 0.069, 0.145, 0.041, 0.028, 0.022, 0.045, root)
+    const spur = tube(root, silver, s * 0.069, 0.141, 0.041, 0.014, 0.038)
+    spur.rotation.x = 1.94
+    for (const z of [-0.01, 0, 0.01]) {
+      const ridge = tube(root, dark, s * 0.069, 0.141 - 0.38 * z, 0.041 + z, 0.0145, 0.003)
+      ridge.rotation.x = 1.94
+    }
+    const pin = tube(root, brass, s * 0.097, 0.022, 0.032, 0.011, 0.016)
+    pin.rotation.set(0, 0, Math.PI / 2)
     return hull
   })
   box(wood, 0, -0.002, -0.36, 0.158, 0.069, 0.37, hinge)
@@ -65,11 +77,11 @@ export function weapon(scene: Scene, camera: FreeCamera) {
   for (let i = 0; i < 4; i++) {
     const grip = B.CreateSphere('glove', { diameter: 0.083, segments: 10 }, scene)
     grip.scaling.set(1.43, 1.67, 0.67)
-    grip.material = dark
+    grip.material = glove
     grip.parent = hinge
     grip.position.set(-0.073, -0.03, -0.52 + i * 0.052)
   }
-  const cuff = tube(hinge, dark, -0.13, -0.119, -0.23, 0.09, 0.38)
+  const cuff = tube(hinge, glove, -0.13, -0.119, -0.23, 0.09, 0.38)
   cuff.rotation.set(2.07, -0.31, 0)
   tube(hinge, brass, -0.1, -0.078, -0.307, 0.092, 0.032).rotation.copyFrom(cuff.rotation)
   const flare = new Mesh('fire', scene)

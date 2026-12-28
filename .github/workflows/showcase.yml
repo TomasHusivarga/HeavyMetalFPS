@@ -31,7 +31,7 @@ jobs:
           [[ "$DIGEST" =~ ^[0-9a-fA-F]{64}$ ]]
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern showcase.zip
           echo "$DIGEST  showcase.zip" | sha256sum --check
-          unzip showcase.zip index.html showcase.js Pit-Razor.glb Black-Mass.glb House-Lights.html -d site
+          unzip showcase.zip index.html Dakka-Showcase.html showcase.js Pit-Razor.glb Black-Mass.glb House-Lights.html -d site
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: site

@@ -1,14 +1,13 @@
 import {
-  Color3,
   type FreeCamera,
   ImportMeshAsync,
   Mesh,
   MeshBuilder,
   type Scene,
   type StandardMaterial,
-  Texture,
   TransformNode,
 } from '@babylonjs/core'
+import type { Finish } from './armory'
 import { type Game, jawCycle, jawReload } from './rules'
 import { workshop } from './steel'
 
@@ -16,35 +15,12 @@ function ease(a: number, b: number, t: number) {
   const f = Math.min(1, Math.max(0, (t - a) / (b - a)))
   return f * f * (3 - 2 * f)
 }
-function scratched(scene: Scene) {
-  const { paint } = workshop(scene)
-  const grain = paint('brushed', 512, 512, (c) => {
-    c.fillStyle = '#bbbbbb'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 65000; i++) {
-      c.fillStyle = i % 2 ? '#ffffff49' : '#08040745'
-      c.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() ** 8 * 19, 1)
-    }
-    for (let i = 0; i < 350; i++) {
-      const x = Math.random() * 512,
-        y = Math.random() * 512
-      c.strokeStyle = i % 2 ? '#ffffff96' : '#110c0a99'
-      c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + Math.random() * 22 - 11, y + Math.random() * 27)
-      c.stroke()
-    }
-  })
-  grain.wrapU = grain.wrapV = Texture.WRAP_ADDRESSMODE
-  return grain
-}
-function finish(scene: Scene, meshes: TransformNode[]) {
-  const { mat } = workshop(scene),
-    grain = scratched(scene)
+function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
+  const { mat } = workshop(scene)
   const colors: Record<string, string> = {
-    iron: '#41393c',
-    edge: '#827771',
-    chrome: '#928789',
+    iron: '#25232a',
+    edge: '#574f4d',
+    chrome: '#665f5a',
     dark: '#1f1921',
     leather: '#342933',
     red: '#93201d',
@@ -55,13 +31,7 @@ function finish(scene: Scene, meshes: TransformNode[]) {
   const finishes = new Map<string, StandardMaterial>()
   for (const [id, color] of Object.entries(colors)) {
     const f = mat(`Jaw ${id}`, color, id === 'fire' ? 2 : 0)
-    if (id !== 'fire') {
-      f.diffuseTexture = grain
-      const polished = ['iron', 'edge', 'chrome', 'brass'].includes(id)
-      f.specularPower = polished ? 48 : 19
-      f.specularColor = polished ? new Color3(0.17, 0.15, 0.14) : new Color3(0.045, 0.04, 0.045)
-      f.emissiveColor = f.diffuseColor.scale(0.085)
-    }
+    if (id !== 'fire' && id !== 'dark') coat(f, ['iron', 'edge', 'chrome', 'brass'].includes(id))
     finishes.set(id, f)
   }
   for (const m of meshes) {
@@ -138,7 +108,7 @@ export function recoil(g: Game) {
   const t = 0.31 - g.kick
   return (0.017 + 0.012 * (1 - g.aim)) * (0.5 + 0.5 * ease(0, 0.04, t)) * (1 - ease(0.04, 0.25, t))
 }
-export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string) {
+export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string, coat: Finish) {
   const model = await ImportMeshAsync(
     Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
     scene,
@@ -163,7 +133,7 @@ export async function jawbreaker(scene: Scene, camera: FreeCamera, data: string)
   guide.position.copyFrom(drum.position)
   loader.parent = guide
   const cartridges = model.meshes.find((m) => m.name === 'Loader_brass')
-  const eyes = finish(scene, model.meshes)
+  const eyes = finish(scene, model.meshes, coat)
   const spark = flash(scene, root)
   const smoke = smokeTrail(scene, root)
   const original = rounds.map((r) => r.position.clone())

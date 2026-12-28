@@ -4,17 +4,34 @@ import type { Emit, Game } from './rules'
 import { workshop } from './steel'
 export function impacts(scene: Scene) {
   const { mat } = workshop(scene)
-  const red = mat('blood', '#a90805'),
-    wet = mat('pool', '#590704'),
+  const red = mat('blood', '#780407'),
+    wet = mat('pool', '#450709'),
     orange = mat('spark', '#ff9d32', 2),
     iron = mat('shrapnel', '#65534a')
+  red.specularColor.set(0.53, 0.27, 0.25)
+  wet.specularColor.set(0.4, 0.25, 0.23)
   const sparks = Array.from({ length: 110 }, () => {
-    const m = B.CreateBox('shard', { size: 1 }, scene)
+    const m = B.CreateIcoSphere('shard', { radius: 0.5, subdivisions: 1, flat: false }, scene)
     m.isVisible = false
     return { m, v: new V(), life: 0 }
   })
   const stains = Array.from({ length: 96 }, () => {
-    const m = B.CreateSphere('spatter', { diameter: 1, segments: 6 }, scene)
+    const m = B.CreateSphere('spatter', { diameter: 1, segments: 10 }, scene)
+    const vertices = m.getVerticesData('position')
+    if (vertices) {
+      const phase = Math.random() * Math.PI * 2
+      for (let i = 0; i < vertices.length; i += 3) {
+        const x = vertices[i],
+          y = vertices[i + 1],
+          z = vertices[i + 2]
+        const ripple =
+          1 +
+          0.18 * Math.sin(13 * x + phase) * Math.cos(17 * z + 9 * y) +
+          0.12 * Math.sin(29 * z + phase + 18 * x - 17 * y)
+        for (let axis = 0; axis < 3; axis++) vertices[i + axis] *= ripple
+      }
+      m.setVerticesData('position', vertices)
+    }
     m.material = wet
     m.isVisible = false
     return m
@@ -29,11 +46,10 @@ export function impacts(scene: Scene) {
       dz = -Math.cos(g.yaw)
     const kick = metal ? -4 : kill ? 8 : 4
     const count = kill ? 42 : 14
-    for (let j = 0; j < count; j++) shard(g, p, y, metal, kill, j, dx * kick, dz * kick)
+    for (let j = 0; j < count; j++) shard(p, y, metal, kill, j, dx * kick, dz * kick)
     if (!metal) for (let j = 0; j < (kill ? 14 : 4); j++) stain(g, p, kill, j)
   }
   function shard(
-    g: Game,
     p: Point,
     y: number,
     metal: boolean,
@@ -47,10 +63,12 @@ export function impacts(scene: Scene) {
     s.m.isVisible = true
     s.m.material = metal ? orange : kill && j % 6 === 0 ? iron : red
     s.m.position.set(p.x, y, p.z)
-    s.m.scaling.set(size, size, size * 2.7)
-    s.m.rotation.y = -g.yaw
+    const width = metal ? size : size * 0.68
+    s.m.scaling.set(width, width * 0.82, size * (metal ? 4 : 1.75))
 
     s.v.set(dx + Math.random() * 9 - 4.5, Math.random() * 7 - 1, dz + Math.random() * 9 - 4.5)
+    s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
+    s.m.rotation.y = Math.atan2(s.v.x, s.v.z)
     s.life = metal ? 0.32 : 1
   }
   function stain(g: Game, p: Point, kill: boolean, j: number) {
@@ -84,7 +102,7 @@ export function impacts(scene: Scene) {
         s.life -= dt
         s.v.y -= 19 * dt
         s.m.position.addInPlace(s.v.scale(dt))
-        s.m.rotation.x += dt * 12
+        s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
         if (s.m.position.y < 0.03) {
           s.v.y = Math.abs(s.v.y) * 0.3
           s.m.position.y = 0.03

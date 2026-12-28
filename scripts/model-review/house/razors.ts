@@ -25,8 +25,8 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     new DirectionalLight('silver', new V(0.6, -0.75, -0.7), scene),
     new DirectionalLight('edge', new V(-0.6, -0.3, 0.7), scene),
   ]
-  actorLights[0].intensity = 3.25
-  actorLights[1].intensity = 4
+  actorLights[0].intensity = 4.2
+  actorLights[1].intensity = 5.5
   actorLights[1].diffuse.set(0.4, 0.68, 1)
   for (const l of actorLights) l.specular.set(0.3, 0.3, 0.3)
   function prepare(m: Mesh) {
@@ -37,7 +37,7 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     skin.maxSimultaneousLights = 6
     for (const layer of scene.effectLayers) if (layer instanceof GlowLayer) layer.addExcludedMesh(m)
     skin.emissiveColor.set(0, 0, 0)
-    skin.metallic = 0.79
+    skin.metallic = m.name === 'Mane' ? 0.08 : 0.55
     skin.metallicF0Factor = m.name === 'Mane' ? 0.24 : 0.36
     skin.albedoColor.set(1.02, 1.4, 1.39)
   }

@@ -4,6 +4,12 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
+[House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/) opens first. [Proving Ground](https://tomashusivarga.github.io/HeavyMetalFPS/Dakka-Showcase.html) is linked from the menu. The old level URL forwards the query and quality setting. The release archive maps the standalone level to index.html. The showcase build folder alone is insufficient for release.
+
+Weapon and stage review against d3a8928 covered the cylinder, shroud, shotgun, hand materials, driver cones, suspension, bridge lighting, fossil shading, Pit Razor contrast and impact geometry. No combat tuning or layout changes. Reference frames live in outputs/qa/house-baseline-d3a8928. Shared visual review guidance bc6719a was verified in the starter and mirrored locally. Remaining art priorities include more natural finger joints, a sculpted shotgun grip, varied cloth folds on the stage banners and close-range hit reactions.
+
+Opening sample in headless Chrome at 1280×720 on RTX 5070, 30 warmup frames and 120 sampled per run. Six-sided speaker trim measured 20.4 and 15.6 ms median, 34.4 and 26.2 ms p95. The dense trim measured 15.7 and 46.8 ms median in opposite launch orders. High variance prevents claiming a speedup. Inspect sustained combat separately.
+
 Pit Razor's convex throat obscured the teeth and the skull pierced the left jaw plate. The cheek now clears the plate at nine sampled points. The forged model now has a recessed lining, jaw-bound tongue and a continuous lower gum. Blender checks tooth seating, clearance and cavity depth in tests/pit_bite.py. Shared character guidance bfdda0c was verified in GameDevToolkit and mirrored here. Publish House Lights and Proving Ground on GitHub Pages after each finished feature per owner instruction.
 
 [Jawbreaker 02](HAND-CANNON.md) is the default in the local House Lights build. The shotgun is on 2. Reviewed the reimported Blender model, side render, hip fire, aim, recoil and reload in the browser. The first reload inherited drum rotation and sent the hand across the wrong side. Shared toolkit 8b3a880 documents the check, verified in the starter and mirrored locally. Art and handling await player feedback.

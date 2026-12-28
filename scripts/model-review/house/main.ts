@@ -1,4 +1,5 @@
 import { Engine, FreeCamera, Scene, Vector3 as V } from '@babylonjs/core'
+import { armory } from './armory'
 import { weapon } from './gun'
 import { hall } from './hall'
 import { impacts } from './impact'
@@ -150,8 +151,9 @@ async function start() {
   camera.fov = 1.12
   const { model, cannon, canyon, material, ...files } = window.house
   const room = await hall(scene, canyon, material),
-    gun = weapon(scene, camera),
-    jaw = await jawbreaker(scene, camera, cannon),
+    finish = armory(scene),
+    gun = weapon(scene, camera, finish),
+    jaw = await jawbreaker(scene, camera, cannon, finish),
     fx = impacts(scene)
   window.house = {}
   const sound = mix(files)

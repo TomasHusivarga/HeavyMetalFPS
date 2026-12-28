@@ -45,7 +45,7 @@ export function sunlight(scene: Scene) {
     return spot
   })
   return (g: Game) => {
-    for (const l of spots) l.intensity = g.power ? 5.2 : 0.85
+    for (const l of spots) l.intensity = g.power ? 6.4 : 1.6
   }
 }
 

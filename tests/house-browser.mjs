@@ -66,6 +66,10 @@ try {
     {},
     { timeout: 45000 },
   )
+  assert.equal(await page.locator('h1').textContent(), 'House Lights')
+  const showcase = page.getByRole('link', { name: 'Model showcase' })
+  assert.ok(await showcase.isVisible())
+  assert.equal(await showcase.getAttribute('href'), 'Dakka-Showcase.html')
   await snap('menu')
   await page.evaluate(() => {
     let now = performance.now(),
@@ -164,6 +168,7 @@ try {
   await page.keyboard.press('2')
   await advance(16)
   await ammo(2)
+  await snap('shotgun')
   await page.keyboard.press('1')
   await advance(7)
   await ammo(5)

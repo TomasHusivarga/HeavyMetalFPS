@@ -18,8 +18,15 @@ for path in files[2:]:
 
 archive = outputs / 'showcase.zip'
 with ZipFile(archive, 'w', compression=ZIP_DEFLATED, compresslevel=2) as package:
-    for path in [*files, house]:
+    package.write(house, 'index.html')
+    package.write(files[0], 'Dakka-Showcase.html')
+    for path in files[1:]:
         package.write(path, path.name)
+    package.writestr('House-Lights.html', (
+        '<!doctype html><title>House Lights</title>'
+        '<script>location.replace("./"+location.search+location.hash)</script>'
+        '<a href="./">House Lights</a>'
+    ))
 with ZipFile(archive) as package:
     if package.testzip():
         raise ValueError('Corrupt Pages archive')
