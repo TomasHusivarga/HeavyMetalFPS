@@ -14,6 +14,8 @@ Keep engine settings and automation scoped to this workspace. Do not inherit any
 
 ## Evidence, results and remaining risks
 
+Three common melee enemy studies are ready for selection. [06 Pit Razor](../outputs/concepts/melee/06-pit-razor.png) rushes with paired cleavers. [07 The Snare](../outputs/concepts/melee/07-the-snare.png) hooks players into biting range. [08 Jawbreaker](../outputs/concepts/melee/08-jawbreaker.png) runs on iron knuckles and slams a fist down. These are alternative pitches for one role. Await selection before modeling.
+
 [Full run](../outputs/black-mass/motion/full-run.mp4) joins Counterroll frames 1–75 to Brace frames 76–183. The camera moves into the recovery angle over frames 53–75. Verified the combined rig against both Blender sources, inspected the joins, listened to the encoded mix and tested all nine viewer entries in headless Chrome. Both streams run 7.625 seconds at 24 fps and 48 kHz stereo. The fixed mix measures −11.9 LUFS and −2.1 dBTP. Review the flow in real time before gameplay integration.
 
 [Brace](../outputs/black-mass/motion/brace.mp4) isolates the recovery from Counterroll in a [new Blender scene](../assets/bosses/black-mass-unbound/black-mass-brace.blend) with a [side view](../outputs/black-mass/motion/brace-side.mp4). Both silent clips run 108 frames at 24 fps. Checked the near scythe at frames 94–156 and far scythe at 119–151 for drift, tested the chest dip and stall, and checked distal arms against selected body meshes at each frame. The check excludes the shoulder roots and subframes. Headless Chrome passed all eight clips, pose controls and paused angle switching. Weight is keyframed and pending owner review. Keep audio and effects out of the study.
