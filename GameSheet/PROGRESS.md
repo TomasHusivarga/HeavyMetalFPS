@@ -4,7 +4,7 @@ The working premise is a browser-based heavy metal shooter. [Design](DESIGN.md) 
 
 ## Current task, constraints and next step
 
-The owner rejected the three solid [hand cannon](HAND-CANNON.md) fronts and supplied a swept, layered reference. The new inspection concept awaits review. The playable shotgun is unchanged.
+The owner dropped the wing motif from the [hand cannon](HAND-CANNON.md). The latest inspection concept explores a cast metal skull ahead of the cylinder. The playable shotgun is unchanged.
 
 House Lights now uses a shadowed sunset, depth-based ambient occlusion, drifting embers and volumetric light through the haze. Compare the [old lift](../outputs/qa/house-before-light/trip280.jpg) with the [powered lift](../outputs/qa/house/trip280.jpg). Both routes, retry and pause passed in desktop Chrome with full and reduced effects. A short 1280×720 opening sample measured 7.0 ms median frame interval and 13.7 ms at the 95th percentile. Lower-end hardware and sustained combat performance remain unmeasured. Local toolkit commit 63d8548 adds the actor light budget check to both lighting guides. Starter verification passed.
 

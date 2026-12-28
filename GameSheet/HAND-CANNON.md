@@ -1,5 +1,13 @@
 # Hand cannon study
 
+The [cast skull study](../outputs/concepts/hand-cannon/cast-skull.png) replaces the rejected wings with a worn silver skull just ahead of the cylinder. This version keeps the smaller demon at the rear. The placement and scale are open for review.
+
+## Cast skull prompt
+
+Edit this first-person fantasy game concept painting, retaining the exact widescreen composition, inspection pose, sunset arena, monster, gloved hand, red leather grip, worn silver drum, little rear demon skull and lighting. Completely REPLACE the wing decoration on the long front section of the hand cannon. Erase every feather, scale, overlapping blade, wing, horn and spike from the front. The NEW focal point is a single bold sculptural METAL SKULL on the SIDE of the long front section just ahead of the silver drum. Big and unmistakable in profile facing the muzzle, like a heavy vintage cast chrome skull biker ring integrated flush into dark forged iron. Anatomically recognizable human skull in three-quarter profile with a rounded cranium, deep black hollow eye socket, triangular nose and clenched silver teeth. The brow and cheekbones catch bright cold silver edge light, soot deep in the crevices, worn scratches on the high points. Skull takes up the full height of the side panel and about a third of its length. Leave open space toward the muzzle with two clean lengthwise machined lines and a narrow oxblood enamel inset on a long sleek blackened steel surface. Let the metalwork and the skull be the statement. No wings anywhere, no feathers, no layered pattern, no gold, no giant block, no dangling trinkets. Keep the existing overall length, slender proportions, and distinctive lower silhouette. Preserve the small red eyed demon over the grip. Rich painterly heavy metal album cover game art. One image, no labels. Remove the AI-generated look from this image so it looks natural — for a photographic image, like it was taken with an iPhone 12 camera.
+
+## Previous wing study
+
 The [owner reference](../outputs/concepts/hand-cannon/owner-reference.jpg) guides the long, swept profile. The [inspection concept](../outputs/concepts/hand-cannon/swept-iron.png) layers blackened iron over crimson enamel and retains the skull, worn cylinder and wrapped grip. Check the firing pose separately after review.
 
 ## Swept iron prompt
