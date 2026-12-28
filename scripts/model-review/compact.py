@@ -8,6 +8,8 @@ boss = '--boss' in sys.argv
 stem = 'Black-Mass' if boss else 'Pit-Razor'
 folder = 'black-mass-runtime' if boss else 'pit-razor-runtime'
 
+if '--hd' in sys.argv:
+    folder = folder.replace('-runtime','-hd')
 root = Path(__file__).resolve().parents[2]
 out = root/'outputs'/folder
 assert Path.cwd() == root and out.resolve().is_relative_to(root)

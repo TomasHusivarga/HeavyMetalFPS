@@ -6,6 +6,7 @@ import {
   Scene,
   Vector3 as V,
 } from '@babylonjs/core'
+import { animateRazor } from './razor-motion'
 import '@babylonjs/loaders/glTF/2.0/index.js'
 import '@babylonjs/loaders/glTF/glTFFileLoader.js'
 import { makeDynamics } from './dynamics.mjs'
@@ -51,7 +52,11 @@ function slide(p: V) {
     }
   }
 }
-function controls(camera: FreeCamera, gust: () => void) {
+function toggleFullscreen() {
+  if (document.fullscreenElement) void document.exitFullscreen()
+  else void document.documentElement.requestFullscreen().catch(() => {})
+}
+function controls(camera: FreeCamera, gust: () => void, razor: ReturnType<typeof animateRazor>) {
   const keys = new Set<string>()
   let yaw = 0,
     pitch = 0
@@ -65,14 +70,38 @@ function controls(camera: FreeCamera, gust: () => void) {
     keys.clear()
     vx = vz = 0
   }
+  let follow = false,
+    viewIndex = 0
+  const angles = [-0.76, -Math.PI / 2, Math.PI, 0, Math.PI / 2]
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('nav button'))
+  function inspect() {
+    const yawView = razor.heading + angles[viewIndex]
+    const d = 3.95 * Math.max(1, 1.72 / (canvas.width / canvas.height))
+    camera.position.set(
+      razor.root.position.x + Math.sin(yawView) * d,
+      1.34,
+      razor.root.position.z + Math.cos(yawView) * d,
+    )
+    yaw = -yawView
+    pitch = -0.09
+    camera.setTarget(target.set(razor.root.position.x, 1, razor.root.position.z))
+  }
   function preset(index: number) {
+    follow = index === 0 && !document.pointerLockElement
+    if (index === 0) {
+      viewIndex = 0
+      inspect()
+      stop()
+      title.textContent = actors[0].name
+      return
+    }
     stop()
     lift = vy = 0
     eye = 1.7
     const subject = actors[index]
     const distance =
       (subject ? subject.distance : 9.45) * Math.max(1, 1.72 / (canvas.width / canvas.height))
-    yaw = index === 0 ? -0.84 : 0
+    yaw = 0
     camera.position.set(
       (subject?.x ?? -0.5) - Math.sin(yaw) * distance,
       1.7,
@@ -81,19 +110,52 @@ function controls(camera: FreeCamera, gust: () => void) {
     pitch = Math.atan2((subject?.height ?? 1.64) - 1.7, distance)
     title.textContent = subject?.name ?? 'Proving ground'
   }
+  function action(i: number) {
+    if (i < 3) {
+      razor.setMode(i)
+      buttons.slice(0, 3).forEach((b, j) => {
+        b.setAttribute('aria-pressed', String(i === j))
+      })
+    } else if (i === 3) viewIndex = (viewIndex + 1) % angles.length
+    if (!document.pointerLockElement) {
+      follow = true
+      title.textContent = actors[0].name
+      stop()
+    }
+  }
+  buttons.forEach((b, i) => {
+    b.onclick = () => {
+      action(i)
+      b.blur()
+    }
+  })
   preset(2)
   window.onkeydown = (e) => {
+    if (
+      [
+        'KeyW',
+        'KeyS',
+        'KeyA',
+        'KeyD',
+        'Space',
+        'KeyC',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowUp',
+        'ArrowDown',
+      ].includes(e.code)
+    )
+      follow = false
     if (e.code === 'Space') e.preventDefault()
     keys.add(e.code)
     if (e.repeat) return
     if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) preset(Number(e.code.slice(-1)) - 1)
     if (e.code === 'Space' && lift === 0 && eye > 1.55) vy = 5.1
+    const mode = ['Digit4', 'Digit5', 'Digit6', 'KeyV'].indexOf(e.code)
+    if (mode >= 0) action(mode)
     if (e.code === 'KeyG') gust()
     if (e.code === 'KeyH') hud.hidden = !hud.hidden
-    if (e.code === 'KeyF') {
-      if (document.fullscreenElement) void document.exitFullscreen()
-      else void document.documentElement.requestFullscreen().catch(() => {})
-    }
+    if (e.code === 'KeyF') toggleFullscreen()
   }
   window.onkeyup = (e) => keys.delete(e.code)
   window.onblur = stop
@@ -111,6 +173,7 @@ function controls(camera: FreeCamera, gust: () => void) {
     }
   }
   canvas.onpointerdown = (e) => {
+    follow = false
     if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
   }
   document.onmousemove = (e) => {
@@ -120,6 +183,13 @@ function controls(camera: FreeCamera, gust: () => void) {
   }
   const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
   return (dt: number) => {
+    obstacles[0][0] = razor.root.position.x
+    obstacles[0][1] = razor.root.position.z
+    if (follow) {
+      camera.fov = 0.81
+      inspect()
+      return true
+    }
     yaw += axis('ArrowRight', 'ArrowLeft') * dt * 1.9
     pitch = Math.max(-1.43, Math.min(1.43, pitch + axis('ArrowUp', 'ArrowDown') * dt * 1.4))
     const forward = axis('KeyW', 'KeyS'),
@@ -145,6 +215,7 @@ function controls(camera: FreeCamera, gust: () => void) {
     p.x = Math.min(14, Math.max(-14, p.x))
     p.z = Math.min(14, Math.max(-14, p.z))
     camera.setTarget(target.set(p.x + sin, p.y + Math.tan(pitch), p.z - cos))
+    return false
   }
 }
 async function loadModel(i: number) {
@@ -192,13 +263,21 @@ async function start() {
         mesh.receiveShadows = true
         shadows.addShadowCaster(mesh)
       }
-      marker(scene, x, z, radius, i === 1, meshes)
-      return meshes
+      const lighting = marker(scene, x, z, radius, i === 1, meshes)
+      return { meshes, lighting, root: result.meshes[0], rig: result.skeletons[0] }
     }),
   )
   window.assets = []
-  const sim = makeDynamics(models[1])
-  const update = controls(camera, sim.gust)
+  const sim = makeDynamics(models[1].meshes)
+  const razor = animateRazor(models[0].root, models[0].rig, models[0].meshes)
+  const update = controls(
+    camera,
+    () => {
+      sim.gust()
+      razor.gust()
+    },
+    razor,
+  )
   update(0)
   scene.render()
   await scene.whenReadyAsync()
@@ -206,8 +285,11 @@ async function start() {
   loading.hidden = true
   engine.runRenderLoop(() => {
     const dt = Math.min(0.067, engine.getDeltaTime() / 1000)
-    update(dt)
-    sim.step(dt)
+    razor.step(dt)
+    models[0].lighting?.(razor.root.position, razor.heading)
+    const inspecting = update(dt)
+    models[1].root.setEnabled(!inspecting)
+    if (!inspecting) sim.step(dt)
     scene.render()
   })
 }

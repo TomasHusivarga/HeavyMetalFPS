@@ -4,7 +4,11 @@
 
 Open [HeavyMetalFPS](https://tomashusivarga.github.io/HeavyMetalFPS/) in desktop Chrome. Click to capture the mouse. Move with WASD, hold Shift to sprint or C to crouch and press Space to jump. Circle both models and try G near the boss to see the shroud and chains respond. Esc releases the pointer. Use 1, 2 and 3 to return to Pit Razor, Black Mass or both. H toggles the HUD and F toggles fullscreen.
 
-Install dependencies with `npm ci --ignore-scripts` at the root and `npm ci --ignore-scripts --prefix scripts/model-review`. With both web GLBs in their runtime folders, run `node scripts/model-review/build-showcase.mjs`, then `node tests/showcase.mjs`. Pass the Pages URL as the first test argument to check the published version. The build writes the offline HTML and the four web files in outputs/showcase-pages.
+Before capturing the mouse, use the Idle, Walk and Run buttons or 4, 5 and 6. V cycles the follow camera through five angles. Check the knees at full compression, ankle contacts, shifting hips, trailing hair and loose leather. Press G for a gust. Click the ground to return to first person. In first person the speed keys change Pit Razor's motion without taking over your view.
+
+Install dependencies with `npm ci --ignore-scripts` at the root and `npm ci --ignore-scripts --prefix scripts/model-review`. Generate the two showcase variants from the same Blender sources as the model reviews. Append `-- --hd` to the Blender invocations of pit_razor_runtime.py and black_mass_runtime.py. Append `--hd` to compact.py and check_import.py with the existing boss flag where applicable. These variants use outputs/pit-razor-hd and outputs/black-mass-hd. Release the matching disposable markers after checking the GLBs.
+
+Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` with NumPy and Pillow. Run `node tests/stride.mjs`, `node scripts/model-review/build-showcase.mjs`, then `node tests/showcase.mjs`. Pass the Pages URL as the first browser test argument to check the published version. The build writes the offline HTML and the four web files in outputs/showcase-pages.
 
 For an approved update, zip index.html, showcase.js, Pit-Razor.glb and Black-Mass.glb at the archive root. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and repeat the live browser test. The previous tag and digest allow rollback.
 

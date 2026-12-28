@@ -33,7 +33,7 @@ def bind(obj,weights,names):
         obj.vertex_groups[bone].add(indices,value,'REPLACE')
 
 
-def reduce_mesh(groups,budgets,materials,names,label):
+def reduce_mesh(groups,budgets,materials,names,label,detail=None):
     pieces = []
     for name,rows in groups.items():
         vertices,triangles,slots,weights = [],[],[],[]
@@ -43,6 +43,9 @@ def reduce_mesh(groups,budgets,materials,names,label):
             slots.extend([slot]*len(faces) if isinstance(slot,int) else slot)
             weights.extend(row)
         obj = create(name,vertices,triangles)
+        if detail:
+            density = obj.data.attributes.new('Density','FLOAT','POINT')
+            density.data.foreach_set('value',np.full(len(vertices),detail.get(name,1.),dtype='f'))
         channels = set().union(*(row[4] for row in rows if len(row)>4))
         for key in sorted(channels):
             attr = obj.data.attributes.new(key,'FLOAT_VECTOR','POINT')
@@ -90,16 +93,26 @@ def reduce_mesh(groups,budgets,materials,names,label):
     bpy.ops.object.shade_smooth_by_angle(angle=radians(55))
     bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL',limit=4)
     bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+    if detail:
+        coords = np.empty((len(mesh.vertices),3),dtype='f')
+        mesh.vertices.foreach_get('co',coords.ravel())
+        density = np.empty(len(coords),dtype='f')
+        mesh.attributes['Density'].data.foreach_get('value',density)
+        mesh.vertices.foreach_set('co',(coords*density[:,None]).ravel())
+        mesh.update()
     print('UNWRAP',len(body.data.polygons),flush=True)
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=radians(70),island_margin=.00061,margin_method='FRACTION',rotate_method='AXIS_ALIGNED_Y')
+    bpy.ops.uv.smart_project(angle_limit=radians(70),island_margin=.00027 if detail else .00061,margin_method='FRACTION',rotate_method='AXIS_ALIGNED_Y')
     bpy.ops.object.mode_set(mode='OBJECT')
+    if detail:
+        mesh.vertices.foreach_set('co',coords.ravel())
+        mesh.update()
     print('ATLAS',body.data.uv_layers.active.name,flush=True)
     return body
 
 
-def bake(body,materials,work,emission=False):
+def bake(body,materials,work,emission=False,hd=False):
     scene = bpy.context.scene
     for obj in scene.objects:
         if obj != body:
@@ -116,6 +129,8 @@ def bake(body,materials,work,emission=False):
     maps = {}
     for key in ['Normal','Color','Surface']+(['Emission'] if emission else []):
         size = 3072 if key == 'Color' else 2048
+        if hd and key!='Emission':
+            size = 6144 if key=='Color' else 4096
         path = work/(key+'.png')
         img = bpy.data.images.new(key,size,size,alpha=False)
         img.file_format = 'PNG'

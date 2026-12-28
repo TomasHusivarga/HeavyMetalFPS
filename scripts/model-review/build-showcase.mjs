@@ -18,7 +18,7 @@ const web = resolve(root, 'outputs/showcase-pages')
 mkdirSync(web, { recursive: true })
 const names = ['Pit-Razor', 'Black-Mass']
 const models = names.map((name) =>
-  readFileSync(resolve(root, 'outputs', `${name.toLowerCase()}-runtime`, `${name}-web.glb`)),
+  readFileSync(resolve(root, 'outputs', `${name.toLowerCase()}-hd`, `${name}-web.glb`)),
 )
 const license = readFileSync(
   resolve(root, 'scripts/model-review/node_modules/@babylonjs/core/license.md'),

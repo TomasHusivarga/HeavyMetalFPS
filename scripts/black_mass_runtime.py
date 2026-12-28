@@ -13,7 +13,11 @@ import runtime_mesh as runtime
 root = Path(__file__).resolve().parents[1]
 source = root/'assets/bosses/black-mass-unbound/black-mass-crucible.blend'
 out = root/'outputs/black-mass-runtime'
+hd = '--hd' in sys.argv
 work = root/'outputs/disposable/black-mass-bake-v1'
+if hd:
+    out = root/'outputs/black-mass-hd'
+    work = root/'outputs/disposable/black-mass-hd'
 scene = bpy.context.scene
 assert Path.cwd() == root and Path(bpy.data.filepath).resolve() == source
 assert scene.name == '01 | Cold steel' and scene['role'] == 'BOSSFIGHT'
@@ -172,9 +176,10 @@ scene = bpy.data.scenes.new('Black Mass export')
 bpy.context.window.scene = scene
 scene.render.threads_mode = 'FIXED'
 scene.render.threads = 10
-body = runtime.reduce_mesh(groups,budgets,materials,names,'Black Mass')
+body = runtime.reduce_mesh(groups,budgets,materials,names,'Black Mass',
+                           {'Mask':5,'Focus':2.7,'Maw':2,'Skull':2,'Fascia':.75} if hd else None)
 groups.clear()
-maps = runtime.bake(body,materials,work,emission=True)
+maps = runtime.bake(body,materials,work,emission=True,hd=hd)
 runtime.finish_material(body,maps,'Crucible')
 for v in body.data.vertices:
     v.co *= scale
