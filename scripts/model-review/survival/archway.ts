@@ -11,6 +11,7 @@ import { imageURI } from '../house/assets'
 import type { Session } from '../house/rules'
 import type { Shop } from '../house/steel'
 import { casting } from './casting'
+import { motionPreference } from './motion'
 
 const furnace = `
 vec2 face = vec2(abs(vPositionW.x) - 6., vPositionW.y - 21.71);
@@ -68,11 +69,11 @@ export async function archway(scene: Scene, shop: Shop, arch: string) {
   shell.material = skin
   shell.isPickable = false
   shell.freezeWorldMatrix()
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const still = motionPreference()
   return (g: Session) => {
     let lit = 0
     for (const amp of g.run.amps) if (amp.done) lit++
     embers.power = g.run.bossDown ? 0 : g.run.boss ? 2.45 : 0.64 + 0.29 * lit
-    embers.time = reduced ? 0 : g.time
+    embers.time = still() ? 0 : g.time
   }
 }

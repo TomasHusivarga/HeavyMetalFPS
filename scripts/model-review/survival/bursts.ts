@@ -3,6 +3,7 @@ import { clear, distance } from '../house/map'
 import type { Session } from '../house/rules'
 import { halo, splinters } from './burst-parts'
 import { altitude, terrain } from './land'
+import { motionPreference } from './motion'
 import { pressSparks } from './press-sparks'
 import type { Burst } from './run'
 import { bladePoint } from './weapons'
@@ -46,13 +47,13 @@ function waveColor(kind: Burst['kind']) {
 }
 
 export function bursts(scene: Scene) {
-  const reduced =
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const still = motionPreference()
   const light = splinters(scene, 1024, true),
     debris = splinters(scene, 192, false)
   const blade = halo(scene)
   const saws = Array.from({ length: 6 }, (_, i) => blade.createInstance(`Halo / ${i}`))
-  const energy = reduced ? 0.52 : 1
+  let reduced = false
+  let energy = 1
 
   function orbit(g: Session) {
     const rank = g.run.rank.saw,
@@ -247,12 +248,18 @@ export function bursts(scene: Scene) {
     }
   }
 
-  return (g: Session) => {
-    orbit(g)
+  function connections(g: Session) {
     for (const f of g.run.fx) {
       if (f.kind === 'hook' || f.kind === 'heal' || f.kind === 'arc' || f.kind === 'bolt')
         link(f, f.time / f.life)
     }
+  }
+
+  return (g: Session) => {
+    reduced = still()
+    energy = reduced ? 0.52 : 1
+    orbit(g)
+    connections(g)
     for (const f of g.run.fx) {
       const range = distance(g.player, f)
       if (range > 75) continue

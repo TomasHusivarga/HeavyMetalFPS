@@ -1,5 +1,6 @@
 import { Matrix, type Scene } from '@babylonjs/core'
 import { ironworks, type Vec } from './castings.ts'
+import { sceneryClock } from './motion.ts'
 import type { Piece } from './props'
 import { solids } from './venues.ts'
 
@@ -56,14 +57,13 @@ export function rotors(scene: Scene, s: Machine['s']) {
   const fans = mounts()
   const matrices = new Float32Array(fans.length * 16)
   for (let i = 0; i < fans.length; i++) fans[i].mount.copyToArray(matrices, i * 16)
-  const reduced =
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  mesh.thinInstanceSetBuffer('matrix', matrices, 16, reduced)
+  mesh.thinInstanceSetBuffer('matrix', matrices, 16, false)
   mesh.alwaysSelectAsActiveMesh = true
-  if (reduced) return () => {}
+  const clock = sceneryClock()
   const spin = Matrix.Identity()
   let last = 0
-  return (time: number) => {
+  return (now: number) => {
+    const time = clock(now)
     if (last === time) return
     last = time
     for (let i = 0; i < fans.length; i++) {

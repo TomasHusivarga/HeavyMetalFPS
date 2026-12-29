@@ -1,5 +1,6 @@
 import { Color3, Mesh, MeshBuilder, type Scene, ShaderMaterial, Texture } from '@babylonjs/core'
 import { imageURI } from '../house/assets'
+import { sceneryClock } from './motion'
 
 const vertexSource = `
 precision highp float;
@@ -71,5 +72,6 @@ export function skydome(scene: Scene, source: string) {
   dome.infiniteDistance = true
   dome.rotation.y = -0.42
   dome.isPickable = false
-  return { tint, drift: (time: number) => sky.setFloat('time', time) }
+  const clock = sceneryClock()
+  return { tint, drift: (time: number) => sky.setFloat('time', clock(time)) }
 }

@@ -5,6 +5,7 @@ import { ironworks } from '../scripts/model-review/survival/castings.ts'
 import { engine, rotors } from '../scripts/model-review/survival/dynamos.ts'
 import { districts } from '../scripts/model-review/survival/land.ts'
 import { solids } from '../scripts/model-review/survival/venues.ts'
+import { preferences } from '../scripts/model-review/tour/preferences.ts'
 
 const game = createRequire(new URL('../scripts/model-review/package.json', import.meta.url))
 const { NullEngine, Scene, StandardMaterial, Ray, Vector3 } = game('@babylonjs/core')
@@ -145,6 +146,18 @@ function checkRotation(fans, spin, machines) {
   assert.ok(speeds.size > 2)
   spin(0.25)
   assert.ok(snapshot().every((m, i) => m.equals(moving[i])))
+  preferences.reduced = true
+  spin(36)
+  preferences.reduced = false
+  assert.ok(
+    snapshot().every((m, i) => m.equals(moving[i])),
+    'Motion changed after opening Options',
+  )
+  spin(36.001)
+  assert.ok(
+    snapshot().every((m, i) => !m.equals(moving[i]) && m.equalsWithEpsilon(moving[i], 0.006)),
+    'Resuming should advance one frame without catching up on skipped motion',
+  )
   spin(482)
   assert.ok(snapshot().every((m, i) => !m.equals(moving[i])))
   spin(0)

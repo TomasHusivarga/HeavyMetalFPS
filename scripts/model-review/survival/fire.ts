@@ -1,6 +1,8 @@
 import { RawTexture, type Scene, Texture } from '@babylonjs/core'
 import type { Session } from '../house/rules'
+import { preferences } from '../tour/preferences'
 import { altitude, stream } from './land'
+import { motionPreference } from './motion'
 import type { Burst, Danger } from './run'
 import { quadBatch, type threatGeometry } from './threat-geometry'
 
@@ -76,12 +78,10 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
   )
   texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE
   material.setTexture('turbulence', texture)
-  const reduced =
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  const lite = typeof location !== 'undefined' && location.hash === '#lite'
+  const still = motionPreference()
   function bed(g: Session, d: Danger, t: number, fade: number) {
     const seed = d.x * 0.013 + d.z * 0.023
-    const spokes = lite ? 32 : 48,
+    const spokes = preferences.simple ? 32 : 48,
       bands = Math.ceil(d.radius)
     function coal(dx: number, dz: number, f: number) {
       const x = d.x + dx * f,
@@ -120,6 +120,7 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
   function blast(g: Session, f: Burst) {
     const range = Math.hypot(f.x - g.player.x, f.z - g.player.z)
     if (range > 75) return
+    const reduced = still()
     const age = f.time / f.life,
       fade = 1 - age
     const ring = f.radius * (1 - 0.94 * fade ** 3)
@@ -134,7 +135,7 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
     const dx = Math.cos(g.yaw),
       dz = Math.sin(g.yaw)
     const key = f.x * 0.21 + f.z * 0.831
-    const count = reduced || lite ? 3 : plumes.length
+    const count = reduced || preferences.simple ? 3 : plumes.length
     for (let i = 0; i < count; i++) {
       const angle = key + i * 2.4
       const plume = plumes[i]
@@ -158,6 +159,8 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
     cues.glow(f.x, f.y, f.z, radius * 0.92, 0xffd75a, 0.79 * heat)
   }
   function draw(g: Session, d: Danger, fade: number) {
+    const reduced = still()
+    const lite = preferences.simple
     const count = lite ? 22 : 36
     const rightX = Math.cos(g.yaw),
       rightZ = Math.sin(g.yaw)

@@ -3,12 +3,12 @@ import type { Session } from '../house/rules'
 import { crest, type Shop } from '../house/steel'
 import { set as shredder } from '../tour/chain/set'
 import { set as record } from '../tour/disc/set'
-import { preferences } from '../tour/preferences'
 import { set as signal } from '../tour/tower/set'
 import { type Ironworks, ironworks, type Vec } from './castings'
 import type { Finishes } from './forges'
 import { horizon } from './horizon'
 import { stream } from './land'
+import { sceneryClock } from './motion'
 import { pennants } from './pennants'
 import { antlers } from './props'
 import { skydome } from './skydome'
@@ -203,16 +203,10 @@ export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks) {
     root.rotation.y = heading
     return tick
   })
-  const media =
-    typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)')
-  let last = 0
-  let time = 0
+  const clock = sceneryClock()
   const cue = { time: 0, power: false }
   return (g: Session) => {
-    if (g.time < last) last = time = 0
-    if (!preferences.reduced && !media?.matches) time += g.time - last
-    last = g.time
-
+    const time = clock(g.time)
     stage(time)
     for (let i = 0; i < updates.length; i++) {
       cue.time = monuments[i].zone === 4 ? time : g.time
