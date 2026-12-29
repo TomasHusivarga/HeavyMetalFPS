@@ -60,10 +60,18 @@ export function mix(
   output.gain.value = 10 ** (-headroomDb / 20)
   bus.connect(compress).connect(output).connect(ctx.destination)
   const samples = new Map<string, AudioBuffer>()
-  const loadCore = async ([name, source]: [string, string]) => {
+  const pending = new Map<string, Promise<void>>()
+  const loadCore = ([name, source]: [string, string]) => {
     if (samples.has(name)) return
-    const bytes = await binary(source)
-    samples.set(name, await ctx.decodeAudioData(bytes.buffer))
+    const active = pending.get(name)
+    if (active) return active
+    const task = binary(source)
+      .then(async (bytes) => {
+        samples.set(name, await ctx.decodeAudioData(bytes.buffer))
+      })
+      .finally(() => pending.delete(name))
+    pending.set(name, task)
+    return task
   }
   const backing = ctx.createGain(),
     world = ctx.createGain()

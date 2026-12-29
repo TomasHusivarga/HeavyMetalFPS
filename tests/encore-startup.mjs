@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
-import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { archiveRoot, serveArchive } from './encore-archive.mjs'
 
 const root = 'outputs/qa/encore/startup'
 mkdirSync(root, { recursive: true })
@@ -12,9 +12,21 @@ const errors = []
 const events = []
 page.on('pageerror', (e) => errors.push(e.message))
 page.on('request', (req) => events.push(new URL(req.url()).pathname))
-const interrupted = new Set(['game.js', 'stage/roadie.glb'])
+const interrupted = new Set(['game.js', 'stage/roadie.glb', 'stage/shot.wav'])
+const audio = /\/stage\/[^/]+\.(mp3|wav)$/
+const { promise: held, resolve: release } = Promise.withResolvers()
+let waiting = 0
 try {
   await serveArchive(page, (path) => interrupted.delete(path))
+  await page.route(
+    (url) => audio.test(url.pathname),
+    async (route) => {
+      waiting++
+      await held
+      waiting--
+      await route.fallback()
+    },
+  )
   await openGame(page, archiveRoot)
   const retry = page.getByRole('button', { name: 'Retry', exact: true })
   await retry.waitFor({ timeout: 30000 })
@@ -23,7 +35,7 @@ try {
   await snap('retry-script')
   await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), retry.click()])
   await retry.waitFor({ timeout: 45000 })
-  assert.equal(interrupted.size, 0)
+  assert.deepEqual([...interrupted], ['stage/shot.wav'])
   assert.ok(
     await page
       .locator('#story')
@@ -31,11 +43,31 @@ try {
       .then((s) => s.includes('failed to load')),
   )
   await snap('retry-model')
-  await retry.click()
+  const pending = events.filter((path) => audio.test(path))
+  assert.ok(pending.some((path) => path.endsWith('/shot.wav')))
+  assert.equal(waiting, pending.length)
+  await Promise.all([
+    page.waitForRequest((req) => new URL(req.url()).pathname.endsWith('/stage/roadie.glb')),
+    retry.click(),
+  ])
   await page.locator('#loading').waitFor()
   await snap('loading')
+  assert.deepEqual(
+    events.filter((path) => audio.test(path)),
+    pending,
+    'Reuse pending sounds',
+  )
+  assert.equal(waiting, pending.length)
+  release()
+  await retry.waitFor({ timeout: 45000 })
+  assert.equal(interrupted.size, 0)
+  await retry.click()
   await page.locator('#play:enabled').waitFor({ timeout: 120000 })
   assert.equal(await button.textContent(), 'Start run')
+  for (const path of pending) {
+    const count = events.filter((request) => request === path).length
+    assert.equal(count, path.endsWith('/shot.wav') ? 2 : 1, path)
+  }
   assert.ok(!events.some((p) => p.endsWith('crowd.png')), 'Skip the House Lights apparition')
   assert.ok(await page.locator('#loading').isHidden())
   assert.ok(await page.locator('#options').isEnabled())
@@ -44,7 +76,8 @@ try {
   await page.waitForFunction(() => document.getElementById('run-clock').textContent === '7:59')
   await snap('started')
   assert.deepEqual(errors, [])
-  console.log('Recovered from interrupted engine and Roadie downloads, then entered combat.')
+  console.log('Recovered from interrupted engine, Roadie and sound downloads, then entered combat.')
 } finally {
+  release()
   await browser.close()
 }
