@@ -1,6 +1,6 @@
 import type { Point } from '../house/map.ts'
 import { altitude, extent, terrainHit } from './land.ts'
-import { gates, overlaps, solids, type Solid } from './venues.ts'
+import { gates, overlaps, type Solid, solids } from './venues.ts'
 
 const cell = 10,
   count = (2 * extent) / cell
@@ -32,7 +32,44 @@ for (const b of solids) {
   }
 }
 const near = (p: Point) => bins[bucket(p.x) + count * bucket(p.z)]
-const legal = (p: Point, r: number) => Math.abs(p.x) < extent - r && Math.abs(p.z) < extent - r
+// Match slide() in house/map.ts. Flush contact allows retreat and tangential movement.
+const contactTolerance = 1e-8
+const legal = (p: Point, r: number) =>
+  Math.max(Math.abs(p.x), Math.abs(p.z)) <= extent - r + contactTolerance
+
+function entryDistance(
+  b: Solid,
+  p: Point,
+  x: number,
+  z: number,
+  r: number,
+  eye: number | undefined,
+  slope: number,
+) {
+  const px = b.x - p.x,
+    pz = b.z - p.z,
+    hx = b.w * 0.5 + r,
+    hz = b.d * 0.5 + r
+  if (
+    (Math.abs(px) >= hx - contactTolerance && px * x <= 0) ||
+    (Math.abs(pz) >= hz - contactTolerance && pz * z <= 0)
+  )
+    return Infinity
+  const a = (px - hx) / x,
+    c = (px + hx) / x,
+    d = (pz - hz) / z,
+    e = (pz + hz) / z
+  const top = b.y + b.h
+  const start = Math.max(
+    0,
+    Math.min(a, c),
+    Math.min(d, e),
+    eye !== undefined && slope < 0 ? (top - eye) / slope : 0,
+  )
+  if (start > Math.min(Math.max(a, c), Math.max(d, e))) return Infinity
+  if (eye !== undefined && slope >= 0 && eye + start * slope > top) return Infinity
+  return start
+}
 
 export function battlefield() {
   const broken = new Set<number>()
@@ -40,7 +77,7 @@ export function battlefield() {
     return b.secret === undefined || !broken.has(b.secret)
   }
   function open(p: Point, r: number) {
-    return legal(p, r) && near(p).every((b) => !solid(b) || !overlaps(p, b, r))
+    return legal(p, r) && near(p).every((b) => !solid(b) || !overlaps(p, b, r - contactTolerance))
   }
   function trace(
     p: Point,
@@ -51,6 +88,9 @@ export function battlefield() {
     eye?: number,
     slope = 0,
   ) {
+    // Cardinal yaw can leave a tiny sine or cosine pointing into a touching wall.
+    if (Math.abs(x) <= Number.EPSILON) x = 0
+    if (Math.abs(z) <= Number.EPSILON) z = 0
     let hit = eye === undefined ? limit : terrainHit(p, x, z, eye, slope, limit)
     const span = Math.max(0.5, 9.9 - 2 * r) / Math.max(0.001, Math.abs(x), Math.abs(z))
     let previous: Solid[] | undefined
@@ -61,25 +101,7 @@ export function battlefield() {
       previous = candidates
       for (const b of candidates) {
         if (!solid(b)) continue
-        const px = b.x - p.x,
-          pz = b.z - p.z,
-          hx = b.w * 0.5 + r,
-          hz = b.d * 0.5 + r
-        const dx = x || 1e-10,
-          dz = z || 1e-10
-        const a = (px - hx) / dx,
-          c = (px + hx) / dx,
-          d = (pz - hz) / dz,
-          e = (pz + hz) / dz
-        const top = b.y + b.h
-        const start = Math.max(
-          0,
-          Math.min(a, c),
-          Math.min(d, e),
-          eye !== undefined && slope < 0 ? (top - eye) / slope : 0,
-        )
-        if (start >= hit || start > Math.min(Math.max(a, c), Math.max(d, e))) continue
-        if (eye === undefined || slope < 0 || eye + start * slope <= top) hit = start
+        hit = Math.min(hit, entryDistance(b, p, x, z, r, eye, slope))
       }
     }
     return hit
