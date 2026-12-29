@@ -161,9 +161,8 @@ export async function landscape(
       const normals = b.getVerticesData('normal')
       const indices = b.getIndices()
       if (normals && indices) {
-        VertexData.ComputeNormals(p, indices, normals, {
-          useRightHandedSystem: scene.useRightHandedSystem,
-        })
+        // CreateSphere keeps Babylon's default winding even in a right-handed scene.
+        VertexData.ComputeNormals(p, indices, normals)
         b.setVerticesData('normal', normals)
       }
     }
