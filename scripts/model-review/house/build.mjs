@@ -39,8 +39,9 @@ const style = [
   .map((path) => readFileSync(resolve(dir, path), 'utf8'))
   .join('\n')
   .replace('FONT_DATA', read('roadie/stage-iron.woff2'))
+const source = readFileSync(resolve(dir, 'index.html'), 'utf8')
+  .replace('/*IRON*/', () => style)
   .replace('WEAR_DATA', read('roadie/trim.webp'))
-const source = readFileSync(resolve(dir, 'index.html'), 'utf8').replace('/*IRON*/', () => style)
 const html = source
   .replace(
     '/*ASSETS*/',

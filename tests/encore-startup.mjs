@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
 
@@ -28,6 +29,26 @@ try {
     },
   )
   await openGame(page, archiveRoot)
+  const trim = await page.evaluate(async () => {
+    const url = (id) =>
+      getComputedStyle(document.getElementById(id)).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+    const src = url('draft')
+    if (!src || src !== url('setup')) throw new Error('Missing shared panel finish')
+    const img = new Image()
+    img.src = src
+    await img.decode()
+    const bytes = await (await fetch(src)).arrayBuffer()
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    return { length: src.length, digest: Array.from(digest) }
+  })
+  assert.deepEqual(
+    trim.digest,
+    Array.from(createHash('sha256').update(readFileSync('outputs/roadie/trim.webp')).digest()),
+  )
+  assert.ok(
+    trim.length < 256,
+    'Recalculating dialog style should only copy a short texture reference, saw ' + trim.length,
+  )
   const retry = page.getByRole('button', { name: 'Retry', exact: true })
   await retry.waitFor({ timeout: 30000 })
   assert.equal(await page.locator('#load-status').textContent(), 'Download interrupted')

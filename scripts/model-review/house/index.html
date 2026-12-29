@@ -1,6 +1,13 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dead Air • Survival</title><link rel="icon" href="data:,">
+<script>
+{
+  const trim = Uint8Array.from(atob('WEAR_DATA'), c => c.charCodeAt(0))
+  const surface = URL.createObjectURL(new Blob([trim], { type: 'image/webp' }))
+  document.documentElement.style.setProperty('--surface', 'url("' + surface + '")')
+}
+</script>
 <style>/*IRON*/</style>
 <canvas tabindex="0"></canvas>
 <div id="hud" hidden>

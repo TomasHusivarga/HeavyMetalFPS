@@ -4,7 +4,6 @@
   font-display: swap;
 }
 :root {
-  --surface: url(data:image/webp;base64,WEAR_DATA);
   --iron: StageIron, Impact, 'Arial Narrow', sans-serif;
   --unit: clamp(.74px, min(.081vw, .14vh), 1.94px);
   --ink: #100d0d;
