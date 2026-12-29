@@ -1,22 +1,22 @@
-import type { Vec } from './castings'
+import { Matrix, type Scene } from '@babylonjs/core'
+import { ironworks, type Vec } from './castings.ts'
 import type { Piece } from './props'
+import { solids } from './venues.ts'
 
 type Machine = Omit<Piece, 'roll'>
 
 const brass = '#ffe0a6'
 const rim = '#e6d6c3'
 
-function impeller({ k, s, w, h, d, accent }: Machine, side: number) {
-  const x = side * w * 0.5
-  const y = h * 0.56
-  const r = Math.min(d * 0.36, h * 0.28)
-  const axle = (inset: number): Vec => [x - side * inset, y, 0]
-  k.box(s.coal, x - side * 0.09, y, 0, 0.03, r * 2.06, r * 2.06)
-  k.pipe(s.bronze, axle(0.098), axle(0.015), r * 1.08, r * 0.94, brass, 12, false)
+const hubHeight = 0.56
+const fanRadius = (d: number, h: number) => Math.min(d * 0.36, h * 0.28)
+
+function blades(scene: Scene, s: Machine['s']) {
+  const k = ironworks(scene)
   for (let i = 0; i < 7; i++) {
     const blade = (angle: number, reach: number, inset: number): Vec => {
       const a = (i * 2 * Math.PI) / 7 + angle
-      return [x - side * inset, y + Math.cos(a) * reach * r, side * Math.sin(a) * reach * r]
+      return [-inset, Math.cos(a) * reach, Math.sin(a) * reach]
     }
     k.quad(
       s.steel,
@@ -29,6 +29,60 @@ function impeller({ k, s, w, h, d, accent }: Machine, side: number) {
       0.31,
     )
   }
+  return k.finish('Impellers')[0]
+}
+
+function mounts() {
+  const fans: { mount: Matrix; speed: number; world: Matrix }[] = []
+  for (const b of solids) {
+    if (b.kind !== 'generator' && b.kind !== 'furnace') continue
+    const alongZ = b.face && b.face % 2 === 0
+    const half = (alongZ ? b.d : b.w) / 2
+    const r = fanRadius(alongZ ? b.w : b.d, b.h)
+    const speed = (b.kind === 'furnace' ? 3.1 : 2.4) / r
+    for (const side of [-1, 1]) {
+      const x = alongZ ? 0 : side
+      const z = alongZ ? side : 0
+      const mount = Matrix.Scaling(1, r, r).multiply(Matrix.RotationY(Math.atan2(-z, x)))
+      mount.setTranslationFromFloats(b.x + x * half, b.y + b.h * hubHeight, b.z + z * half)
+      fans.push({ mount, speed: side * speed, world: mount.clone() })
+    }
+  }
+  return fans
+}
+
+export function rotors(scene: Scene, s: Machine['s']) {
+  const mesh = blades(scene, s)
+  const fans = mounts()
+  const matrices = new Float32Array(fans.length * 16)
+  for (let i = 0; i < fans.length; i++) fans[i].mount.copyToArray(matrices, i * 16)
+  const reduced =
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  mesh.thinInstanceSetBuffer('matrix', matrices, 16, reduced)
+  mesh.alwaysSelectAsActiveMesh = true
+  if (reduced) return () => {}
+  const spin = Matrix.Identity()
+  let last = 0
+  return (time: number) => {
+    if (last === time) return
+    last = time
+    for (let i = 0; i < fans.length; i++) {
+      const fan = fans[i]
+      Matrix.RotationXToRef(time * fan.speed, spin)
+      spin.multiplyToRef(fan.mount, fan.world)
+      mesh.thinInstanceSetMatrixAt(i, fan.world, false)
+    }
+    mesh.thinInstanceBufferUpdated('matrix')
+  }
+}
+
+function impeller({ k, s, w, h, d, accent }: Machine, side: number) {
+  const x = side * w * 0.5
+  const y = h * hubHeight
+  const r = fanRadius(d, h)
+  const axle = (inset: number): Vec => [x - side * inset, y, 0]
+  k.box(s.coal, x - side * 0.09, y, 0, 0.03, r * 2.06, r * 2.06)
+  k.pipe(s.bronze, axle(0.098), axle(0.015), r * 1.08, r * 0.94, brass, 12, false)
   k.pipe(s.lamp, axle(0.075), axle(0.021), r * 0.34, r * 0.23, accent, 8, false)
   k.pipe(s.steel, axle(0.022), axle(0), r * 0.25, r * 0.18, rim, 6)
   if (h > d * 1.4) {

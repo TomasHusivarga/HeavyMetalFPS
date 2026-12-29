@@ -13,6 +13,7 @@ import { survival } from '../house/rules'
 import { rgb, workshop } from '../house/steel'
 import { landscape } from '../house/vista'
 import { ironworks } from './castings'
+import { rotors } from './dynamos'
 import { patina, venues } from './forges'
 import { floor } from './ground'
 import { regions, terrain } from './land'
@@ -109,6 +110,7 @@ export async function festival(
   const k = ironworks(scene)
   const sky = skyline(scene, s, k, canyon)
   fittings(k, s)
+  const spin = rotors(scene, s)
   const doors = venues(scene, shop, s, k)
   const backdrop = equipment(scene, shop, s, k, arch)
   k.finish('Festival')
@@ -117,6 +119,7 @@ export async function festival(
     if (!survival(g)) return
     sun(g, sky.tint)
     sky.drift(g.time)
+    spin(g.time)
     dust(g)
     backdrop(g)
     for (let i = 0; i < doors.length; i++) doors[i](!g.run.field.broken.has(i))

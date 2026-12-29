@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import { ironworks } from '../scripts/model-review/survival/castings.ts'
-import { engine } from '../scripts/model-review/survival/dynamos.ts'
+import { engine, rotors } from '../scripts/model-review/survival/dynamos.ts'
 import { districts } from '../scripts/model-review/survival/land.ts'
 import { solids } from '../scripts/model-review/survival/venues.ts'
 
@@ -35,7 +35,22 @@ function checkBacking(meshes, b, label) {
   }
 }
 
-test('generator and furnace steel stays inside cover and backs the Stud Driver on every side', (t) => {
+function checkClearance(steel, b, d) {
+  const vertices = steel.getVerticesData('position')
+  const alongZ = b.face && b.face % 2 === 0
+  const radius = Math.min(d * 0.36, b.h * 0.28)
+  for (let i = 0; i < vertices.length; i += 3) {
+    const x = vertices[i] - b.x
+    const y = vertices[i + 1] - b.y - b.h * 0.56
+    const z = vertices[i + 2] - b.z
+    const reach = Math.hypot(y, alongZ ? x : z) / radius
+    if (reach <= 0.34 || reach >= 0.94) continue
+    const inset = alongZ ? b.d / 2 - Math.abs(z) : b.w / 2 - Math.abs(x)
+    assert.ok(inset > 0.07, 'static steel in the blade sweep')
+  }
+}
+
+test('generator and furnace rotors clear their casings and leave solid backing for studs', (t) => {
   const renderer = new NullEngine()
   t.after(() => renderer.dispose())
   const scene = new Scene(renderer)
@@ -61,6 +76,7 @@ test('generator and furnace steel stays inside cover and backs the Stud Driver o
     const bounds = scene.getWorldExtends()
     for (const mesh of meshes) {
       triangles += mesh.getTotalIndices() / 3
+      if (mesh.material === s.steel) checkClearance(mesh, b, d)
     }
     budget += hot ? 632 : 536
     assert.ok(
@@ -74,6 +90,63 @@ test('generator and furnace steel stays inside cover and backs the Stud Driver o
     checkBacking(meshes, b, label)
     for (const mesh of meshes) mesh.dispose()
   }
+  const spin = rotors(scene, s)
+  assert.equal(scene.meshes.length, 1)
+  const [fans] = scene.meshes
+  assert.equal(fans.material, s.steel)
+  assert.equal(fans.thinInstanceCount, machines.length * 2)
+  assert.equal(fans.getTotalIndices() / 3, 14)
+  triangles += (fans.getTotalIndices() / 3) * fans.thinInstanceCount
   t.diagnostic(`${machines.length} machines, ${triangles} triangles (previously ${budget})`)
   assert.ok(triangles <= budget)
+  checkRotation(fans, spin, machines)
+  globalThis.matchMedia = (name) => ({ matches: name === '(prefers-reduced-motion: reduce)' })
+  t.after(() => delete globalThis.matchMedia)
+  const idle = rotors(scene, s)
+  const fixed = scene.meshes[1]
+  const initial = fixed.thinInstanceGetWorldMatrices().map((m) => m.clone())
+  idle(0.25)
+  assert.equal(fixed.thinInstanceCount, machines.length * 2)
+  assert.ok(
+    fixed.thinInstanceGetWorldMatrices().every((m, i) => m.equals(initial[i])),
+    'Reduced motion spins the fans',
+  )
 })
+
+function checkRotation(fans, spin, machines) {
+  const vertices = fans.getVerticesData('position')
+  const snapshot = () => fans.thinInstanceGetWorldMatrices().map((m) => m.clone())
+  const start = snapshot()
+  spin(0.25)
+  const moving = snapshot()
+  const speeds = new Set()
+  for (const [i, matrix] of moving.entries()) {
+    const b = machines[Math.floor(i / 2)]
+    const axle = matrix.getTranslation()
+    const alongZ = b.face && b.face % 2 === 0
+    const offset = axle.subtract(new Vector3(b.x, b.y + b.h * 0.56, b.z))
+    assert.ok(Math.abs(offset.y) < 0.0001)
+    assert.ok(Math.abs(alongZ ? offset.x : offset.z) < 0.0001)
+    assert.ok(Math.abs(offset.length() - (alongZ ? b.d : b.w) / 2) < 0.0001)
+    if (i % 2) assert.ok(moving[i - 1].getTranslation().subtract(axle).length() > 1)
+    const up = (m) => Vector3.TransformNormal(Vector3.Up(), m).normalize()
+    const turn = Math.acos(Vector3.Dot(up(start[i]), up(matrix)))
+    assert.ok(turn > 0.1 && turn < 0.85)
+    speeds.add(turn.toFixed(2))
+    const radius = Math.min((alongZ ? b.w : b.d) * 0.36, b.h * 0.28)
+    const normal = offset.normalize()
+    for (let j = 0; j < vertices.length; j += 3) {
+      const v = Vector3.TransformCoordinates(Vector3.FromArray(vertices, j), matrix).subtract(axle)
+      const inset = -Vector3.Dot(v, normal)
+      assert.ok(inset > 0.025 && inset < 0.066)
+      assert.ok(v.add(normal.scale(inset)).length() < radius * 0.92)
+    }
+  }
+  assert.ok(speeds.size > 2)
+  spin(0.25)
+  assert.ok(snapshot().every((m, i) => m.equals(moving[i])))
+  spin(482)
+  assert.ok(snapshot().every((m, i) => !m.equals(moving[i])))
+  spin(0)
+  assert.ok(snapshot().every((m, i) => m.equals(start[i])))
+}
