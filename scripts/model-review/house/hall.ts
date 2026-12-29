@@ -16,6 +16,25 @@ import { type Game, guards } from './rules'
 import { drape, fittings, ghosts, stageFront, tourPass, wings } from './stage'
 import { crest, rgb, workshop } from './steel'
 import { bell, landscape } from './vista'
+export function pickups(
+  scene: Scene,
+  shop: ReturnType<typeof workshop>,
+  surfaces: Awaited<ReturnType<typeof landscape>>,
+  green: typeof surfaces.fire,
+  fire: typeof surfaces.fire,
+) {
+  return supplies.map(([x, z, kind]) => {
+    const root = new Mesh('pickup', scene)
+    root.position.set(x, elevation({ x, z }) + 0.34, z)
+    if (kind === 'secret') {
+      tourPass(shop, surfaces, root)
+      return root
+    }
+    const medical = kind === 'health'
+    suppliesCase(scene, shop, surfaces, root, medical, medical ? green : fire)
+    return root
+  })
+}
 export async function hall(
   scene: Scene,
   canyon: string,
@@ -399,17 +418,7 @@ export async function hall(
   const pyro = pyrotechnics(scene, shop, surfaces)
   const echo = ghosts(scene, shop, crowd)
   const toll = bell(scene, shop, surfaces)
-  const drops = supplies.map(([x, z, kind]) => {
-    const root = new Mesh('pickup', scene)
-    root.position.set(x, elevation({ x, z }) + 0.34, z)
-    if (kind === 'secret') {
-      tourPass(shop, surfaces, root)
-      return root
-    }
-    const medical = kind === 'health'
-    suppliesCase(scene, shop, surfaces, root, medical, medical ? green : fire)
-    return root
-  })
+  const drops = pickups(scene, shop, surfaces, green, fire)
   return (g: Game) => {
     apron.intensity = g.power ? 4 : 2.4
     prints.isVisible = g.exit > 0.72

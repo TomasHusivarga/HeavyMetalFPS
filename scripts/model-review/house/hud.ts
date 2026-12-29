@@ -1,5 +1,6 @@
 import { suit } from './roadie-motion'
 import { type Game, objective, prompt } from './rules'
+import { maxHealth } from '../survival/gear.ts'
 
 export function instruments() {
   const panel = document.getElementById('instruments') as HTMLElement
@@ -16,9 +17,10 @@ export function instruments() {
     panel.classList.toggle('double', double)
     panel.classList.toggle('critical', g.hp < 33)
     panel.classList.toggle('spent', g.motion.recharge > 0)
-    panel.classList.toggle('over', g.hp > 100)
+    const limit = g.run ? maxHealth(g.run.rank) : 100
+    panel.classList.toggle('over', g.hp > limit)
     find('drive').style.setProperty('--empty', `${(100 * g.motion.recharge) / suit.recharge}%`)
-    find('vitals').style.setProperty('--empty', `${Math.max(0, 100 - g.hp)}%`)
+    find('vitals').style.setProperty('--empty', `${Math.max(0, 100 - (100 * g.hp) / limit)}%`)
     find('hp').classList.toggle('low', g.hp < 33)
     find('count').classList.toggle('low', !g.loaded)
     rounds.forEach((slug, i) => {
@@ -30,7 +32,7 @@ export function instruments() {
     setText('current', double ? 'Shotgun' : 'Jawbreaker')
     setText('hp', String(g.hp))
     setText('count', String(g.loaded))
-    setText('reserve', `/ ${g.reserve}`)
+    setText('reserve', g.run?.relics.has('feed') ? '/ ∞' : `/ ${g.reserve}`)
     find('job').hidden = !!g.exit
     setText('job', objective(g))
     setText(

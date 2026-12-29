@@ -1,13 +1,47 @@
-import type { Emit, Game } from './rules'
+import type { Emit, EventName, Game } from './rules'
 import { score } from './score'
+
+const beds = [
+  ['stadium-wind'],
+  ['mill-steam', 'cold-circulation', 'iron-undertow', 'stamping-press'],
+  ['chain-hall', 'vault-toll', 'chain-surge', 'chain-winch'],
+  ['transmitter-storm', 'crush', 'carrier-collapse'],
+]
+const hardware = [
+  'pneumatic-dash',
+  'grating-shuffle',
+  'knee-lock',
+  'pressure-pack-reset',
+  'switch-relay',
+  'freight-lift',
+]
+const arenaBed = ['stadium-wind', 'stamping-press']
+const crowdIntervals: Partial<Record<EventName, number>> = {
+  fall: 0.24,
+  gib: 0.12,
+  blood: 0.07,
+  saw: 0.095,
+  slash: 0.12,
+  miss: 0.18,
+  windup: 0.14,
+  alert: 0.15,
+  blast: 0.11,
+  ram: 0.09,
+  slam: 0.16,
+  steel: 0.065,
+  pickup: 0.09,
+}
 
 export function mix(
   files: Record<string, string>,
   ctx: AudioContext | OfflineAudioContext = new AudioContext(),
 ) {
   const bus = ctx.createGain(),
-    compress = ctx.createDynamicsCompressor()
-  bus.connect(compress).connect(ctx.destination)
+    compress = ctx.createDynamicsCompressor(),
+    output = ctx.createGain()
+  const headroomDb = 3
+  output.gain.value = 10 ** (-headroomDb / 20)
+  bus.connect(compress).connect(output).connect(ctx.destination)
   const samples = new Map<string, AudioBuffer>()
   const ready = Promise.all(
     Object.entries(files).map(async ([name, data]) => {
@@ -15,15 +49,75 @@ export function mix(
       samples.set(name, await ctx.decodeAudioData(bytes.buffer))
     }),
   )
-  const music = score(ctx, bus)
+  const backing = ctx.createGain(),
+    world = ctx.createGain()
+  backing.connect(world).connect(bus)
+  let drafting = false
+  function draft(active: boolean) {
+    if (drafting === active) return
+    drafting = active
+    world.gain.setTargetAtTime(active ? 0.28 : 1, ctx.currentTime, active ? 0.06 : 0.12)
+  }
+  const music = score(ctx, backing)
+  let bed = beds[0]
+  let air: AudioBufferSourceNode | undefined
+  let fetchExtras: (() => Promise<void>) | undefined
+  let started = false
+  async function prepare(track: number | 'survival', bank: Record<string, string>) {
+    const previous = bed
+    bed = track === 'survival' ? arenaBed : beds[track]
+    for (const id of previous) if (!bed.includes(id)) samples.delete(id)
+    const load = async (id: string) => {
+      if (!bank[id] || samples.has(id)) return
+      try {
+        const response = await fetch(bank[id], { signal: AbortSignal.timeout(10000) })
+        if (!response.ok) return
+        const data = await ctx.decodeAudioData(await response.arrayBuffer())
+        if (bed.includes(id) || hardware.includes(id)) samples.set(id, data)
+      } catch {
+        // The core mix remains playable when an optional download is interrupted.
+      }
+    }
+    const ids = [...bed, ...hardware]
+    fetchExtras = async () => {
+      await Promise.all(ids.map(load))
+    }
+    if (typeof track === 'number' && track > 0) {
+      await fetchExtras()
+      fetchExtras = undefined
+    }
+  }
+  function atmosphere() {
+    const buffer = samples.get(bed[0])
+    if (!buffer || air || !started) return
+    air = ctx.createBufferSource()
+    air.buffer = buffer
+    air.loop = true
+    const level = ctx.createGain()
+    level.gain.setValueAtTime(0, ctx.currentTime)
+    level.gain.setTargetAtTime(bed[0] === 'transmitter-storm' ? 0.36 : 0.15, ctx.currentTime, 0.32)
+    air.connect(level).connect(backing)
+    air.start()
+  }
   let muted = false
   let effects = ctx.createGain()
-  effects.connect(bus)
+  let rewards = ctx.createGain()
+  effects.connect(world)
+  rewards.connect(bus)
+  const near = new Map<EventName, number>(),
+    distant = new Map<EventName, number>()
   function start() {
     if (ctx instanceof AudioContext) void ctx.resume()
     const master = samples.get('riff')
     if (!master) throw new Error('Missing score')
-    music.start(master)
+    started = true
+    if (bed === arenaBed) music.start(master, undefined, undefined, true)
+    else music.start(master, samples.get(bed[1]), samples.get(bed[2]))
+    if (fetchExtras) {
+      void fetchExtras().then(atmosphere)
+      fetchExtras = undefined
+    }
+    atmosphere()
   }
   function toll() {
     const start = ctx.currentTime + 0.12
@@ -47,9 +141,9 @@ export function mix(
       part.stop(start + decay * 6)
     }
   }
-  function emitter(g: Game, p: Game['player']) {
+  function emitter(g: Game, p: Game['player'], output = effects, floor = 0) {
     const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
-    const attenuation = 1 / (1 + Math.max(0, distance - 3) * 0.086)
+    const attenuation = Math.max(floor, 1 / (1 + Math.max(0, distance - 3) * 0.086))
     const pan = Math.max(
       -1,
       Math.min(
@@ -65,6 +159,7 @@ export function mix(
       duration: number,
       delay = 0,
     ) {
+      if (!samples.has(id)) return
       const source = ctx.createBufferSource(),
         volume = ctx.createGain(),
         location = ctx.createStereoPanner()
@@ -75,7 +170,7 @@ export function mix(
       volume.gain.setValueAtTime(0, now)
       volume.gain.linearRampToValueAtTime(gain * attenuation, now + 0.002)
       volume.gain.setTargetAtTime(0, now + duration * 0.62, duration * 0.08)
-      source.connect(volume).connect(location).connect(effects)
+      source.connect(volume).connect(location).connect(output)
       source.start(now, time)
       source.stop(now + duration)
     }
@@ -88,22 +183,117 @@ export function mix(
       Math.floor(g.motion.stride) % 2 ? 0.25 : 3.294,
       (0.68 + 0.32 * run) * quiet,
       1 + 0.08 * run,
-      0.3,
+      0.38,
     )
-    hit('iron', 1.64, 0.073 * quiet, 1.04 + run * 0.26, 0.14, 0.044)
+    hit('boots', 6.609, 0.39 * quiet, 0.81 + 0.13 * run, 0.22, 0.022)
+    hit('iron', 1.64, 0.088 * quiet, 0.89 + run * 0.2, 0.14, 0.058)
   }
   function emit(g: Game, ...[name, p]: Parameters<Emit>) {
-    const hit = emitter(g, p)
+    if (muted) return
+    const arrival = name === 'alert' && p === g.player ? g.run : undefined
+    if (arrival) {
+      const entrant = g.foes.find(
+        (f) => f.live && f.spawn > 0 && !f.age && (arrival.boss ? f.kind === 'press' : f.elite),
+      )
+      if (entrant) p = entrant
+    }
+    const press = 'kind' in p && p.kind === 'press'
+    const elite = 'elite' in p && p.elite
+    const attack = 'attack' in p ? p.attack : undefined
+    const interval = g.run && crowdIntervals[name]
+    if (interval && !arrival && !press && !(elite && name === 'gib')) {
+      const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
+      const warning = name === 'alert' || name === 'windup'
+      if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return
+      const limits = distance > 10 && warning ? distant : near
+      const now = ctx.currentTime
+      if (now < (limits.get(name) ?? 0)) return
+      limits.set(name, now + interval)
+    }
+    const confirmation = name === 'rank' || name === 'reward' || name === 'amp'
+    const hit = emitter(
+      g,
+      p,
+      confirmation ? rewards : effects,
+      press || arrival || name === 'alert' ? 0.68 : 0,
+    )
     switch (name) {
-      case 'shot':
+      case 'xp':
+        hit('iron', 1.64, 0.19, 2.45, 0.092)
+        break
+      case 'rank':
+        hit('iron', 0.16, 0.55, 1.31, 0.35)
+        hit('iron', 1.64, 0.68, 2.06, 0.36, 0.12)
+        break
+      case 'reward':
+        hit('scrape', 0.028, 0.52, 1.36, 0.27)
+        hit('iron', 0.16, 0.72, 1.17, 0.51, 0.08)
+        hit('iron', 1.64, 0.48, 1.64, 0.31, 0.23)
+        break
+      case 'amp':
+        if (p === g.player) {
+          hit('roar', 0.275, 0.46, 1.53, 0.47)
+          hit('iron', 1.64, 0.48, 1.22, 0.26, 0.086)
+          break
+        }
+        hit('switch-relay', 0.234, 0.93, 1.19, 0.53)
+        hit('iron', 0.16, 0.67, 0.74, 0.44)
+        hit('scrape', 0.02, 0.38, 0.77, 0.68, 0.067)
+        break
+      case 'bolt':
+        hit('shot', 0.064, 0.36, 1.82, 0.19)
+        hit('iron', 1.64, 0.23, 1.38, 0.15, 0.043)
+        break
+      case 'arc':
+        hit('scrape', 0.028, 0.38, 2.32, 0.19)
+        hit('iron', 1.64, 0.38, 2.68, 0.11, 0.047)
+        hit('scrape', 0.028, 0.31, 1.84, 0.19, 0.103)
+        break
+      case 'pulse':
+        hit('crash', 0.041, 0.72, 0.58, 0.54)
+        hit('iron', 0.16, 0.39, 0.61, 0.52, 0.044)
+        break
+      case 'saw':
+        hit('scrape', 0.021, 0.44, 1.32, 0.21)
+        break
+      case 'steel':
+        hit('iron', 0.16, 0.62, 1.57, 0.32)
+        break
+      case 'alert':
+        if (press || arrival?.boss) {
+          hit('stamping-press', 0.1, 0.74, 0.92, 1.29)
+          hit('roar', 0.275, 1.05, 0.69, 1.05)
+          hit('iron', 0.16, 0.74, 0.77, 0.53, 0.096)
+        } else if (arrival) {
+          hit('roar', 0.275, 0.92, 0.91, 0.86)
+          hit('iron', 1.64, 0.61, 1.44, 0.29, 0.16)
+        } else {
+          hit('iron', 0.16, 0.82, 1.77, 0.28)
+          hit('iron', 0.16, 0.72, 1.51, 0.33, 0.115)
+        }
+        break
+      case 'blast':
+        hit('crash', 0.04, press ? 1.08 : 0.61, press ? 0.52 : 0.76, press ? 1 : 0.46)
+        hit('shot', 0.064, 0.45, 0.67, 0.41, 0.022)
+        if (press && g.run?.bossDown) hit('stamping-press', 0.1, 1.1, 0.74, 1.52, 0.12)
+        break
+      case 'shot': {
+        const now = ctx.currentTime
+        backing.gain.cancelScheduledValues(now)
+        backing.gain.setValueAtTime(0.57, now)
+        backing.gain.setTargetAtTime(1, now + 0.062, 0.076)
         if (g.weapon === 'jaw') {
-          hit('shot', 0.064, 1.22, 1.33, 0.58)
-          hit('shot', 0.078, 0.85, 0.66, 0.54, 0.009)
+          hit('shot', 0.064, 1.23, 1.22, 0.6)
+          hit('shot', 0.068, 0.96, 0.61, 0.7, 0.013)
           hit('iron', 1.64, 0.33, 1.65, 0.14, 0.12)
           break
         }
         hit('shot', 0.064, 1.35, 1, 0.95)
         hit('crash', 0.04, 0.58, 0.68, 0.65, 0.028)
+        break
+      }
+      case 'brace':
+        hit('knee-lock', 0.27, 0.91, 0.85, 0.39)
         break
       case 'step':
         return footsteps(g, hit)
@@ -115,10 +305,13 @@ export function mix(
       case 'plant':
         hit('boots', 6.607, name === 'land' ? 1.25 : 0.87, 0.87, 0.73)
         hit('boots', 3.3, 1, 0.78, 0.4, 0.042)
+        hit('pressure-pack-reset', 0.26, 0.78, 0.86, 0.54, 0.07)
         break
       case 'dash':
       case 'slide':
         hit('boots', 0.25, 1.08, 0.77, 0.31)
+        if (name === 'dash') hit('pneumatic-dash', 0.14, 0.68, 1.42, 0.4)
+        else hit('grating-shuffle', 0.14, 1.36, 1.16, 0.52)
         hit('scrape', 0.021, 0.63, name === 'dash' ? 1.55 : 1, name === 'dash' ? 0.23 : 0.52)
         break
       case 'ram':
@@ -142,10 +335,21 @@ export function mix(
         hit('roar', 0.275, 0.64, 1.03, 0.77)
         break
       case 'windup':
+        if (attack === 'smash') {
+          hit('crash', 0.041, 0.72, 0.52, 0.48)
+          hit('scrape', 0.024, 0.67, 0.72, 0.66, 0.072)
+          break
+        }
+        if (attack === 'fuse' || attack === 'hook') {
+          hit('scrape', 0.024, 0.58, attack === 'fuse' ? 2.2 : 0.91, 0.38)
+          hit('iron', 1.64, 0.66, attack === 'fuse' ? 2.6 : 1.33, 0.24, 0.12)
+          break
+        }
         hit('roar', 0.315, 0.74, 1.22, 0.46)
         hit('iron', 1.64, 0.43, 1.93, 0.23)
         break
       case 'gib':
+        if (elite) hit('iron', 0.16, 0.93, 1.26, 0.6, 0.18)
         hit('crash', 0.04, 0.86, 0.91, 0.38, 0.021)
         hit('roar', 0.86, 0.53, 0.95, 0.55, 0.045)
         break
@@ -159,7 +363,11 @@ export function mix(
         break
       case 'lift':
       case 'power':
-        if (name === 'power') toll()
+        if (name === 'power') {
+          toll()
+          hit('switch-relay', 0.234, 1.55, 1, 0.91)
+          if (bed[3]) hit(bed[3], 0.1, 0.94, 1, 2.1, 0.21)
+        } else hit('freight-lift', 0.38, 1.5, 1.13, 2.36)
         hit('scrape', 0.02, 0.92, 0.59, 1.7)
         hit('iron', 0.16, 1, 0.83, 1, 0.18)
         break
@@ -183,14 +391,29 @@ export function mix(
   }
   return {
     ready,
+    prepare,
+    draft,
     start,
     emit,
     pause: () => (ctx instanceof AudioContext ? ctx.suspend() : Promise.resolve()),
     reset() {
       music.reset()
+      near.clear()
+      distant.clear()
+      drafting = false
+      world.gain.cancelScheduledValues(ctx.currentTime)
+      world.gain.setValueAtTime(1, ctx.currentTime)
+      started = false
+      air?.stop()
+      air = undefined
+      backing.gain.cancelScheduledValues(ctx.currentTime)
+      backing.gain.setValueAtTime(1, ctx.currentTime)
       effects.disconnect()
       effects = ctx.createGain()
-      effects.connect(bus)
+      effects.connect(world)
+      rewards.disconnect()
+      rewards = ctx.createGain()
+      rewards.connect(bus)
     },
     mute() {
       muted = !muted

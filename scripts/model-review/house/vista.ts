@@ -11,7 +11,7 @@ import {
 } from '@babylonjs/core'
 import type { Shop } from './steel'
 
-function stampedSteel(shop: Shop, plate: Mat) {
+export function stampedSteel(shop: Shop, plate: Mat) {
   const tex = plate.diffuseTexture as DynamicTexture
   const { width: w, height: h } = tex.getSize()
   const pixels = tex.getContext().getImageData(0, 0, w, h).data
@@ -47,7 +47,7 @@ function stampedSteel(shop: Shop, plate: Mat) {
 export async function landscape(
   scene: Scene,
   shop: Shop,
-  canyon: string,
+  canyon: string | null,
   atlas: string,
   panels: string,
 ) {
@@ -83,18 +83,20 @@ export async function landscape(
     m.specularColor.set(0.045, 0.037, 0.03)
     return m
   }
-  const dome = B.CreateSphere(
-    'Horizon',
-    { diameter: 380, segments: 48, sideOrientation: Mesh.BACKSIDE },
-    scene,
-  )
-  const sky = mat('Ash clouds', '#000000')
-  sky.disableLighting = true
-  sky.emissiveTexture = new Texture(`data:image/png;base64,${canyon}`, scene, false, false)
-  dome.material = sky
-  dome.applyFog = false
-  dome.infiniteDistance = true
-  dome.rotation.y = -0.42
+  if (canyon) {
+    const dome = B.CreateSphere(
+      'Horizon',
+      { diameter: 380, segments: 48, sideOrientation: Mesh.BACKSIDE },
+      scene,
+    )
+    const sky = mat('Ash clouds', '#000000')
+    sky.disableLighting = true
+    sky.emissiveTexture = new Texture(`data:image/png;base64,${canyon}`, scene, false, false)
+    dome.material = sky
+    dome.applyFog = false
+    dome.infiniteDistance = true
+    dome.rotation.y = -0.42
+  }
   const rock = surface('basalt', 0, '#4b3835', 2, 3)
   const bridge = surface('Deck span', 0, '#66616a', 1, 1, sheets)
   const deck = surface('road', 0, '#736f78', 5, 6, sheets),
@@ -108,6 +110,26 @@ export async function landscape(
   const bronze = surface('bronze', 3, '#ffb561', 1, 4),
     chain = surface('chains', 1, '#93705b')
   const fire = mat('melt', '#ff4304', 1.45)
+  if (!canyon) {
+    const slag = surface('Slag', 2, '#aea5a0')
+    for (const piece of [steel, chain, bronze, caseSkin, cargo, slag, rock])
+      stampedSteel(shop, piece)
+    return {
+      deck,
+      bridge,
+      winch,
+      hot,
+      steel,
+      cargo,
+      caseSkin,
+      grate,
+      bronze,
+      chain,
+      fire,
+      rock,
+      slag,
+    }
+  }
   const lava = surface('molten iron', 2, '#ff3707', 8, 9)
   lava.emissiveColor.set(0.95, 0.085, 0.003)
   box(lava, 0, -12, 0, 185, 1, 175)
@@ -177,7 +199,7 @@ export async function landscape(
   for (let i = 0; i < 24; i++)
     lump(rock, Math.sin(i * 41) * 59, -12, 45 + Math.cos(i) * 8, 13, 19 + (i % 6) * 5, 15)
   const staticParts = scene.meshes.filter(
-    (m) => m !== dome && m.material && [rock, bronze, fire, chain].includes(m.material as Mat),
+    (m) => m.material && [rock, bronze, fire, chain].includes(m.material as Mat),
   )
   for (const m of new Set(staticParts.map((p) => p.material))) {
     const parts = staticParts.filter((p) => p.material === m) as Mesh[]

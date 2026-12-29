@@ -1,0 +1,183 @@
+#locker {
+  --edge: #c898665c;
+  --lamp: #ffb34e;
+  --gap: clamp(10px, 2vmin, 32px);
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / clamp(230px, 24vw, 430px) minmax(0, 1fr);
+  gap: var(--gap);
+  padding: var(--gap);
+  background: linear-gradient(110deg, #09080af7, #171211e8), var(--surface) center / cover, #171311;
+  font: 400 clamp(18px, 2.6vmin, 36px)/1 var(--iron);
+  color: var(--bone);
+  text-transform: uppercase;
+  cursor: default;
+}
+#locker button, #locker select {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: .45em .7em;
+  transform: none;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: linear-gradient(#302923df, #161211f2), var(--surface) center / cover;
+  color: inherit;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: .035em;
+  box-shadow: inset 0 1px #ffefd021, 0 2px 3px #0008;
+  text-shadow: 0 2px #100a07;
+  cursor: pointer;
+}
+#locker button:before, #locker button:after { content: none }
+#locker option { background: #1d1714 }
+#locker :is(button, select):hover { color: white; border-color: var(--lamp) }
+#locker :is(button, select):focus-visible { outline: 2px solid ivory; outline-offset: -3px }
+#locker header, #locker footer, #locker .views, #locker .zoom, #locker .deck, #locker .plate {
+  display: flex;
+  align-items: center;
+  gap: .3em;
+}
+#locker header {
+  grid-column: 1 / -1;
+  gap: var(--gap);
+  padding-bottom: var(--gap);
+  border-bottom: 1px solid var(--edge);
+}
+#locker header strong {
+  font: 400 clamp(30px, 6vmin, 96px)/.95 var(--iron);
+  transform: skew(-8deg);
+  letter-spacing: .03em;
+}
+#locker header strong:before {
+  content: "";
+  display: inline-block;
+  width: .66em;
+  height: .76em;
+  margin: 0 .19em 0 .1em;
+  background: repeating-linear-gradient(90deg, var(--red) 0 24%, transparent 24% 34%);
+}
+#locker span, #locker small, #locker kbd {
+  color: #d3b99a;
+  letter-spacing: .13em;
+  font: bold clamp(11px, 1.48vmin, 21px)/1.3 monospace;
+}
+#locker [data-close] { margin-left: auto }
+#locker kbd { margin-left: .5em }
+#locker aside, #locker section {
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--gap);
+}
+#locker nav {
+  overflow: auto;
+  scrollbar-color: #8d5c40 #100e0e;
+}
+#locker [data-model] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: clamp(44px, 7.5vh, 118px);
+  margin-bottom: 4px;
+  text-align: left;
+  font-size: clamp(20px, min(2.05vw, 3.6vh), 40px);
+}
+#locker small {
+  padding-right: .9em;
+  margin-right: .9em;
+  border-right: 1px solid currentColor;
+}
+#locker [aria-pressed=true] {
+  background: linear-gradient(100deg, #cf2b0ce6, #7d1609d6), var(--surface) center / cover;
+  box-shadow: inset 5px 0 var(--lamp), inset 0 1px #ffbc65;
+  border-color: #ec6436;
+}
+#locker [aria-pressed=true] small { color: ivory }
+#locker .deck select { flex: 1; width: 0; font-size: .9em }
+#locker label { font: bold clamp(11px,1.3vmin,19px)/1 monospace; color: var(--lamp); letter-spacing: .14em; margin-bottom: calc(-.5 * var(--gap)) }
+#locker aside { grid-template-rows: minmax(0,1fr) auto auto }
+#locker .deck button { color: var(--lamp); min-width: 4.2em }
+#locker section {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, #d2ad7866, transparent 62%),
+    linear-gradient(#151518e0, #36302ce0 65%, #0c0909f7),
+    var(--surface) center / cover;
+  border: 1px solid var(--edge);
+  box-shadow: inset 0 0 6vmin #050305ba;
+}
+#locker .plate {
+  justify-content: center;
+  flex-direction: column;
+  padding: var(--gap) .3em 0;
+  text-shadow: 0 3px 4px #000;
+}
+#locker h2 {
+  font: 400 clamp(26px, 5.9vmin, 100px)/1 var(--iron);
+  margin: 0;
+  letter-spacing: .045em;
+}
+#locker .plate span { color: var(--lamp); letter-spacing: .22em }
+#locker .plate span:before, #locker .plate span:after { content: "  / /  "; white-space: pre }
+#locker .bay {
+  position: relative;
+  margin: 0 var(--gap);
+  background: repeating-linear-gradient(transparent 0 11px, var(--edge) 11px 12px) left center / 7px 84% no-repeat,
+              repeating-linear-gradient(transparent 0 11px, var(--edge) 11px 12px) right center / 7px 84% no-repeat;
+}
+#locker canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  visibility: hidden;
+}
+#locker[data-ready] canvas { visibility: visible }
+#locker canvas:active { cursor: grabbing }
+#locker output {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  text-align: center;
+}
+#locker footer {
+  justify-content: center;
+  gap: var(--gap);
+  padding: .65em;
+  border-top: 1px solid var(--edge);
+  background: #110f0d99;
+}
+#locker .zoom button { font: bold 1.15em/.95 Arial, sans-serif; padding: .32em .5em }
+@media (max-width: 950px) {
+  #locker footer span { display: none }
+  #locker footer { font-size: 16px; padding: .35em; gap: .5em }
+  #locker footer button { padding: .4em .5em }
+}
+@media (max-width: 700px) {
+  #locker { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) }
+  #locker header span, #locker label { display: none }
+  #locker aside { grid-row: 3; display: flex; flex-direction: column }
+  #locker nav { display: flex; gap: 4px; flex-shrink: 0 }
+  #locker [data-model] { width: auto; flex-shrink: 0; margin: 0 }
+  #locker footer { flex-wrap: wrap }
+  #locker footer button { padding: .35em }
+}
+@media (max-height: 500px) {
+  #locker { --gap: 5px; font-size: 16px }
+  #locker header { padding-bottom: 3px }
+  #locker .plate { flex-direction: row; gap: 1em }
+  #locker .plate span:before, #locker .plate span:after { content: none }
+  #locker footer { padding: 2px }
+  #locker [data-model] { min-height: 36px; padding-block: .28em }
+}

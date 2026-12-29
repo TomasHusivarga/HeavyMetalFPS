@@ -1,0 +1,131 @@
+{
+  "snare": {
+    "path": "arsenal/snare/stage.glb"
+  },
+  "jaw-heavy": {
+    "path": "arsenal/jaw-heavy/stage.glb"
+  },
+  "nailgun": {
+    "path": "arsenal/nailgun/nailgun.glb"
+  },
+  "double": {
+    "path": "arsenal/double/double.glb"
+  },
+  "press": {
+    "path": "arsenal/press/stage.glb"
+  },
+  "reliquary": {
+    "path": "arsenal/reliquary/stage.glb"
+  },
+  "kiln": {
+    "path": "arsenal/kiln/stage.glb"
+  },
+  "razorwire": {
+    "path": "arsenal/razorwire/stage.glb"
+  },
+  "crush": {
+    "path": "arsenal/music/crush.mp3",
+    "kind": "music",
+    "title": "Crush"
+  },
+  "pursuit": {
+    "path": "arsenal/music/pursuit.mp3",
+    "kind": "music",
+    "title": "Pursuit"
+  },
+  "cold-circulation": {
+    "path": "arsenal/audio/undertow/cold-circulation.mp3",
+    "kind": "music",
+    "title": "Cold Circulation"
+  },
+  "iron-undertow": {
+    "path": "arsenal/audio/undertow/iron-undertow.mp3",
+    "kind": "music",
+    "title": "Iron Undertow"
+  },
+  "vault-toll": {
+    "path": "arsenal/audio/rites/vault-toll.mp3",
+    "kind": "music",
+    "title": "Vault Toll"
+  },
+  "chain-surge": {
+    "path": "arsenal/audio/rites/chain-surge.mp3",
+    "kind": "music",
+    "title": "Chain Surge"
+  },
+  "carrier-collapse": {
+    "path": "arsenal/audio/return/carrier-collapse.mp3",
+    "kind": "music",
+    "title": "Carrier Collapse"
+  },
+  "iron-sunrise": {
+    "path": "arsenal/audio/return/iron-sunrise.mp3",
+    "kind": "music",
+    "title": "Iron Sunrise"
+  },
+  "switch-relay": {
+    "path": "arsenal/audio/engines/switch-relay.mp3",
+    "kind": "effect",
+    "title": "Switch and Relay"
+  },
+  "freight-lift": {
+    "path": "arsenal/audio/engines/freight-lift.mp3",
+    "kind": "effect",
+    "title": "Stage Freight Lift"
+  },
+  "stamping-press": {
+    "path": "arsenal/audio/engines/stamping-press.mp3",
+    "kind": "effect",
+    "title": "Stamping Press"
+  },
+  "chain-winch": {
+    "path": "arsenal/audio/engines/chain-winch.mp3",
+    "kind": "effect",
+    "title": "Chain Winch"
+  },
+  "stadium-wind": {
+    "path": "arsenal/audio/weather/stadium-wind.mp3",
+    "kind": "ambience",
+    "title": "Stadium Rafters"
+  },
+  "mill-steam": {
+    "path": "arsenal/audio/weather/mill-steam.mp3",
+    "kind": "ambience",
+    "title": "Steel Mill Steam"
+  },
+  "chain-hall": {
+    "path": "arsenal/audio/weather/chain-hall.mp3",
+    "kind": "ambience",
+    "title": "Chain Hall"
+  },
+  "transmitter-storm": {
+    "path": "arsenal/audio/weather/transmitter-storm.mp3",
+    "kind": "ambience",
+    "title": "Transmitter Storm"
+  },
+  "casket-rasp": {
+    "path": "arsenal/audio/menagerie/casket-rasp.mp3",
+    "kind": "effect",
+    "title": "Spectral Casket"
+  },
+  "pneumatic-dash": {
+    "path": "arsenal/audio/suit/pneumatic-dash.mp3",
+    "kind": "effect",
+    "title": "Pneumatic Dash"
+  },
+  "grating-shuffle": {
+    "path": "arsenal/audio/suit/grating-shuffle.mp3",
+    "kind": "effect",
+    "title": "Grating Shuffle"
+  },
+  "knee-lock": {
+    "path": "arsenal/audio/suit/knee-lock.mp3",
+    "kind": "effect",
+    "title": "Knee Lock"
+  },
+  "pressure-pack-reset": {
+    "path": "arsenal/audio/suit/pressure-pack-reset.mp3",
+    "kind": "effect",
+    "title": "Pressure Pack Reset"
+  }
+}

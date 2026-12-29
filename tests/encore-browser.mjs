@@ -1,0 +1,242 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { backgroundPage, openGame } from './background-page.mjs'
+import { route, ticks } from './encore-route.mjs'
+import { explore } from './encore-explore.mjs'
+
+const lite = process.argv.includes('--lite')
+const full = process.argv.includes('--full')
+const live = process.argv.find((arg) => arg.startsWith('https://'))
+const origin = live ?? pathToFileURL('outputs/browser-demo/House-Lights.html').href
+const out =
+  'outputs/qa/encore/' +
+  (live ? 'live-' : '') +
+  (lite ? 'lite' : 'play') +
+  (process.argv.includes('--explore') ? '-explore' : '')
+mkdirSync(out, { recursive: true })
+const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
+const snap = (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
+const errors = []
+page.on('pageerror', (error) => {
+  errors.push(error.message)
+  console.error(error.stack?.slice(0, 600))
+})
+page.on('console', (m) => {
+  if (m.type() === 'error') {
+    errors.push(m.text().slice(0, 400))
+    if (errors.length < 8) console.error(errors.at(-1))
+  }
+})
+const text = (id) => page.locator('#' + id).textContent()
+const click = (id) => page.locator('#' + id).evaluate((el) => el.click())
+const frame = (n = 1, input = {}) =>
+  page.evaluate(
+    ([n, input]) => {
+      for (let i = 0; i < n; i++) window.drive(input)
+    },
+    [n, input],
+  )
+const lock = async (expected) =>
+  assert.equal(
+    await page.evaluate(() => document.pointerLockElement === document.querySelector('canvas')),
+    expected,
+  )
+function controlledClock(ticks) {
+  let now = performance.now(),
+    next = []
+  performance.now = () => now
+  window.requestAnimationFrame = (cb) => next.push(cb)
+  const canvas = document.querySelector('canvas')
+  const key = (code, on) =>
+    window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code }))
+  window.drive = ({
+    dx = 0,
+    dy = 0,
+    forward = 0,
+    side = 0,
+    sprint,
+    fire,
+    dodge,
+    jump,
+    melee,
+    use,
+    equip,
+    pick,
+    card,
+  } = {}) => {
+    const offer = document.getElementById('draft')
+    if (pick !== undefined) {
+      const choice = document.querySelectorAll('#cards button')[pick]
+      if (!offer.open || choice?.dataset.card !== card)
+        throw new Error(
+          'Expected ' + card + ', saw ' + (offer.open ? choice?.dataset.card : 'no draft'),
+        )
+      const code = 'Digit' + (pick + 1)
+      key(code, true)
+      key(code, false)
+      return
+    }
+    const samples = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 96))
+    for (let i = 1; i <= samples; i++) {
+      const part = (d) => Math.round((d * i) / samples) - Math.round((d * (i - 1)) / samples)
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { movementX: part(dx), movementY: part(dy) }),
+      )
+    }
+    for (const [code, on] of Object.entries({
+      KeyW: forward > 0,
+      KeyS: forward < 0,
+      KeyD: side > 0,
+      KeyA: side < 0,
+      ShiftLeft: sprint,
+    }))
+      key(code, on)
+    for (const [code, on] of Object.entries({
+      KeyQ: dodge,
+      Space: jump,
+      KeyF: melee,
+      KeyE: use,
+      Digit1: equip === 'jaw',
+      Digit2: equip === 'shotgun',
+    })) {
+      if (on) {
+        key(code, true)
+        key(code, false)
+      }
+    }
+    if (fire) canvas.dispatchEvent(new MouseEvent('mousedown'))
+    now += (ticks * 1000) / 120
+    const frame = next
+    next = []
+    for (const cb of frame) cb(now)
+    if (fire) window.dispatchEvent(new MouseEvent('mouseup'))
+  }
+}
+
+async function tour() {
+  const { frames, stats } = route()
+  assert.equal(stats.result, 'won')
+  const start = performance.now()
+  let seen = 0
+  for (let i = 0; i < frames.length; ) {
+    const n = frames[i].pick !== undefined ? 1 : Math.min(20, frames.length - i)
+    const end = frames.slice(i, i + n).findIndex((f) => f.pick !== undefined)
+    const count = end > 0 ? end : n
+    if (end === 0) {
+      if (++seen <= 3) await snap('reward-' + seen)
+      await lock(false)
+    }
+    const status = await page.evaluate(
+      (batch) => {
+        for (const f of batch) window.drive(f)
+        const read = (id) => document.getElementById(id).textContent
+        return [
+          read('run-clock'),
+          read('hp'),
+          read('run-level'),
+          read('run-kills'),
+          read('run-health'),
+        ]
+      },
+      frames.slice(i, i + count),
+    )
+    if (i % 400 < count || i >= frames.length - 1 || (i >= 6440 && i % 60 < count)) {
+      console.log(i, Math.round((performance.now() - start) / 1000), ...status)
+      await snap('wave-' + i)
+    }
+    i += count
+    if (errors.length) throw Error(errors[0])
+  }
+  assert.equal(seen, stats.offers)
+  assert.equal(await text('hp'), String(stats.hp))
+  assert.equal(await text('run-kills'), stats.kills + ' kills')
+  assert.equal(await page.locator('h1').textContent(), 'Set clear')
+  await snap('victory')
+  console.log(stats)
+}
+
+async function detour() {
+  const { frames, marks, stats } = explore()
+  let cursor = 0
+  for (const [name, stop] of Object.entries(marks)) {
+    for (; cursor < stop; ) {
+      const next = Math.min(cursor + 20, stop)
+      await page.evaluate(
+        (batch) => {
+          for (const input of batch) window.drive(input)
+        },
+        frames.slice(cursor, next),
+      )
+      cursor = next
+    }
+    await snap(name)
+    if (name.endsWith('Draft')) await lock(false)
+  }
+  assert.equal(cursor, frames.length)
+  assert.equal(await text('hp'), String(stats.hp))
+  assert.equal(await text('run-kills'), stats.kills + ' kills')
+  await lock(true)
+  await page.keyboard.press('Tab')
+  await snap('circuit-map')
+  console.log(stats)
+}
+
+try {
+  const start = performance.now()
+  await openGame(page, origin + (lite ? '#lite' : ''))
+  await page.waitForFunction(() => !document.querySelector('#play').disabled, null, {
+    timeout: 120000,
+  })
+  console.log('ready', Math.round(performance.now() - start), await text('play'))
+  assert.equal(await text('play'), 'Start run', errors.join('\n'))
+  await page.evaluate(() => document.fonts.ready)
+  await snap('menu')
+  await page.locator('#loadout').click()
+  await snap('setup')
+  assert.equal(await page.locator('#rigs button').count(), 5)
+  assert.equal(await page.locator('#difficulty button').count(), 3)
+  await page.locator('#back').click()
+  await page.evaluate(controlledClock, ticks)
+  await page.waitForTimeout(160)
+  await page.evaluate(() => {
+    const saved = Date.now
+    Date.now = () => 123
+    document.getElementById('play').click()
+    Date.now = saved
+  })
+  await lock(true)
+  if (process.argv.includes('--explore')) await detour()
+  else if (full) await tour()
+  else {
+    await frame(12)
+    await snap('first')
+    assert.equal(await text('run-clock'), '8:00')
+    await frame(7, { fire: true })
+    await snap('shot')
+    await frame(20)
+    await snap('support')
+    assert.notEqual(await text('count'), '6')
+    const time = await text('run-clock')
+    await page.keyboard.press('Tab')
+    await lock(false)
+    await snap('map')
+    await frame(20)
+    assert.equal(await text('run-clock'), time)
+    await page.keyboard.press('Tab')
+    await lock(true)
+    await page.keyboard.press('Escape')
+    await snap('paused')
+    await lock(false)
+    await click('restart')
+    await frame()
+    assert.equal(await text('hp'), '100')
+    assert.equal(await text('count'), '6')
+    assert.equal(await text('run-level'), 'Lv 1')
+    assert.equal(await text('run-kills'), '0 kills')
+  }
+  assert.deepEqual(errors, [])
+  console.log(out, 'ok')
+} finally {
+  await browser.close()
+}

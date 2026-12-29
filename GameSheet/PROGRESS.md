@@ -1,5 +1,15 @@
 # AI Game Lab
 
+## Survival integration · 2026-12-29
+
+The local game opens on Survival. The Roadie can run the whole 320 m field, pick a starter and difficulty, use guns and five automatic rigs, collect gear, breach four vaults, hold district amps, read the map and fight the Last Press. The Armory and House Lights are available from the same menu. Old House Lights bookmarks return to that track at the canonical game address. Draft campaign levels remain out of the build.
+
+The real browser loop reached victory on Loud with Stud Driver, seed 123, 25 choices, level 24, 1,184 kills and 33 HP left. A second route entered the Cutting Room, broke the vault, earned both rewards and returned to the Pit with 100 HP. Both House Lights approaches cleared. Captures are under `outputs/qa/encore`. These were muted scripted runs with a virtual pointer. Live delivery and human assessment of aim, motion and sound remain separate.
+
+The first 1080p wave-nine sample on the RTX 5070 averaged 45.44 FPS. Reusing the depth buffer, culling shadow casters and skipping unseen poses brought the same starting checkpoint to 58.09 FPS, with the 95th percentile frame time down from 33.4 to 16.8 ms. The two 12-second samples used the browser clock after a deterministic lead-in. Later lighting and combat changes need their own measurements.
+
+Continue reviewing attack readability and the remaining workload on large crowds. The website still needs the final verified archive. No new toolkit revision was adopted in this pass.
+
 ## Survival handoff · 2026-12-29
 
 The next milestone is a complete first-person survival run with the Roadie, manual fire, automatic support, exploration, treasure, upgrades and a final battle. Campaign work remains paused. Release a substantial, tested build through the existing game address. There has been no survival deployment.

@@ -1,5 +1,13 @@
 # First repeatable playtest
 
+## Survival
+
+Build with `node scripts/model-review/house/build.mjs` using this project's approved local assets. Run each browser check separately, in a muted background shell. `node tests/encore-browser.mjs` covers the default menu, first shot, support, map, pause and restart. Add `--explore` to take the cracked vault and amplifier route or `--full` to play all twelve waves, choose upgrades and kill the Last Press. Repeat in `--lite`. The latter two runs use seed 123 and controlled frames, so measure performance separately.
+
+For the detour, sprint through the arch and bear left into Cinder Works. Enter the Cutting Room, face the cracked panel behind the amp and rush with Q. Claim a reward, turn back to the amp, use E and stay inside its ring for ten seconds. Check that the charge, incoming attacks, new circuit and return route remain clear. Tab pauses the action and shows the district map.
+
+Use `node tests/encore-performance.mjs --size 1920x1080 --draws` for opening costs and `node tests/encore-stress.mjs` for real-time late combat. Record the renderer, drawing-buffer size, stalls and frame percentiles. Use `node tests/encore-world.mjs` for matched district and enemy views and `node tests/encore-sound.mjs` for a silent offline mix check. Validate the archive with `node tests/house-package.mjs` after rebuilding the showcase and running `python -B scripts/model-review/package_pages.py`. Confirm the live game separately after release.
+
 ## Roadie
 
 On the title screen, check the whole welding shield, the hoist, the hanging hand cannon and both boots. Enter immediately and again after the full standby motion. Look down to check the waist, left fist, tabard and boots on the bridge. Turn, walk, strafe, crouch, jump and land. Repeat uphill, downhill and on the lift. The body should respond to the ground without moving the reticle.

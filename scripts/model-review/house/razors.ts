@@ -15,7 +15,7 @@ import { elevation, liftDrop, onLift, spawns } from './map'
 import { combatPose } from './razor-combat'
 import type { Game } from './rules'
 
-export async function spawn(scene: Scene, data: Uint8Array) {
+export async function spawn(scene: Scene, data: Uint8Array, count = spawns.length) {
   const asset = await LoadAssetContainerAsync(data, scene, { pluginExtension: '.glb' })
   const actorLights = [
     new DirectionalLight('silver', new V(0.6, -0.75, -0.7), scene),
@@ -40,7 +40,7 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     skin.metallicF0Factor = m.name === 'Mane' ? 0.24 : 0.36
     skin.albedoColor.set(1.02, 1.4, 1.39)
   }
-  const actors = spawns.map(() => {
+  const actors = Array.from({ length: count }, () => {
     const copies = asset.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true })
     const root = copies.rootNodes[0] as Mesh
     const meshes = root
@@ -52,7 +52,7 @@ export async function spawn(scene: Scene, data: Uint8Array) {
     const patch = groundShade(scene, 2.38, 1.53)
     let settled: Game['foes'][number] | undefined
     return (f: Game['foes'][number], dt: number, drop: number, preview: boolean) => {
-      const show = f.live && !preview
+      const show = f.live && !f.spawn && !preview
       root.setEnabled(show)
       const floor = elevation(f) - drop
       patch(f.x, floor, f.z, show ? 0.82 : 0, f.angle)

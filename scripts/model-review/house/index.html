@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dead Air • House Lights</title><link rel="icon" href="data:,">
+<title>Dead Air • Survival</title><link rel="icon" href="data:,">
 <style>/*IRON*/</style>
 <canvas tabindex="0"></canvas>
 <div id="hud" hidden>
@@ -58,6 +58,31 @@
  </div>
  <div id="echo"></div>
 </div>
-<div id="veil"><small id="tag"><strong>Dead Air</strong> Track 01</small><h1>House Lights</h1><p id="story">You cut the power. The crowd vanished.<br>The applause never stopped.<br><br>Find the breaker and ride the stage lift down.</p><div id="actions"><button id="play" disabled>Loading the hall…</button><button id="restart" hidden>Restart level</button></div><a id="models" href="Dakka-Showcase.html">Model showcase</a>
+<div id="veil">
+<small id="tag"><strong>Dead Air</strong><span id="track">The Pit</span></small>
+<h1>Survival</h1>
+<p id="story">Twelve waves. Eight minutes. Then the Last Press.</p>
+<div id="actions">
+ <button id="play" disabled>Loading…</button>
+ <button id="loadout" aria-haspopup="dialog" disabled>Loadout</button>
+ <button id="restart" hidden>Restart run</button>
+</div>
+<nav id="backstage" aria-label="Game menu">
+ <button id="tracks" disabled>House Lights</button>
+ <button id="armory" disabled>Armory &amp; sound</button>
+ <a id="models" href="Dakka-Showcase.html">Model showcase</a>
+</nav>
 <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Q</b> Rush</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>LMB / RMB</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
+<dialog id="setup" aria-labelledby="setup-title">
+ <header><h2 id="setup-title">Loadout</h2><button id="back">Done</button></header>
+ <h3>Opening rig</h3>
+ <div id="rigs" role="group" aria-label="Opening rig"></div>
+ <h3>Difficulty</h3>
+ <div id="difficulty" role="group" aria-label="Difficulty"></div>
+</dialog>
+<dialog id="draft" aria-labelledby="reward-title">
+ <header><div><small id="reward-source"></small><h2 id="reward-title"></h2></div><button id="reroll"></button></header>
+ <div id="cards"></div>
+ <footer id="reward-hint"></footer>
+</dialog>
 <script>/*BUILD*/</script></html>

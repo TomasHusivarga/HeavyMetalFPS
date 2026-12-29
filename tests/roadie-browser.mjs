@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { selectHouseLights } from './house-mode.mjs'
 
 const lite = process.argv.includes('--lite')
 const narrow = process.argv.includes('--narrow')
@@ -31,16 +32,7 @@ try {
     process.argv.find((s) => s.startsWith('https://')) ??
     pathToFileURL('outputs/browser-demo/House-Lights.html').href
   await openGame(page, target + (lite ? '#lite' : ''))
-  await page.waitForFunction(
-    () => ['Enter the pit', 'Load failed'].includes(document.querySelector('#play').textContent),
-    null,
-    { timeout: 60000 },
-  )
-  assert.equal(
-    await page.locator('#play').textContent(),
-    'Enter the pit',
-    await page.locator('#story').textContent(),
-  )
+  await selectHouseLights(page)
   const snap = async (id) => page.screenshot({ path: `${out}/${id}.jpg`, quality: 94 })
   await snap('menu')
   await page.evaluate(() => {

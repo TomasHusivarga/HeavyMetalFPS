@@ -1,10 +1,15 @@
 import {
+  type AbstractMesh,
+  BloomEffect,
+  Constants,
   DirectionalLight,
+  Frustum,
   Effect,
   type Engine,
   type FreeCamera,
   HemisphericLight,
   PostProcess,
+  PostProcessRenderPipeline,
   type Scene,
   ShadowGenerator,
   SpotLight,
@@ -49,7 +54,54 @@ export function sunlight(scene: Scene) {
   }
 }
 
-export function atmosphere(scene: Scene, camera: FreeCamera) {
+function localCasters(shadows: ShadowGenerator) {
+  const map = shadows.getShadowMap()!
+  const planes = Frustum.GetPlanes(shadows.getTransformMatrix())
+  const local: AbstractMesh[] = []
+  map.getCustomRenderList = (_, meshes, count) => {
+    if (!meshes) return null
+    Frustum.GetPlanesToRef(shadows.getTransformMatrix(), planes)
+    local.length = 0
+    for (let i = 0; i < count; i++) {
+      const mesh = meshes[i] as AbstractMesh
+      if (!mesh.isEnabled() || !mesh.isVisible) continue
+      if (mesh.alwaysSelectAsActiveMesh || mesh.hasThinInstances) {
+        local.push(mesh)
+        continue
+      }
+      if (!mesh.isWorldMatrixFrozen) mesh.computeWorldMatrix()
+      if (mesh.isInFrustum(planes)) local.push(mesh)
+    }
+    return local
+  }
+}
+
+function useSceneDepth(scene: Scene, pass: PostProcess, gl: WebGL2RenderingContext) {
+  pass.onSizeChangedObservable.add(() => {
+    const target = pass.inputTexture
+    if (!target.depthStencilTexture) {
+      const stencil = scene.getEngine().isStencilEnable
+      const format = stencil
+        ? Constants.TEXTUREFORMAT_DEPTH24_STENCIL8
+        : Constants.TEXTUREFORMAT_DEPTH24
+      target.createDepthStencilTexture(0, false, stencil, pass.samples, format)
+      target.resolveMSAADepth = true
+    }
+  })
+  // Keep the world depth for haze and contact shading. Reserve the nearest slices for the suit and gun.
+  const foreground = (1 << 1) | (1 << 2)
+  for (const group of [1, 2]) scene.setRenderingAutoClearDepthStencil(group, false)
+  scene.onBeforeRenderingGroupObservable.add(({ renderingGroupId: id, renderingManager }) => {
+    if (renderingManager !== scene.renderingManager) return
+    if (id === 1) gl.depthRange(0.08, 0.16)
+    if (id === 2) gl.depthRange(0, 0.08)
+  }, foreground)
+  scene.onAfterRenderingGroupObservable.add(({ renderingManager }) => {
+    if (renderingManager === scene.renderingManager) gl.depthRange(0, 1)
+  }, foreground)
+}
+
+export function atmosphere(scene: Scene, camera: FreeCamera, wide = false) {
   const engine = scene.getEngine()
   const caps = engine.getCaps()
   for (const m of scene.materials)
@@ -65,6 +117,10 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
   for (const m of scene.meshes) {
     if (
       m.name === 'spatter' ||
+      (wide &&
+        (m.name.startsWith('Horizon') ||
+          m.name.startsWith('Loot') ||
+          m.name.startsWith('Signal'))) ||
       m.renderingGroupId ||
       m.infiniteDistance ||
       !m.material ||
@@ -75,24 +131,44 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
     m.receiveShadows = true
     if (!['road', 'Deck span', 'lift'].includes(m.material.name)) shadows.addShadowCaster(m, false)
   }
-  const depth = scene.enableDepthRenderer(camera, false, true, Texture.NEAREST_SAMPLINGMODE, true)
-  Effect.ShadersStore.foundryFragmentShader = foundryShader
+  if (wide) localCasters(shadows)
+  const gl = wide && caps.depthTextureExtension && engine.getRenderingCanvas()?.getContext('webgl2')
+  const depth = gl
+    ? null
+    : scene.enableDepthRenderer(camera, false, true, Texture.NEAREST_SAMPLINGMODE, true)
+  const shader = wide ? 'hinterland' : 'foundry'
+  Effect.ShadersStore[shader + 'FragmentShader'] =
+    (wide ? '#define TOUR_GROUNDS\n' : '') + (gl ? '#define WORLD_DEPTH\n' : '') + foundryShader
   const pass = new PostProcess(
     'Foundry',
-    'foundry',
-    ['eye', 'rotation', 'frustum', 'sunMatrix', 'power', 'clock'],
+    shader,
+    ['eye', 'rotation', 'frustum', 'sunMatrix', 'power', 'clock', 'shafts', 'weather', 'clipRange'],
     ['depthMap', 'sunMap'],
     1,
     camera,
     Texture.BILINEAR_SAMPLINGMODE,
     engine,
   )
-  pass.samples = Math.min(4, caps.maxMSAASamples)
+  pass.samples = Math.min(wide ? 2 : 4, caps.maxMSAASamples)
+  if (gl) useSceneDepth(scene, pass, gl)
+  if (wide) {
+    const bloom = new BloomEffect(scene, 0.5, 0.24, 42)
+    bloom.threshold = 0.8
+    const pipeline = new PostProcessRenderPipeline(engine, 'Stage light')
+    pipeline.addEffect(bloom)
+    const manager = scene.postProcessRenderPipelineManager
+    manager.addPipeline(pipeline)
+    manager.attachCamerasToRenderPipeline(pipeline.name, camera)
+  }
   let clock = 0,
     power = 0
   pass.onApply = (e) => {
     const projection = camera.getProjectionMatrix().m
-    e.setTexture('depthMap', depth.getDepthMap())
+    if (depth) e.setTexture('depthMap', depth.getDepthMap())
+    else {
+      e._bindTexture('depthMap', pass.inputTexture.depthStencilTexture)
+      e.setFloat2('clipRange', camera.minZ, 1 - camera.minZ / camera.maxZ)
+    }
     e.setTexture('sunMap', shadows.getShadowMap())
     e.setMatrix('sunMatrix', shadows.getTransformMatrix())
     e.setMatrix('rotation', camera.getWorldMatrix())
@@ -100,6 +176,10 @@ export function atmosphere(scene: Scene, camera: FreeCamera) {
     e.setFloat2('frustum', 1 / projection[0], 1 / projection[5])
     e.setFloat('clock', clock)
     e.setFloat('power', power)
+    if (wide) {
+      e.setColor3('shafts', sun.diffuse)
+      e.setColor3('weather', scene.fogColor)
+    }
   }
   return (g: Game) => {
     clock = g.time + g.exit

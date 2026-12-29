@@ -39,7 +39,7 @@ export function drape(scene: Scene, x: number, cloth: Surfaces['chain']) {
   mesh.setVerticesData('uv', uv)
   mesh.material = cloth
 }
-export function stageFront(scene: Scene, shop: Shop, s: Surfaces, arch: string) {
+export function stageFront(scene: Scene, shop: Shop, s: Surfaces, arch: string, braced = true) {
   const skin = shop.mat('Cast iron', '#696260')
   const face = new Texture(`data:image/png;base64,${arch}`, scene)
   face.hasAlpha = true
@@ -74,7 +74,7 @@ export function stageFront(scene: Scene, shop: Shop, s: Surfaces, arch: string) 
   data.normals = normals
   data.applyToMesh(shell)
   shell.material = skin
-  supports(shop, s)
+  if (braced) supports(shop, s)
 }
 function supports(shop: Shop, s: Surfaces) {
   for (const sign of [-1, 1]) {

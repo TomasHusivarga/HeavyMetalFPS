@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict'
+import { build } from 'esbuild'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { backgroundPage, openGame } from './background-page.mjs'
+const contents = `
+import {Engine, FreeCamera, Scene,Vector3 as V} from '@babylonjs/core'
+import {horde} from './survival/actors'
+import {salvage} from './survival/salvage'
+import {threats} from './survival/threats'
+import {bursts} from './survival/bursts'
+import {alternatives,kinds} from './survival/roster'
+import {festival} from './survival/environment'
+import {createRun} from './survival/run'
+import {terrain} from './survival/land'
+import {newGame} from './house/rules'
+import {atmosphere} from './house/lighting'
+window.begin=async function(){
+ const canvas=document.querySelector('canvas')
+ const engine=new Engine(canvas,true,{audioEngine:false,preserveDrawingBuffer:true,stencil:true})
+ const scene=new Scene(engine)
+ scene.useRightHandedSystem=true
+ const camera=new FreeCamera('eyes',new V(0,2.74,27),scene)
+ camera.minZ=.025
+ camera.maxZ=512
+ camera.fov=1.12
+ const g=newGame('jaw',createRun())
+ const images=await(await fetch('assets')).json()
+ const env=await festival(scene,...images)
+ const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
+ const cues=[salvage(scene),threats(scene),bursts(scene)]
+ const air=atmosphere(scene,camera,true)
+ window.at=async function(id,x,z,tx,tz,dy=2.74,height=2.74){
+  if(height<10&&!g.run.field.open({x,z},.52))throw new Error('Review camera inside a solid at '+id)
+  const monsters=['group','attack','reverseCast','sideCast','snare','kiln','press','brute','variants','elite','back','choir','guard','hook','cluster','fuse','blaze','boss'].includes(id)
+  const variant=['variants','elite','back','choir','guard','hook','cluster','fuse'].includes(id)
+  g.run.dangers.length=0
+  if(id==='blaze')g.run.dangers.push({kind:'fire',age:1.75,life:5,radius:5.3,x:0,z:16,y:0,owner:-1})
+  if(id==='boss')g.run.dangers.push({kind:'shell',age:.61,life:1.25,radius:4.7,x:-2,z:16,y:0,owner:73})
+
+  Object.assign(g.player,{x,z})
+  g.yaw=Math.atan2(tx-x,z-tz)
+  g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
+  g.y=terrain(g.player)+height
+  g.time=4.5
+  const head=[ 'snare','jaw-heavy','kiln','razorwire','reliquary','press' ]
+  const lineup=[[-3,18],[.5,17],[4.4,18],[1.55,21],[-6.3,15],[.4,7]]
+  for(const [i,name] of head.entries()){
+   const f=g.foes.find(v=>v.kind===name)
+   Object.assign(f,{live:monsters,hp:150,variant:variant?alternatives[name]?.[0]??"base":"base",elite:id==="elite"&&i===1,x:lineup[i][0],z:lineup[i][1],walk:Math.abs(x),speed:4.7,age:4.4+i*.62,charge:x===1?.4:0,wind:1,angle:0})
+  }
+  for(const draw of cues)draw(g)
+  camera.position.set(x,g.y,z)
+  camera.setTarget(new V(tx,g.y-height+dy,tz))
+  env(g)
+  play(g)
+  air(g)
+  scene.render()
+  await scene.whenReadyAsync()
+  scene.render()
+  let before=engine._drawCalls?.current??0
+  scene.render()
+  const visible=scene.getActiveMeshes().length
+  const draws=(engine._drawCalls?.current??0)-before
+  const gl=canvas.getContext('webgl2')
+  return {visible,draws,tris:scene.getActiveIndices()/3,error:gl?.getError(),image:canvas.toDataURL('image/jpeg',.965)}
+ }
+ return [engine.getGlInfo().renderer,scene.meshes.length,scene.getTotalVertices()]
+}`
+const js = (
+  await build({
+    stdin: { contents, resolveDir: resolve('scripts/model-review') },
+    write: false,
+    bundle: true,
+    format: 'iife',
+    minify: true,
+  })
+).outputFiles[0].contents
+const name = process.env.QA_PASS || 'world-integration'
+assert.match(name, /^[a-z0-9-]+$/)
+const target = 'outputs/qa/encore/' + name
+mkdirSync(target, { recursive: true })
+const images = ['rebuild-01/ash-sky', 'material', 'rebuild-01/panels', 'rebuild-01/iron-arch'].map(
+  (p) => readFileSync('outputs/concepts/house-lights/' + p + '.png').toString('base64'),
+)
+const dims = { width: 1152, height: 648 }
+const { browser, page } = await backgroundPage({
+  viewport: dims,
+  reducedMotion: process.env.STILL ? 'reduce' : 'no-preference',
+})
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message.slice(0, 500)))
+page.on('console', (e) => {
+  if (e.type() === 'error') errors.push(e.text().slice(-200))
+})
+page.on('console', (e) => {
+  if (e.type() === 'error' || e.type() === 'log' || e.type() === 'warning')
+    console.log(e.text().slice(-440))
+})
+const front = 'https://festival.invalid/'
+await page.route('**/*', (route) => {
+  const u = route.request().url()
+  if (u === front)
+    return route.fulfill({
+      contentType: 'text/html',
+      body: '<style>body{margin:0}</style><canvas width="1152" height="648"></canvas><script src="/static.js"></script>',
+    })
+  if (u === front + 'static.js')
+    return route.fulfill({ contentType: 'text/javascript', body: Buffer.from(js) })
+  if (u.startsWith(front + 'asset/')) {
+    const name = u.split('/').pop().split('.')[0]
+    if (!['snare', 'jaw-heavy', 'kiln', 'razorwire', 'reliquary', 'press'].includes(name))
+      return route.abort()
+    return route.fulfill({
+      contentType: 'model/gltf-binary',
+      body: readFileSync('outputs/arsenal/' + name + '/stage.glb'),
+    })
+  }
+  if (u === front + 'assets')
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(images) })
+  return route.abort()
+})
+const shots = {
+  sunset: [0, 28, -44, 8, 27],
+  mist: [-6, 9, 0, -24, 8],
+  farworks: [25, -44, 31, -115, 15],
+  crowns: [-85, 37, -123, 29, 17],
+  variants: [0, 26, 0, 14, 2],
+  elite: [0, 23, 0, 16, 2],
+  back: [3, 3, 0, 16, 2],
+  hook: [-3, 21.8, -3, 18, 1.36],
+  choir: [-6.3, 20, -6.3, 15, 2.1],
+  guard: [-0.8, 21, 0.5, 17, 1.6],
+  cluster: [5, 21.7, 4.4, 18, 1.5],
+  fuse: [1.55, 24, 1.55, 21, 2.1],
+  blaze: [0, 26, 0, 14, 1.55],
+  boss: [0, 24, 0, 9, 2.7],
+  auto: [0, 27, 0, 14, 1.18],
+  rime: [74, 30, 118, 30, 12],
+  tight: [130, 2, 114, 27, 6],
+  loading: [-24, -85, -31, -111, 6],
+  central: [7, 23, 14, 29, 3],
+  west: [-85, -29, -114, -29, 9],
+  docks: [26, 76, 26, 110, 7],
+  reactor: [79, 30, 113, 30, 9],
+  stage: [-16, 16, -24, 15, 8],
+
+  group: [0, 26, 0, 14, 2],
+  attack: [1, 25, 0, 14, 2],
+  reverseCast: [3, 3, 0, 16, 2],
+  sideCast: [13, 17, 0, 17, 1.9],
+  snare: [-3, 21.8, -3, 18, 1.36],
+  kiln: [5, 21.7, 4.4, 18, 1.5],
+  press: [1, 14, 0, 7, 2.4],
+  brute: [-0.9, 21, 0.5, 17, 1.5],
+  spawn: [0, 27, 0, -12, 4.6],
+  skull: [2, 2, 0, -24, 9],
+  lane: [24, 10, 12, -30],
+  return: [5, -94, 4, 0, 9],
+  works: [5, -78, 31, -124, 15],
+  station: [68, 8, 121, -30, 16],
+  orchard: [-88, 4, -124, 29, 14],
+  bog: [-8, 80, -26, 124, 11],
+  hall: [-31, -73, -31, -113, 10],
+  door: [-31, -110, -31, -121.5],
+  reverse: [-31, -117, -31, -84],
+  far: [135, 75, 0, -30],
+  high: [0, 0, 1, -1, 0, 349],
+  east: [43, -10, 107, 3, 10],
+  stalls: [-3, 13, -34, -6, 5],
+  gate: [-1, -40, 1, -86, 5],
+  arc: [-31, -95, -31, -111, 5],
+  trees: [-125, -22, -71, 0, 8],
+  south: [29, 68, 31, 104, 10],
+  north: [-9, -64, -9, -81, 7],
+  barn: [118, 29, 113, 26, 6],
+  valley: [89, 77, 115, 130, 13],
+}
+const args = process.argv.slice(2)
+const stop = setTimeout(() => browser.close(), 135000)
+try {
+  await openGame(page, front + (process.env.LITE ? '#lite' : ''))
+  console.log(await page.evaluate(() => window.begin()))
+  for (const s of args.length ? args : Object.keys(shots)) {
+    assert.ok(Object.hasOwn(shots, s))
+    const {
+      visible,
+      draws,
+      tris,
+      error,
+      image: data,
+    } = await page.evaluate((p) => window.at(...p), [s, ...shots[s]])
+    console.log(s, visible + ' visible, ' + tris + ' tris, ' + draws + ' draws')
+    assert.ok(!error, 'WebGL error ' + error + ' at ' + s)
+    writeFileSync(
+      target + '/' + s + (process.env.LITE ? '-lite' : '') + '.jpg',
+      Buffer.from(data.split(',')[1], 'base64'),
+    )
+    if (s === 'spawn')
+      assert.ok(
+        draws > 0 && draws < visible * 2.5,
+        'Opening shot submits more than 2.5 draws per visible mesh',
+      )
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  clearTimeout(stop)
+  await browser.close()
+}

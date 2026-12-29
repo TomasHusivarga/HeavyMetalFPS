@@ -6,10 +6,17 @@ uniform mat4 rotation,sunMatrix;
 uniform vec3 eye;
 uniform vec2 frustum;
 uniform float power,clock;
+#ifdef WORLD_DEPTH
+uniform vec2 clipRange;
+#endif
 
 float depthAt(vec2 uv) {
+#ifdef WORLD_DEPTH
+  return clipRange.x / (1. - texture2D(depthMap,uv).r * clipRange.y);
+#else
   float d = -texture2D(depthMap,uv).r;
   return d>0.0 ? d : 270.0;
+#endif
 }
 
 float horizon(vec2 uv,float z,float radius) {
@@ -34,6 +41,61 @@ float sunlight(vec3 p) {
   return mix(step(q.z,texture2D(sunMap,q.xy).r),1.,smoothstep(.45,.5,edge));
 }
 
+#ifdef TOUR_GROUNDS
+uniform vec3 shafts,weather;
+float outsideFloor(vec2 p){
+  vec4 ramps=clamp((vec4(p.x,-p.x,-p.y,p.y)-44.)/24.,0.,1.);
+  return dot(ramps,vec4(5.,-3.,6.,-4.));
+}
+float beam(vec3 ray,float distanceToSurface,float side){
+  vec3 start=vec3(11.8*side,13.45,-23.65);
+  vec2 aim=vec2(-.61*side,.57);
+  float ht=start.y-eye.y;
+  vec2 origin=eye.xz-start.xz-aim*ht;
+  vec2 slope=ray.xz+aim*ray.y;
+  float speed=max(dot(slope,slope),.00001);
+  float center=-dot(origin,slope)/speed;
+  vec2 closest=origin+slope*center;
+  float span=6.5-dot(closest,closest);
+  if(span<=0.)return 0.;
+  float see=sqrt(span/speed);
+  float vertical=abs(ray.y)<.00001?.00001:ray.y;
+  float bottom=-eye.y/vertical,top=ht/vertical;
+  float left=max(max(center-see,min(bottom,top)),0.);
+  float right=min(min(center+see,max(bottom,top)),distanceToSurface);
+  if(right<=left)return 0.;
+  float stepSize=(right-left)/10.;
+  float density=0.;
+  for(int i=0;i<10;i++){
+    float t=left+(float(i)+.5)*stepSize;
+    float h=ht-ray.y*t;
+    vec2 offset=origin+t*slope;
+    float rad=.47+.154*h;
+    float weight=max(0.,1.-dot(offset,offset)/(rad*rad));
+    density+=weight*(.5+.5*weight)*(.65+.13*sin(t*.73+clock*.61+offset.x*4.));
+  }
+  return density*stepSize;
+}
+vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
+  float stride=min(distanceToSurface,86.)/16.;
+  float sun=0.,mist=0.,drift=0.;
+  float glare=pow(max(0.,dot(ray,normalize(vec3(-.85,.54,-.38)))),9.);
+  for(int i=0;i<16;i++){
+    vec3 p=eye+ray*((float(i)+jitter)*stride);
+    float h=max(0.,p.y-outsideFloor(p.xz));
+    float low=exp(-h*.83);
+    float swirl=sin(.22*p.x+.13*p.z+.44*clock+sin(.47*p.z-p.x*.17)+p.y*1.12);
+    float mass=.68+.28*swirl;
+    float lit=sunlight(p);
+    sun+=lit*(.64+low)*mass;
+    mist+=low*mass*mass*(.47+lit);
+    drift+=lit*max(0.,swirl-.51)*exp(-h*.14);
+  }
+  float stage=beam(ray,distanceToSurface,-1.)+beam(ray,distanceToSurface,1.);
+  return stride*(sun*shafts*(.00225+.011*glare)+(mist*.023+drift*.0088)*weather)+
+    vec3(.047,.196,.24)*stage;
+}
+#else
 vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
   float stride=min(distanceToSurface,68.)/28.;
   float sun=0.,ash=0.,blue=0.,mist=0.,iron=0.;
@@ -62,6 +124,7 @@ vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
     blue*vec3(.12,.72,1.)*spots+mist*vec3(.026,.031,.033)+iron*vec3(.074,.023,.003));
 }
 
+#endif
 void main(){
   vec3 color=texture2D(textureSampler,vUV).rgb;
   float z=depthAt(vUV);
@@ -72,7 +135,15 @@ void main(){
     vec3 haze=scatter(normalize(ray),z*length(ray),jitter);
     color+=haze*(1.-color)*smoothstep(.85,1.35,z);
   }
+#ifdef TOUR_GROUNDS
+  float grey=dot(color,vec3(.2126,.7152,.0722));
+  float cool=1.-smoothstep(.07,.49,grey);
+  color=mix(vec3(grey),color,1.08);
+  color+=vec3(-.012,.003,.026)*cool*(.4+color);
+  color=clamp(.015+color*(.86+.44*smoothstep(.04,.68,grey)),0.,1.);
+#else
   color=clamp((color-.24)*1.07+.24,0.,1.);
+#endif
   vec2 edge=vUV-.5;
   gl_FragColor=vec4(color*(1.-.33*dot(edge,edge)),1.);
 }`

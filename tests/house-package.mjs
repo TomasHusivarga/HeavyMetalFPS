@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { backgroundPage, openGame } from './background-page.mjs'
 
 const live = process.argv.find((s) => s.startsWith('https://'))
+const catalog = JSON.parse(readFileSync('scripts/model-review/tour/catalog.json', 'utf8'))
+const assets = new Set(
+  Object.entries(catalog).map(([id, spec]) => 'media/' + id + (spec.kind ? '.mp3' : '.glb')),
+)
 const origin = new URL(live ?? 'https://offline.invalid/HeavyMetalFPS/')
 const entry = new URL('House-Lights.html', origin)
 entry.search = origin.search || '?qa=package'
@@ -22,7 +27,8 @@ try {
       const path = url.pathname.slice(origin.pathname.length) || 'index.html'
       if (
         url.origin !== origin.origin ||
-        !['index.html', 'House-Lights.html', 'Pit-Razor.glb'].includes(path)
+        !url.pathname.startsWith(origin.pathname) ||
+        (!['index.html', 'House-Lights.html', 'Pit-Razor.glb'].includes(path) && !assets.has(path))
       )
         return route.abort()
       const body = execFileSync(
@@ -37,16 +43,17 @@ try {
       )
       return route.fulfill({
         body,
-        contentType: path.endsWith('html') ? 'text/html; charset=utf-8' : 'model/gltf-binary',
+        contentType: path.endsWith('html')
+          ? 'text/html; charset=utf-8'
+          : path.endsWith('.mp3')
+            ? 'audio/mpeg'
+            : 'model/gltf-binary',
       })
     })
   }
   await openGame(page, entry.href)
-  await page.waitForFunction(
-    () => ['Enter the pit', 'Load failed'].includes(document.querySelector('#play')?.textContent),
-    null,
-    { timeout: 90000 },
-  )
+  const ready = () => page.locator('#play:enabled').waitFor({ timeout: 120000 })
+  await ready()
   assert.equal(
     await page.locator('#play').textContent(),
     'Enter the pit',
@@ -54,6 +61,30 @@ try {
   )
   assert.equal(page.url(), `${origin.origin + origin.pathname + entry.search}#lite`)
   assert.equal(await page.locator('#models').getAttribute('href'), 'Dakka-Showcase.html')
+  await page.locator('#tracks').click()
+  await ready()
+  assert.equal(await page.locator('#play').textContent(), 'Start run', errors.join('\n'))
+  await page.locator('#armory').click()
+  for (const id of ['snare', 'press', 'roadie']) {
+    await page.locator('[data-model="' + id + '"]').click()
+    await page.locator('#locker[data-ready="' + id + '"]').waitFor({ timeout: 60000 })
+  }
+  assert.equal(
+    await page.locator('#listen option').count(),
+    Object.values(catalog).filter((spec) => spec.kind).length,
+  )
+  await page.keyboard.press('Escape')
+  await page.locator('#play').click()
+  await page.locator('#run-hud').waitFor()
+  await page.keyboard.press('Tab')
+  await page.locator('#close-chart').waitFor()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.locator('h1').textContent(), 'Paused')
+  for (const id of ['snare', 'jaw-heavy', 'reliquary', 'kiln', 'razorwire', 'press']) {
+    const url = requests.find((path) => path.includes('/media/' + id + '.glb'))
+    assert.match(url ?? '', /\.glb\?v=[0-9a-f]{12}$/)
+  }
   const model = requests.filter((u) => u.includes('Pit-Razor.glb'))
   assert.equal(model.length, 1, 'Preloading the shared model must not trigger a second download')
   assert.match(model[0], /Pit-Razor\.glb\?v=[0-9a-f]{12}$/)

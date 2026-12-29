@@ -1,0 +1,163 @@
+#backstage {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .75em 1.4em;
+  margin-top: 3.1vh;
+  font: 400 clamp(15px, min(1.46vw, 2.67vh), 26px)/1 var(--iron);
+  max-width: 62vw;
+}
+#backstage :is(button,a) {
+  position: relative;
+  color: #f0d2b0;
+  background: none;
+  padding: .23em 0;
+  border: none;
+  border-bottom: 2px solid #995038;
+  box-shadow: none;
+  font: inherit;
+  letter-spacing: .075em;
+  transform: none;
+  text-decoration: none;
+}
+#backstage button:before, #backstage button:after { content: none }
+#backstage :is(button,a):is(:hover,:focus-visible) { color: white; border-color: #ff521c }
+#backstage #tracks { color: #ff9a54 }
+#backstage #models { color: #cdbfae }
+#actions { align-items:stretch; gap: .8vw }
+#actions #restart:not([hidden]) ~ button, #play:not([hidden]) ~ #restart, #loadout {
+  background: linear-gradient(#291e18b3,#100c0cd9), var(--surface) left top/220% auto;
+  box-shadow: inset 0 1px 0 #a69274, inset 0 -2px 0 #504439;
+}
+#actions:has(#play[hidden]) #restart { order:-1 }
+#loadout { text-align:left; font-size:clamp(15px, min(1.48vw, 2.85vh), 30px); padding: .38em 1.5em }
+#loadout span { color: #b19077; margin:0 .2em }
+#loadout small, #draft small, #setup h3 {
+  display:block;
+  font:700 clamp(10px,min(.88vw,1.58vh),18px)/1.2 Consolas, monospace;
+  color:#fea968;
+  letter-spacing:.14em;
+}
+#loadout small { margin-bottom:.2em }
+#actions button { position:relative }
+#setup, #draft {
+  --edge: #957154;
+  margin:auto;
+  padding:clamp(16px,3.8vmin,60px);
+  width:min(91vw,144vh,1590px);
+  max-height:93vh;
+  color:var(--bone);
+  background:linear-gradient(112deg,#160f0cf0,#120d0eed 50%,#21171be6),var(--surface) center / cover, #221717;
+  border:1px solid var(--edge);
+  box-shadow:0 2.4vh 12vh #000b, inset 0 0 0 4px #0e0a09, inset 0 0 0 5px #634a3c;
+}
+#setup::backdrop, #draft::backdrop { background:#070309ba }
+#setup header, #draft header { display:flex; align-items:center; justify-content:space-between; gap:1em }
+#setup h2, #draft h2 {
+  margin:0;
+  font:400 clamp(29px,min(5.4vw,7.5vh),88px)/1 var(--iron);
+  transform:skew(-8deg);
+  text-shadow:2px 3px #781c10;
+}
+#setup h3 { margin:2em 0 .76em; font-size:clamp(12px,min(1.2vw,2.1vh),22px) }
+#setup header button, #draft header button { font-size:clamp(15px,2.25vh,26px); white-space:nowrap; position:relative }
+#rigs, #difficulty, #cards { display:grid; gap:clamp(6px,1vw,22px); grid-template-columns:repeat(3,minmax(0,1fr)) }
+#rigs { grid-template-columns:repeat(5,minmax(0,1fr)) }
+#cards { margin:3.1vh 0 2vh }
+:is(#rigs,#difficulty,#cards) button {
+  --hot:#ffa44a;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  position:relative;
+  text-align:left;
+  min-width:0;
+  transform:none;
+  padding:clamp(10px,1.25vw,24px);
+  color:#fff1d2;
+  background:linear-gradient(105deg,#302522eb,#171114e8),var(--surface) center / cover;
+  border:1px solid #816450;
+  box-shadow:inset 0 2px #ffd78c33, inset 0 -3px #0b0809;
+}
+:is(#rigs,#difficulty,#cards) button:before,:is(#rigs,#difficulty,#cards) button:after { content:none }
+:is(#rigs,#difficulty,#cards) button:is(:hover,:focus-visible,[aria-pressed=true]){
+  border-color:var(--hot);
+  background:linear-gradient(115deg,#ab2b0fe3,#45150ddd),var(--surface) center / cover;
+  box-shadow:inset 0 3px var(--hot), inset 0 -3px #360d09;
+  filter:none;
+}
+:is(#rigs,#difficulty) button[aria-pressed=true]:after {
+  content:"";
+  position:absolute;
+  top:.33em;right:.33em;
+  width:.65em;height:.65em;
+  border-radius:0;
+  box-shadow:none;
+  background:#ffe3a3;
+  clip-path:polygon(0 40%,36% 65%,91% 0,100% 24%,38% 100%,0 66%);
+}
+:is(#rigs,#cards) svg {
+  color:var(--hot);
+  width:clamp(35px,8vmin,108px);
+  align-self:center;
+  margin:1.75vh 0 2.2vh;
+  filter:drop-shadow(1px 2px 1px #0b0808);
+}
+:is(#rigs,#difficulty,#cards) strong {
+  font:400 clamp(17px,min(1.84vw,3.1vh),35px)/1 var(--iron);
+  letter-spacing:.012em;
+}
+:is(#rigs,#difficulty,#cards) button > span, #draft footer {
+  font:500 clamp(13px,min(1.1vw,2.03vh),21px)/1.35 Arial,sans-serif;
+  text-transform:none;
+  letter-spacing:0;
+  color:#f1dfd0;
+  margin-top:.56em;
+  text-shadow:0 1px 2px black;
+}
+#draft { width:min(88vw,123vh,1390px) }
+#reward-source { margin-bottom:.6em }
+#draft #cards small { display:flex; align-items:center; color:var(--hot); gap:.5em; letter-spacing:.06em; font-size:clamp(11px,1.68vh,20px) }
+#cards button.rare { --hot:#ffda5f; border-color:#deb048 }
+#cards kbd { font:400 1.65em/1 var(--iron); color:var(--ink); background:var(--hot); padding:.1em .36em; transform:skew(-6deg) }
+#cards svg { width:clamp(48px,12vmin,142px); margin:3vh 0 4vh }
+#cards strong { font-size:clamp(20px,min(2.42vw,4.14vh),44px) }
+#draft footer { color:#e7bc9a }
+#reroll:disabled { cursor:default }
+@media (max-width: 760px), (max-height: 570px) {
+  #backstage { gap: .5em .9em; max-width: 90vw; margin-top: 2vh; font-size: 14px }
+}
+@media (max-height: 430px) {
+}
+@media (max-width: 520px) {
+  #veil { padding-bottom: 14vh; overflow-y:auto }
+  #actions { gap: 7px; max-width: 92vw }
+  #actions button { font-size: 17px }
+  #backstage { font-size: 13px }
+  #veil p { max-width: 66vw; width: auto }
+}
+@media (max-width: 760px), (max-height: 570px) {
+  #setup h3 { margin:.85em 0 .44em }
+  #setup button > span { font-size:12px }
+  #loadout small { font-size:9px }
+  #loadout { font-size:14px; padding:.35em 1.22em }
+  #actions button { font-size:16px }
+  #actions { max-width:90vw }
+  #cards svg { margin:1.1vh 0 }
+}
+@media (max-width: 710px) {
+  #rigs { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media (max-width: 570px) {
+  #actions { align-items:stretch; flex-direction:column }
+  #veil #story { max-width:72vw }
+  #veil h1 { font-size:14vw }
+  #rigs, #difficulty, #cards { grid-template-columns:auto }
+  :is(#rigs,#cards) button { display:grid; grid-template-columns:50px 1fr; align-items:center; column-gap:12px }
+  #rigs svg, #cards svg { margin:0; width:42px; grid-area:1/1/4 }
+  #cards strong { margin-top:.2em }
+  #setup header, #draft header { gap:.4em }
+  #draft { width:94vw }
+  #draft header button { font-size:14px }
+  #draft #cards small { font-size:10px }
+}

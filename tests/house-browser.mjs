@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { clear, distance, elevation, lift, point } from '../scripts/model-review/house/map.ts'
 import { guards, neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { selectHouseLights } from './house-mode.mjs'
 
 function plan(side) {
   const g = newGame('jaw'),
@@ -62,12 +63,7 @@ try {
     process.argv.find((arg) => arg.startsWith('https://')) ??
     pathToFileURL('outputs/browser-demo/House-Lights.html').href
   await openGame(page, url + (lite ? '#lite' : ''))
-  await page.waitForFunction(
-    () => !document.querySelector('button').disabled,
-    {},
-    { timeout: 45000 },
-  )
-  assert.equal(await page.locator('h1').textContent(), 'House Lights')
+  await selectHouseLights(page)
   const showcase = page.getByRole('link', { name: 'Model showcase' })
   assert.ok(await showcase.isVisible())
   assert.equal(await showcase.getAttribute('href'), 'Dakka-Showcase.html')
