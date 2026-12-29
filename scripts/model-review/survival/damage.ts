@@ -153,9 +153,11 @@ function down(g: Session, f: Foe, emit: Emit) {
     return
   }
   dropLoot(g, f, emit)
-  if (f.variant === 'fuse') explode(g, f, 5.5, 156, 'blast', emit)
-  else if (f.precision && r.circuits.has(1)) explode(g, f, 5.3, 136, 'blast', emit)
-  else if (f.killer === 'gun' && r.relics.has('chain')) explode(g, f, 4.7, 66, 'blast', emit)
+  const charges: Charge[] = []
+  if (f.variant === 'fuse') charges.push({ radius: 5.5, power: 156 })
+  if (f.precision && r.circuits.has(1)) charges.push({ radius: 5.3, power: 136 })
+  if (f.killer === 'gun' && r.relics.has('chain')) charges.push({ radius: 4.7, power: 66 })
+  if (charges.length) detonate(g, f, charges, 'blast', emit)
 }
 
 function guarded(f: Foe, from: Point, source: Source, precision: boolean) {
@@ -241,12 +243,12 @@ function recoil(g: Session, f: Foe, from: Point, direct: boolean, force: number,
   f.twist = p.side
   if (f.hp && f.charge && champion(f) && !interruptChampion(g, f)) return
   if (!tank(f.kind) && !f.elite && (direct || force >= 8 || !f.hp)) {
-    f.stun = f.killer === 'rush' ? 0.62 : direct ? 0.26 : 0.15
+    f.stun = Math.max(f.stun, f.killer === 'rush' ? 0.62 : direct ? 0.26 : 0.15)
     f.charge = f.recovery = f.delay = f.speed = 0
   }
   const shove =
     (f.hp <= 0 ? 13 : force) * (f.kind === 'press' ? 0 : tank(f.kind) || f.elite ? 0.18 : 1)
-  if (shove > 0) {
+  if (shove > 0 && (!f.hp || shove * shove >= f.push.x ** 2 + f.push.z ** 2)) {
     const d = distance(f, from) || 1
     f.push = point(((f.x - from.x) / d) * shove, ((f.z - from.z) / d) * shove)
   }
@@ -300,12 +302,24 @@ export function explode(
   source: Source,
   emit: Emit,
 ) {
+  detonate(g, p, [{ radius, power }], source, emit)
+}
+
+type Charge = { radius: number; power: number }
+
+function detonate(g: Session, p: Point, charges: Charge[], source: Source, emit: Emit) {
+  // A single kill can trigger several charges. Share one flash and one hit per target.
+  let radius = 0
+  for (const charge of charges) radius = Math.max(radius, charge.radius)
   burst(g, 'blast', p, terrain(p) + 0.68, radius, 0.41)
   emit('blast', p)
   for (const target of g.foes) {
     if (!target.live || target.hp <= 0 || target.spawn > 0) continue
     const d = distance(p, target)
-    if (d < radius && clear(p, target, true))
-      hit(g, target, power * (1 - (0.46 * d) / radius), source, emit, p, false, levelY(target), 10)
+    if (d >= radius || !clear(p, target, true)) continue
+    let amount = 0
+    for (const charge of charges)
+      if (d < charge.radius) amount += charge.power * (1 - (0.46 * d) / charge.radius)
+    hit(g, target, amount, source, emit, p, false, levelY(target), 10)
   }
 }
