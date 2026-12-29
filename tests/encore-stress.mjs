@@ -3,12 +3,14 @@ import { realpathSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { stats as distribution, watchDraws } from './encore-draws.mjs'
+import { formatTime, remainingSeconds, waveCount } from '../scripts/model-review/survival/run.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { route, ticks } from './encore-route.mjs'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { lite: { type: 'boolean' } },
+  options: { lite: { type: 'boolean' }, draws: { type: 'boolean' } },
 })
 assert.ok(positionals.length <= 1)
 const build = positionals[0] ?? 'outputs/browser-demo/House-Lights.html'
@@ -18,10 +20,43 @@ assert.ok(!isAbsolute(local) && !local.startsWith('..' + sep) && /\.html$/i.test
 const url = pathToFileURL(file)
 if (values.lite) url.hash = 'lite'
 
-// Seed 123 has 21 active attackers after input 4770, before the next wave's relief.
-const checkpoint = 4771
-const { frames, stats } = route()
+const sampleMs = 12000
+const inputsNeeded = Math.ceil((sampleMs * 120) / (ticks * 1000))
+const candidates = []
+const { frames, stats } = route(0, (g, frame, live) => {
+  const r = g.run
+  if (r.wave < 8 || remainingSeconds(r) <= 1) return
+  candidates.push({
+    frame,
+    live,
+    paused: !!r.offer,
+    state: {
+      clock: formatTime(remainingSeconds(r)),
+      wave: 'Wave ' + (r.wave + 1) + ' / ' + waveCount(r),
+      level: 'Lv ' + r.level,
+      hp: g.hp,
+      kills: r.kills,
+      ammo: g.loaded,
+    },
+  })
+})
 assert.equal(stats.seed, 123)
+assert.equal(stats.result, 'won')
+let selected,
+  peak = 0,
+  totalLive = 0
+for (let i = 0; i < candidates.length; i++) {
+  totalLive += candidates[i].live
+  if (i < inputsNeeded) continue
+  const start = candidates[i - inputsNeeded]
+  totalLive -= start.live
+  if (!start.paused && totalLive > peak) {
+    selected = start
+    peak = totalLive
+  }
+}
+assert.ok(selected && peak / inputsNeeded >= 10, 'No sustained late-wave crowd to measure')
+const checkpoint = selected.frame
 const viewport = { width: 1920, height: 1080 }
 
 async function prepare({ ticks, seed }) {
@@ -77,13 +112,16 @@ async function prepare({ ticks, seed }) {
   play.click()
   Date.now = date
   tap('KeyM')
+  function choice(input) {
+    const card = document.querySelectorAll('#cards button')[input.pick]
+    if (!draft.open || card?.dataset.card !== input.card)
+      throw new Error('Route diverged at ' + JSON.stringify(snapshot()))
+    tap('Digit' + (input.pick + 1))
+  }
   window.replay = (batch) => {
     for (const input of batch) {
       if (input.pick !== undefined) {
-        const card = document.querySelectorAll('#cards button')[input.pick]
-        if (!draft.open || card?.dataset.card !== input.card)
-          throw new Error('Route diverged at ' + JSON.stringify(snapshot()))
-        tap('Digit' + (input.pick + 1))
+        choice(input)
         continue
       }
       if (draft.open || document.pointerLockElement !== canvas)
@@ -108,6 +146,28 @@ async function prepare({ ticks, seed }) {
       throw new Error('Expected pause at checkpoint')
     return snapshot()
   }
+  function sample(drawCalls, submittedTriangles) {
+    if (
+      document.hidden ||
+      document.pointerLockElement !== canvas ||
+      document.getElementById('hud').hidden
+    )
+      throw new Error('Combat interrupted at ' + JSON.stringify(snapshot()))
+    if (window.takeDraws) {
+      const { calls, triangles } = window.takeDraws()
+      drawCalls.push(calls)
+      submittedTriangles.push(triangles)
+    }
+  }
+  function upgrade(upgrades) {
+    while (draft.open && upgrades.length < 8) {
+      const button = document.querySelector('#cards button')
+      upgrades.push(button.dataset.card)
+      button.click()
+    }
+    if (draft.open) throw new Error('Stuck in draft')
+    fire(true)
+  }
   window.measure = async ({ inputs, sampleMs }) => {
     const next = () => new Promise(requestAnimationFrame)
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
@@ -120,6 +180,8 @@ async function prepare({ ticks, seed }) {
     play.click()
     const intervals = [],
       upgrades = []
+    const drawCalls = [],
+      submittedTriangles = []
     const before = snapshot()
     let ammo = before.ammo,
       shots = 0,
@@ -128,25 +190,16 @@ async function prepare({ ticks, seed }) {
     let previous = await next()
     move(inputs[index++])
     fire(true)
+    window.takeDraws?.()
     while (elapsed < sampleMs) {
       const stamp = await next()
       if (draft.open) {
-        while (draft.open && upgrades.length < 8) {
-          const button = document.querySelector('#cards button')
-          upgrades.push(button.dataset.card)
-          button.click()
-        }
-        if (draft.open) throw new Error('Stuck in draft')
-        fire(true)
+        upgrade(upgrades)
         previous = await next()
+        window.takeDraws?.()
         continue
       }
-      if (
-        document.hidden ||
-        document.pointerLockElement !== canvas ||
-        document.getElementById('hud').hidden
-      )
-        throw new Error('Combat interrupted at ' + JSON.stringify(snapshot()))
+      sample(drawCalls, submittedTriangles)
       intervals.push(stamp - previous)
       elapsed += stamp - previous
       previous = stamp
@@ -162,6 +215,8 @@ async function prepare({ ticks, seed }) {
       upgrades,
       shots,
       intervals,
+      drawCalls,
+      submittedTriangles,
       renderer,
       buffer: [gl.drawingBufferWidth, gl.drawingBufferHeight],
     }
@@ -186,22 +241,15 @@ try {
     assert.deepEqual(errors, [])
   }
   const state = await page.evaluate(() => window.restore())
-  assert.deepEqual(state, {
-    clock: '2:05',
-    wave: 'Wave 9 / 12',
-    level: 'Lv 19',
-    hp: 84,
-    kills: 672,
-    ammo: 0,
-  })
+  assert.deepEqual(state, selected.state)
+  if (values.draws) await page.evaluate(watchDraws)
   await page.setViewportSize(viewport)
   const setupMs = Math.round(performance.now() - start)
-  const sampleMs = 12000
   const inputs = frames
     .slice(checkpoint)
     .filter((f) => f.pick === undefined)
-    .slice(0, Math.ceil((sampleMs * 120) / (ticks * 1000)))
-  const { intervals, ...result } = await Promise.race([
+    .slice(0, inputsNeeded)
+  const { intervals, drawCalls, submittedTriangles, ...result } = await Promise.race([
     page.evaluate((options) => window.measure(options), { inputs, sampleMs }),
     new Promise((_, reject) => {
       setTimeout(() => reject(new Error('Combat sample timed out')), 45000).unref()
@@ -211,13 +259,14 @@ try {
   assert.deepEqual(result.buffer, [viewport.width, viewport.height])
   assert.notEqual(result.before.clock, result.after.clock)
   assert.ok(result.shots > 0 && result.after.kills > result.before.kills, 'No active combat')
-  intervals.sort((a, b) => a - b)
+  if (values.draws) assert.ok(submittedTriangles.some(Boolean), 'No WebGL triangles recorded')
   const round = (n) => Math.round(n * 100) / 100
-  const p = (q) => round(intervals[Math.ceil(intervals.length * q) - 1])
   const total = intervals.reduce((a, b) => a + b, 0)
   console.log(
     JSON.stringify({
-      scenario: 'survival-wave-nine',
+      scenario: 'survival-late-crowd',
+      checkpoint,
+      plannedMeanAttackers: round(peak / inputsNeeded),
       build,
       lite: !!values.lite,
       seed: stats.seed,
@@ -228,7 +277,9 @@ try {
       sampleMs: Math.round(total),
       frames: intervals.length,
       fps: round((intervals.length * 1000) / total),
-      frameMs: { p50: p(0.5), p95: p(0.95), p99: p(0.99), max: p(1) },
+      frameMs: distribution(intervals),
+      drawCalls: values.draws ? distribution(drawCalls) : null,
+      submittedTriangles: values.draws ? distribution(submittedTriangles) : null,
       stallsOver50Ms: intervals.filter((ms) => ms > 50).length,
     }),
   )

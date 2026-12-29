@@ -3,6 +3,7 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { stats as distribution, watchDraws } from './encore-draws.mjs'
 import { backgroundPage, openGame } from './background-page.mjs'
 
 const { values, positionals } = parseArgs({
@@ -35,28 +36,6 @@ async function opening({ draws, warmupMs, sampleMs }) {
   const draft = document.getElementById('draft')
   const hud = document.getElementById('hud')
   const upgrades = []
-  let calls = 0
-  let triangles = 0
-  if (draws) {
-    function wrap(method, countIndex, instanceIndex) {
-      const draw = gl[method]
-      if (!draw) return
-      gl[method] = function (mode, ...args) {
-        calls++
-        const n = args[countIndex]
-        const copies = instanceIndex === undefined ? 1 : args[instanceIndex]
-        if (mode === gl.TRIANGLES) triangles += Math.floor(n / 3) * copies
-        else if (mode === gl.TRIANGLE_STRIP || mode === gl.TRIANGLE_FAN)
-          triangles += Math.max(0, n - 2) * copies
-        return draw.call(this, mode, ...args)
-      }
-    }
-    wrap('drawArrays', 1)
-    wrap('drawElements', 0)
-    wrap('drawArraysInstanced', 1, 2)
-    wrap('drawElementsInstanced', 0, 3)
-    wrap('drawRangeElements', 2)
-  }
 
   function snapshot() {
     return {
@@ -91,11 +70,12 @@ async function opening({ draws, warmupMs, sampleMs }) {
   const start = now
   const before = snapshot()
   while (now - start < sampleMs) {
-    calls = triangles = 0
+    if (draws) window.takeDraws()
     const previous = now
     now = await frame()
     elapsed.push(now - previous)
     if (draws) {
+      const { calls, triangles } = window.takeDraws()
       drawCalls.push(calls)
       submittedTriangles.push(triangles)
     }
@@ -114,19 +94,6 @@ async function opening({ draws, warmupMs, sampleMs }) {
   }
 }
 
-function stats(samples) {
-  samples.sort((a, b) => a - b)
-  const round = (n) => Math.round(n * 100) / 100
-  const percentile = (q) => round(samples[Math.ceil(samples.length * q) - 1])
-  return {
-    mean: round(samples.reduce((a, b) => a + b, 0) / samples.length),
-    p50: percentile(0.5),
-    p95: percentile(0.95),
-    p99: percentile(0.99),
-    max: percentile(1),
-  }
-}
-
 const url = target(positionals[0])
 if (values.lite) url.hash = 'lite'
 const { browser, page } = await backgroundPage({ viewport: { width, height } })
@@ -140,6 +107,7 @@ try {
   await page.locator('#play:enabled').waitFor({ timeout: 120000 })
   const menuMs = Math.round(performance.now() - launched)
   assert.equal(await page.locator('#play').textContent(), 'Start run', errors.join('\n'))
+  if (values.draws) await page.evaluate(watchDraws)
   const timeout = new Promise((_, reject) => {
     setTimeout(() => reject(new Error('Opening sample timed out')), 60000).unref()
   })
@@ -164,10 +132,10 @@ try {
       sampleMs: Math.round(duration),
       frames: elapsed.length,
       fps: Math.round((elapsed.length * 100000) / duration) / 100,
-      frameMs: stats(elapsed),
+      frameMs: distribution(elapsed),
       stallsOver50Ms: elapsed.filter((ms) => ms > 50).length,
-      drawCalls: values.draws ? stats(drawCalls) : null,
-      submittedTriangles: values.draws ? stats(submittedTriangles) : null,
+      drawCalls: values.draws ? distribution(drawCalls) : null,
+      submittedTriangles: values.draws ? distribution(submittedTriangles) : null,
     }),
   )
 } finally {

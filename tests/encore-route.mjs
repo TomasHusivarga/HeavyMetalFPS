@@ -113,7 +113,7 @@ function choose(g, record) {
   return { pick: index, card }
 }
 
-export function route(encores = 0) {
+export function route(encores = 0, observe) {
   const options = { seed: 123, starter: 'driver', difficulty: 'loud' }
   const run = createRun(options)
   const g = newGame('jaw', run)
@@ -143,6 +143,7 @@ export function route(encores = 0) {
     if (input.dodge) lastDodge = g.time
     frames.push({ ...look, ...input })
     steps += advance(g, input, record)
+    observe?.(g, frames.length, live)
     if (g.result === 'won' && run.loops < encores) {
       frames.push({ encore: run.loops + 1, kills: run.kills, bank: run.bank })
       if (!beginEncore(g)) throw new Error('Encore blocked after a win')
