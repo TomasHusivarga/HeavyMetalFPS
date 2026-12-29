@@ -41,6 +41,18 @@ function traceFoe(g: Session, f: Foe, shot: Shot) {
   if (range < 0 || range >= limit || Math.abs(edge) > width + spread) return
   const y = g.y + slope * range - levelY(f)
   if (!melee && Math.abs(y) > 0.5 * h + spread * 0.71) return
+  // The center ray only proves visibility where it crosses the body itself.
+  const lateral = edge - Math.max(-width, Math.min(width, edge))
+  const vertical = y - Math.max(-0.5 * h, Math.min(0.5 * h, y))
+  if (lateral || vertical) {
+    const contact = point(
+      g.player.x + x * range - z * lateral,
+      g.player.z + z * range + x * lateral,
+    )
+    const travel = Math.hypot(range, lateral)
+    if (travel && !clear(g.player, contact, true, 0, g.y, (slope * range - vertical) / travel))
+      return
+  }
   const headshot =
     !melee &&
     Math.abs(edge) < width * 0.62 &&
