@@ -4,7 +4,11 @@
 
 The working concept is a browser shooter with the fast movement and combat of classic DOOM, heavy metal monsters and an original metal soundtrack.
 
-The current preference is a handcrafted single-player campaign with a brutal story and a definite ending. Exclude endless procedural horde survival. Build each map around a destination, routes that loop back through familiar ground, finite enemy placements, secrets and a deliberate exit. Give the player quiet stretches to hear what changed after a fight.
+Survival is the current production priority. Fight a timed set as the Roadie in first person. Aim and fire the Jawbreaker manually while automatic support weapons cover other lanes. Pursue treasure, level up, build combinations and decide when to risk a detour for a stronger loadout. Give each district a landmark, a threat, a reward, an enterable building and a secret. Build an original heavy metal world that holds up close, in motion and under a full crowd.
+
+The demo stays free. Pause campaign production until the assets and combat are ready. Keep House Lights playable. Preserve the plan for a handcrafted campaign with a brutal story, looping routes, finite encounters, secrets and a deliberate ending.
+
+Only owner-designated external quality references set the visual standard. They remain private, for inspection alone. Compare our designs as candidates and use prior versions for regression checks. Never ship or repurpose the reference files, their designs or extracted parts.
 
 ### The Roadie
 

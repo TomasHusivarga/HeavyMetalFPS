@@ -18,3 +18,7 @@ Before approving a model or a localized revision, frame the complete character w
 Repeat the full-body views after corrections. For a rig, also inspect anticipation, maximum extension and planted contact from off-camera angles. Compare against the original framing and report remaining problems separately from mesh checks. Do not approve the whole character from a single hero angle.
 
 For mouth repairs, check evaluated tooth surfaces against neighboring teeth, armor and the throat. Allow roots to enter their sockets. Verify jaw binding and inspect both profiles and the front in the exported game model, since an unobstructed front view can hide a buried row on one side. Repeat at pose extremes when the jaw moves independently.
+
+## Calibrate before adding geometry
+
+Use the approved visual standard with [visual review](../game-visual-review/SKILL.md). Rebuild weak proportions, contact, joint transitions and moving outlines in the original mesh. Put small-scale relief and material separation into authored surface maps. Verify the exported normal direction, tangents, UV seams, color spaces and packed channels under moving light. Sample flexible tissue, polished wear, recessed grime and porous surfaces separately where present. Inspect the back and the underside during a real action before repeating the technique across a roster.

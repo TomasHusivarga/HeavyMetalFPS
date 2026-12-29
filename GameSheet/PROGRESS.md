@@ -1,5 +1,13 @@
 # AI Game Lab
 
+## Independent model benchmarks · 2026-12-29
+
+Only the owner's designated external examples set the quality bar. The private library has 12 verified entries and 11 unique files. The extra entry was byte-identical. Isolated Babylon reviews keep external standards separate from six workshop candidates. Inspect how material response and detail survive at play distance. Triangle totals alone tell little about the result. Private inputs, inventories and captures remain outside version control and release packaging.
+
+GameDevToolkit 2ce0c1f added the independent GLB audit, tests and ten skill updates. Mirrored the reviewed changes here without replacing the pinned snapshot. Verified 23 tests and 50 skills in the toolkit and a new trial game. The shared repository has no configured remote. Other games stay untouched.
+
+Survival takes priority. The campaign is on hold. The field guide and design brief reflect the original metal setting, manual aim, automatic support, exploration, treasure and the decision to keep the demo free.
+
 ## House Lights · Roadie · 2026-12-29
 
 The [Roadie pass](ROADIE.md) builds on 1274896 and the approved 02A. Updated the working field guide and tracked opening brief. The original 3 m suit has an 18-bone rig, 77,496 triangles and a standby performance for the title scene. The first-person version shares the armor, solves foot contacts on both slopes and follows the lift. Eyes are 2.74 m standing and 1.94 m crouched. The rear machinery was inferred from the concept. This is a cutscene-ready character with one performance. Story cutscenes are still open.

@@ -19,3 +19,7 @@ Compare the bare and dressed route with the same camera and light. Sprint, rever
 ## Teach the surface vocabulary
 
 Assign a consistent visible difference to sealed, usable, breakable and passable surfaces. Present a fresh module without a prompt and record the first attempted action. Check the reverse approach after destruction or a power change. Compare apparent gaps against body and shot clearance separately. If a decorative rail stops fire, trace the first blocker before changing the player's aim. Verify critical story evidence with [narrative direction](../game-narrative-director/SKILL.md) after the player returns from an unexpected route.
+
+## Give a large map reasons to move
+
+Test a route that stays in the opening area against a route that pursues a distant reward. Check time without decisions, the cost of entering a building and how to escape under pressure. Pair a distinct skyline and local lighting with a change in cover, threat or opportunity. Verify every secret before opening, after opening and after restart with the real controller. Check that collision height and shot occlusion still match the dressed surfaces. Inspect a reverse approach before repeating a kit.

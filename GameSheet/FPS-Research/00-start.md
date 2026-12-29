@@ -3,6 +3,12 @@
 **A research and production guide for another chat**
 Modern Doom case studies · original game design · desktop browser · practical QA
 
+## Survival first · Dead Air
+
+The Roadie fights a timed set in a continuous outdoor arena. Aim the hand cannon and choose automatic support gear. Read the opening threat, break out of a crowd, harvest drops and decide between another safe circuit and a run for a distant amplifier or sealed vault. Keep every biome recognizable by silhouette, illumination and the way its routes and rewards play. Retain the brutality, battered stage machinery and handmade armor. Leave the story campaign on hold.
+
+Use only designated external references to judge visual execution. Keep them private and outside the game. Compare our own work as candidates at matched scale in neutral light and then in combat. Inspect side and rear views, the weapons in motion, material response and crowd readability. Keep the hero weapon responsive and the suit's footsteps deliberate. Check the same path with and without manual fire. Test every treasure, sealed entrance and restart from the player's side.
+
 ## House Lights · Roadie combat brief
 
 The owner selected the fast, four-tonne gunslinger and armor 02A. Three metres from boots to helmet, eyes at 2.74 m. The builder works backstage and fabricates his own gear. Precise brass hydraulics sit inside salvaged red steel, hand-painted flames, battered studs and a welding mask with painted teeth. Keep the one-handed skull revolver legible against the wrist. Local reference in outputs/concepts/power-armor/02A-roadie.png.

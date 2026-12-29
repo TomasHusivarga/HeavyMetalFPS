@@ -17,3 +17,7 @@ Define the movement decision under pressure. Which attack can the player evade, 
 If only the slalom feels sluggish, test braking and turning clearance before raising top speed. If the view lags but the body reaches the mark, check [camera motion](../game-fps-camera/SKILL.md). After any mobility change retest room scale, enemy reach and pickup timing.
 
 Replay equal timed inputs across frame rates, a hitch and focus loss. Verify declared travel tolerances, no stale presses and no unauthorized displacement with [level integrity QA](../astra-build-world/references/level-integrity.md). Keep a nearby legal route as a control.
+
+## Check mass without slowing input
+
+Measure foot contacts per second from distance travelled and stride length while walking, strafing, sprinting, braking and changing stance. Compare at the same actual speed across frame rates. Drive heel load, suit response and foot audio from the same contact. Watch the weapon, horizon and planted boots separately. Check that stabilizing the view preserves immediate control and that releasing movement does not leave a repeating step.

@@ -14,3 +14,7 @@ Sketch the silhouette at gameplay distance and identify the body part that produ
 Introduce the creature alone in a space where its counter is possible. Then pair it with a different role. For example, a lane attacker exposes a bright joint before firing while a pursuer approaches from cover. Test whether rushing the joint and evading the pursuer are both plausible. If either order guarantees damage, adjust arrival or space before adding health.
 
 Check near, far, side and elevated views. Compare muted footage with the full mix. Ask a fresh player to identify the threatening part, the likely attack and a safe response without naming the creature. Test whether stagger, damage and death can be distinguished from an attack. Hand perception and movement rules to [enemy AI](../game-enemy-ai/SKILL.md) and overlap tests to [encounter design](../game-combat-encounter-designer/SKILL.md).
+
+## Make variants recognizable in a crowd
+
+Give every variant an action that changes target priority or movement and a body feature that predicts it. Test recognition in silhouette, from behind, under local lights and at the smallest common screen size alongside its parent species. Recheck attack timing against the visible body part. Use [visual review](../game-visual-review/SKILL.md) to compare execution against the owner's references while preserving the original creature language.

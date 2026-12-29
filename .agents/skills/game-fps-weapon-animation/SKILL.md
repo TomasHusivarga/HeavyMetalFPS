@@ -30,3 +30,7 @@ Use [FPS playtesting](../game-fps-playtester/SKILL.md) for an uninterrupted figh
 ## Separate weight from damage
 
 Replay identical hits with fixed [weapon mechanics](../game-weapon-designer/SKILL.md). Compare weapon motion alone, then target reaction, then matched-level audio and finally the full view. Record the first visible kick, strongest displacement, contact and first legal follow-up. If a heavier return changes the hit point when tracking a second target, inspect aim ownership. If hits look weak only against a crowded background, check [combat impact](../game-combat-impact/SKILL.md) before extending recoil. Include an empty trigger and a swap at the exact transfer frame.
+
+## Compare the projected kick
+
+After a rig or framing change, measure visible muzzle displacement as a fraction of screen height and weapon size as a fraction of width at rest, initial rearward travel, peak and recovery. Identical joint angles can produce very different screen motion. Match the lens, posture, aim mode and aspect ratio to the comparison. Confirm the bracer stays connected and the original shot interval still works.
