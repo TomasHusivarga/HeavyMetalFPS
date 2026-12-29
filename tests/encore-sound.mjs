@@ -158,6 +158,66 @@ async function render(files) {
   }
 }
 
+async function renderAlerts(files) {
+  const rate = 48000
+  const ctx = new OfflineAudioContext(2, 8 * rate, rate)
+  let voices = 0
+  const source = ctx.createBufferSource.bind(ctx)
+  ctx.createBufferSource = () => {
+    voices++
+    return source()
+  }
+  const { mix, createRun, newGame } = window.arena
+  const audio = mix(files, ctx)
+  await audio.ready
+  await audio.prepare('survival', {})
+  const game = newGame('jaw', createRun())
+  game.run.boss = true
+  const press = game.foes.find((f) => f.kind === 'press')
+  Object.assign(press, { live: true, x: 15, z: game.player.z - 12 })
+  const at = (time, emit) =>
+    ctx.suspend(time).then(() => {
+      emit()
+      return ctx.resume()
+    })
+  const alerts = [
+    { time: 0.2, spawn: 1.6, attack: 'charge', charge: 0 },
+    { time: 2, spawn: 0, attack: 'charge', charge: 1.58 },
+    { time: 3.8, spawn: 0, attack: 'salvo', charge: 0 },
+  ]
+  const cues = alerts.map(({ time, spawn, attack, charge }) =>
+    at(time, () => {
+      Object.assign(press, { spawn, attack, charge })
+      audio.emit(game, 'alert', press)
+    }),
+  )
+  const voiceCounts = []
+  cues.push(
+    at(5.8, () => {
+      for (const point of [game.player, game.player, { ...game.player, kind: 'door', secret: 0 }]) {
+        const before = voices
+        audio.emit(game, 'slam', point)
+        voiceCounts.push(voices - before)
+      }
+    }),
+  )
+  const pcm = await ctx.startRendering()
+  await Promise.all(cues)
+  const signal = pcm.getChannelData(1)
+  function rms(t, width) {
+    const data = signal.subarray(t * rate, (t + width) * rate)
+    return Math.sqrt(data.reduce((a, b) => a + b * b, 0) / data.length)
+  }
+  return {
+    attack: alerts.map(({ time }) => rms(time, 0.055)),
+    decay: alerts.map(({ time }) => rms(time + 0.37, 0.12)),
+    tail: alerts.map(({ time }) => rms(time + 0.74, 0.12)),
+    gate: rms(5.8, 0.075),
+    voiceCounts,
+    peak: signal.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
+  }
+}
+
 async function doubleReport(files) {
   const rate = 48000
   const ctx = new OfflineAudioContext(2, 4 * rate, rate)
@@ -331,6 +391,25 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(levels.pressure > levels.calm && levels.pressure < 0.5)
     assert.ok(levels.clear > 0.001 && levels.death > 0.001)
     assert.ok(levels.afterClear < 0.00001 && levels.afterDeath < 0.00001)
+    const alerts = await page.evaluate(renderAlerts, files)
+    console.log(alerts)
+    assert.ok(
+      alerts.voiceCounts[0] && !alerts.voiceCounts[1] && alerts.voiceCounts[2],
+      'A previous slam muted the breach',
+    )
+    assert.ok(alerts.gate > 0.001 && alerts.peak < 0.98)
+    assert.ok(
+      alerts.attack.every((v) => v > 0.001),
+      'A Press warning starts with silence',
+    )
+    assert.ok(
+      alerts.tail[0] > 0.001 && alerts.tail[1] < 0.0001 && alerts.tail[2] < 0.0001,
+      'Only arrival has a sustained roar',
+    )
+    assert.ok(
+      alerts.decay[1] > 0.001 && alerts.decay[2] < 0.0001,
+      'Charge must outlast the mortar rattle',
+    )
     const double = await page.evaluate(doubleReport, files)
     console.log(double)
     assert.ok(double.peak > 0.1 && double.peak < 0.98)

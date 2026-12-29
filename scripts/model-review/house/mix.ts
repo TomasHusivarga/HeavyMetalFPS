@@ -239,7 +239,7 @@ export function mix(
   type Hit = ReturnType<typeof emitter>
   function crowded(g: Game, name: EventName, p: Source) {
     const interval = g.run && crowdIntervals[name]
-    if (!interval) return false
+    if (!interval || (name === 'slam' && p.kind === 'door')) return false
     const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
     const warning = name === 'alert' || name === 'windup'
     if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return true
@@ -283,20 +283,37 @@ export function mix(
         break
     }
   }
+  function pressAlert(hit: Hit, p: Source) {
+    if (p.spawn) {
+      hit('stamping-press', 0.1, 0.74, 0.92, 1.29)
+      hit('roar', 0.275, 1.05, 0.69, 1.05)
+      hit('iron', 0.408, 0.74, 0.77, 0.53, 0.096)
+    } else if (p.attack === 'charge') {
+      hit('crash', 0.041, 0.83, 0.67, 0.57)
+      hit('scrape', 0.024, 0.78, 0.74, 0.61, 0.042)
+      hit('iron', 1.64, 0.58, 0.88, 0.25, 0.29)
+    } else if (p.attack === 'salvo' && !p.charge) {
+      hit('iron', 0.408, 0.82, 1.89, 0.12)
+      hit('shot', 0.064, 0.52, 1.15, 0.23, 0.045)
+      hit('iron', 0.575, 0.84, 1.47, 0.13, 0.157)
+    } else {
+      hit('stamping-press', 0.1, 0.65, 1.1, 0.77)
+      hit('iron', 0.408, 0.81, 0.85, 0.35)
+      hit('iron', 1.64, 0.77, 0.96, 0.35, 0.19)
+    }
+  }
   function threatCue(
     name: EventName,
     hit: Hit,
-    press: boolean,
+    p: Source,
     arrival: Game['run'],
     bossDown?: boolean,
   ) {
+    const press = p.kind === 'press'
     switch (name) {
       case 'alert':
-        if (press || arrival?.boss) {
-          hit('stamping-press', 0.1, 0.74, 0.92, 1.29)
-          hit('roar', 0.275, 1.05, 0.69, 1.05)
-          hit('iron', 0.16, 0.74, 0.77, 0.53, 0.096)
-        } else if (arrival) {
+        if (press || arrival?.boss) return pressAlert(hit, p)
+        if (arrival) {
           hit('roar', 0.275, 0.92, 0.91, 0.86)
           hit('iron', 1.64, 0.61, 1.44, 0.29, 0.16)
         } else {
@@ -430,7 +447,10 @@ export function mix(
         break
     }
   }
-  type Source = Game['player'] & Partial<Pick<Foe, 'kind' | 'elite' | 'attack'>>
+  type Source = Game['player'] &
+    Partial<Pick<Foe, 'elite' | 'attack' | 'spawn' | 'charge'>> & {
+      kind?: Foe['kind'] | 'door'
+    }
   function emit(g: Game, ...[name, point]: Parameters<Emit>) {
     if (muted) return
     const arrival = name === 'alert' && point === g.player ? g.run : undefined
@@ -480,7 +500,7 @@ export function mix(
         break
       case 'alert':
       case 'blast':
-        return threatCue(name, hit, press, arrival, g.run?.bossDown)
+        return threatCue(name, hit, p, arrival, g.run?.bossDown)
       case 'shot':
         return gunshot(g, hit)
       case 'brace':
@@ -492,6 +512,12 @@ export function mix(
       case 'slide':
       case 'ram':
       case 'slam':
+        if (name === 'slam' && p.kind === 'door') {
+          hit('crash', 0.057, 0.91, 0.58, 0.92)
+          hit('iron', 0.408, 0.74, 1.25, 0.38, 0.032)
+          hit('iron', 1.804, 0.64, 0.91, 0.35, 0.155)
+          return
+        }
         return movementCue(g, name, hit)
       case 'slash':
       case 'miss':
