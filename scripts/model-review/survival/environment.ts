@@ -18,6 +18,7 @@ import { rotors } from './dynamos'
 import { lampMount, patina, venues, zoneLight } from './forges'
 import { floor } from './ground'
 import { local, regions, terrain } from './land'
+import { manometers } from './manometers'
 import { fittings } from './props'
 import { equipment, skyline } from './stagecraft'
 import { buildings } from './venues'
@@ -150,6 +151,7 @@ export async function festival(
   const sky = skyline(scene, s, k, canyon)
   const cabinets = fittings(k, s, scene)
   const spin = rotors(scene, s)
+  const pressure = manometers(scene, s)
   const doors = venues(scene, shop, s, k)
   const backdrop = equipment(scene, shop, s, k)
   k.finish('Festival')
@@ -159,6 +161,7 @@ export async function festival(
     sun(g, sky.tint)
     sky.drift(g.time)
     spin(g.time)
+    pressure(g)
     cabinets(g)
     dust(g)
     stage(g)

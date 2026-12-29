@@ -1,5 +1,6 @@
 import type { Ironworks, Vec } from './castings'
 import type { Finishes } from './forges'
+import { banks, dial, pumpCenters } from './manometers.ts'
 
 function hotPress(k: Ironworks, s: Finishes, x: number, z: number) {
   const { box, pipe } = k
@@ -78,28 +79,7 @@ function pump(k: Ironworks, s: Finishes, x: number, z: number) {
   pipe(s.cargo, [piston, 4, z + 0.85], [piston, 5.88, z + 0.85], 0.81, 0.7, '#90c6a9')
   for (const y of [4.23, 5.61]) box(s.chain, piston, y, z + 0.96, 1.71, 0.29, 1.46)
   box(s.cargo, x, 2.24, z + 0.6, 6, 2.94, 0.34, '#8fc6b4')
-  for (const i of [-1, 1]) {
-    const dial = x + i * 1.32
-    pipe(s.bronze, [dial, 2.36, z + 0.71], [dial, 2.36, z + 0.82], 1.06, 0.99, '#eedca9', 16)
-    pipe(s.pale, [dial, 2.36, z + 0.81], [dial, 2.36, z + 0.84], 0.83, 0.83, '#ffecb6', 16)
-    for (let j = -2; j <= 2; j++) {
-      const tick: Vec = [
-        dial + Math.sin(j * 0.72) * 0.67,
-        2.36 + Math.cos(j * 0.72) * 0.67,
-        z + 0.85,
-      ]
-      box(j === 2 ? s.lamp : s.coal, ...tick, 0.09, 0.14, 0.04, '#95db61')
-    }
-    pipe(
-      s.coal,
-      [dial, 2.36, z + 0.86],
-      [dial + i * hand * 0.43, 2.81, z + 0.87],
-      0.055,
-      0.022,
-      '#ffffff',
-      5,
-    )
-  }
+  for (const center of pumpCenters(x)) dial(k, s, center, z)
 }
 
 function ossuary(k: Ironworks, s: Finishes, x: number, z: number) {
@@ -148,7 +128,7 @@ function ossuary(k: Ironworks, s: Finishes, x: number, z: number) {
 }
 
 export function headworks(k: Ironworks, s: Finishes, zone: number, vault: number): void {
-  for (const x of [-6.7, 6.7]) {
+  for (const x of banks) {
     if (zone === 1) hotPress(k, s, x, vault)
     else if (zone === 2) transmitter(k, s, x, vault)
     else if (zone === 3) pump(k, s, x, vault)
