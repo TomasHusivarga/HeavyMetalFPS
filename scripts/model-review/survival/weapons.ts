@@ -83,6 +83,7 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
   const source = melee ? 'bash' : 'gun'
   const falloff = shotgun ? 0.85 : 0.78
   const boost = melee ? 1 : (r.boosted ? 2 : 1) * (1 + r.rank.slugs * 0.32)
+  const manualBefore = r.manual
   if (!melee) r.boosted = false
   let left = melee ? 2 : shotgun ? 4 + r.rank.slugs : 1 + r.rank.slugs
   let factor = 1
@@ -109,6 +110,7 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
     factor *= falloff
     if (!--left) break
   }
+  if (r.manual > manualBefore) g.kill = true
 }
 
 export function shoot(g: Session, melee: boolean, emit: Emit) {

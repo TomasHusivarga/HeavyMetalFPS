@@ -29,8 +29,10 @@ export function hurt(g: Session, from: Point, value: number, attacker: string, e
   const dmg = Math.ceil(value * difficulties[r.difficulty].damage)
   g.hp = Math.max(0, g.hp - dmg)
   g.hurt = 0.61
-  r.direction = Math.atan2(from.x - g.player.x, g.player.z - from.z)
-  r.warning = 0.85
+  const dx = from.x - g.player.x
+  const dz = g.player.z - from.z
+  r.warning = dx || dz ? 0.85 : 0
+  if (r.warning) r.direction = Math.atan2(dx, dz)
   r.streak = 0
   r.combo = 0
   if (g.hp < 30 && !r.mercy) {
