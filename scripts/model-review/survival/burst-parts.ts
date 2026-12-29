@@ -1,6 +1,7 @@
 import {
   Color3,
   Constants,
+  Material,
   Matrix,
   Mesh,
   MeshBuilder,
@@ -19,77 +20,129 @@ export function halo(scene: Scene) {
     colors: number[] = [],
     indices: number[] = [],
     normals: number[] = []
-  const steel = 0x9ca5af,
-    bevel = 0xebf2fa,
-    black = 0x241e21,
-    red = 0x992d18,
-    brass = 0xeaa340
-  function vertex(radius: number, angle: number, y: number, color: number) {
-    positions.push(radius * Math.sin(angle), y, radius * Math.cos(angle))
-    colors.push((color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255, 1)
+  const steel = 0x939ca5,
+    bevel = 0xd9dfe1,
+    iron = 0x434047,
+    black = 0x201c20,
+    red = 0x9e301c,
+    brass = 0xe9aa54
+  type Point = [number, number, number]
+  function point(radius: number, angle: number, y: number): Point {
+    return [radius * Math.sin(angle), y, radius * Math.cos(angle)]
   }
-  function band(
-    inner: number,
-    top: number,
-    outer: number,
-    bottom: number,
-    n: number,
-    color: number,
-    slot = 0,
-  ) {
-    for (let i = 0; i < n; i++) {
-      const base = positions.length / 3,
-        a = (turn * i) / n,
-        b = (turn * (i + 1)) / n
-      const finish = slot && i % 4 < 2 ? slot : color
-      vertex(inner, a, top, finish)
-      vertex(inner, b, top, finish)
-      vertex(outer, b, bottom, finish)
-      vertex(outer, a, bottom, finish)
-      if (inner) indices.push(base, base + 1, base + 2)
-      if (outer) indices.push(base, base + 2, base + 3)
+  function face(color: number, ...points: Point[]) {
+    const base = positions.length / 3
+    for (const [x, y, z] of points) {
+      positions.push(x, y, z)
+      colors.push((color >> 16) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255, 1)
+    }
+    indices.push(base, base + 1, base + 2)
+    if (points.length === 4) indices.push(base, base + 2, base + 3)
+  }
+
+  const teeth = 16,
+    pitch = turn / teeth
+  function hub(j: number) {
+    const angle = j * pitch * 2
+    return [
+      point(0.065, angle, 0.119),
+      point(0.065, angle, 0.15),
+      point(0.115, angle, 0.15),
+      point(0.138, angle, 0.129),
+      point(0.138, angle, 0.098),
+    ]
+  }
+  function profile(j: number) {
+    const angle = (j * pitch) / 2,
+      cut = j % 4 === 1 || j % 4 === 2 ? 0.032 : 0
+    return [
+      point(0.206, angle, 0.098),
+      point(0.231, angle, 0.087),
+      point(0.24, angle, 0.06),
+      point(0.32, angle, 0.06),
+      point(0.351, angle, 0.071),
+      point(0.382, angle, 0.054),
+      point(0.405, angle, 0.048 - cut),
+      point(0.502, angle, 0.048 - cut),
+      point(0.53, angle, 0.04),
+      point(0.556, angle, 0.017),
+      point(0.621, angle, 0.023),
+      point(0.68, angle + (j % 2 ? 0.11 : 0), 0.018),
+    ]
+  }
+  function strip(left: Point[], right: Point[], finishes: number[]) {
+    for (const [k, color] of finishes.entries()) {
+      face(color, left[k], left[k + 1], right[k + 1], right[k])
     }
   }
-  band(0, 0.15, 0.105, 0.15, 6, black)
-  band(0.105, 0.15, 0.126, 0.132, 6, brass)
-  band(0.126, 0.132, 0.126, 0.088, 6, steel)
-  band(0.1, 0.088, 0.23, 0.088, 32, brass)
-  band(0.23, 0.088, 0.26, 0.055, 32, red)
-  band(0.26, 0.055, 0.36, 0.055, 48, black, red)
-  band(0.36, 0.055, 0.386, 0.034, 48, bevel)
-  band(0.386, 0.034, 0.53, 0.034, 48, red, black)
-  band(0.53, 0.034, 0.55, 0.016, 48, black)
-  band(0.55, 0.016, 0.69, 0.016, 48, steel)
-  band(0.69, 0.016, 0.71, -0.018, 48, bevel)
-  band(0.71, -0.018, 0.26, -0.045, 48, steel)
-  band(0.26, -0.045, 0, -0.045, 32, black)
-  for (let i = 0; i < 16; i++) {
-    const a = (i * turn) / 16,
-      base = positions.length / 3
-    for (const side of [1, -1]) {
-      vertex(0.68, a, side * 0.018, steel)
-      vertex(0.68, a + 0.31, side * 0.018, steel)
-      vertex(0.89, a + 0.425, side * 0.006, bevel)
-      vertex(0.84, a + 0.247, side * 0.012, bevel)
-    }
-    for (const face of [
-      [0, 1, 2, 3],
-      [7, 6, 5, 4],
-      [1, 5, 6, 2],
-      [2, 6, 7, 3],
-      [3, 7, 4, 0],
-    ]) {
-      const [a, b, c, d] = face
-      indices.push(base + a, base + b, base + c, base + a, base + c, base + d)
-    }
+  const rings = Array.from({ length: teeth * 2 + 1 }, (_, j) => profile(j))
+  for (let i = 0; i < teeth / 2; i++) {
+    const left = hub(i),
+      right = hub(i + 1)
+    face(black, [0, 0.119, 0], left[0], right[0])
+    strip(left, right, [iron, brass, 0xffd385, iron])
+    const [a, b, c, d, e] = rings.slice(i * 4, i * 4 + 5).map((row) => row[0])
+    face(black, left[4], a, b, c)
+    face(black, left[4], c, right[4])
+    face(black, right[4], c, d, e)
   }
-  VertexData.ComputeNormals(positions, indices, normals)
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i * pitch) / 2,
+      b = a + pitch / 2
+    const slot = i % 4 === 1,
+      worn = i % 7 === 0 || i % 11 === 0
+    const left = rings[i],
+      right = rings[i + 1]
+    strip(left, right, [
+      steel,
+      brass,
+      red,
+      worn ? steel : 0xb54022,
+      bevel,
+      slot ? iron : red,
+      slot ? black : red,
+      slot ? iron : 0xba4828,
+      iron,
+      0x626671,
+      worn ? 0x87909b : steel,
+    ])
+
+    const l = left[left.length - 1],
+      r = right[right.length - 1],
+      lo: Point = [l[0], -0.018, l[2]],
+      ro: Point = [r[0], -0.018, r[2]],
+      u = point(0.26, a, -0.045),
+      v = point(0.26, b, -0.045)
+    face(iron, lo, u, v, ro)
+    face(black, u, [0, -0.045, 0], v)
+    if (i % 2) {
+      face(iron, l, lo, ro, r)
+      continue
+    }
+
+    const heel = point(0.795, a + 0.19, 0.021),
+      edge = point(0.825, a + 0.39, 0.021),
+      back = point(0.84, a + 0.247, 0.012),
+      tip = point(0.89, a + 0.425, 0.006),
+      backLow = point(0.84, a + 0.247, -0.012),
+      tipLow = point(0.89, a + 0.425, -0.006)
+    face(worn ? 0x8e9296 : steel, l, heel, edge, r)
+    face(worn ? 0xc3c7c9 : bevel, heel, back, tip, edge)
+    face(iron, lo, ro, tipLow, backLow)
+    face(iron, heel, l, lo, backLow)
+    face(steel, back, heel, backLow)
+    face(steel, tip, back, backLow, tipLow)
+    face(bevel, edge, tip, tipLow)
+    face(iron, r, edge, tipLow, ro)
+  }
+  VertexData.ComputeNormals(positions, indices, normals, { useRightHandedSystem: true })
   const geometry = new VertexData()
   Object.assign(geometry, { positions, indices, normals, colors })
   geometry.applyToMesh(mesh)
+  mesh.sideOrientation = Material.CounterClockWiseSideOrientation
   const mat = new StandardMaterial('Oil tempered steel', scene)
-  mat.specularColor.set(0.53, 0.56, 0.63)
-  mat.specularPower = 38
+  mat.specularColor.set(0.39, 0.42, 0.47)
+  mat.specularPower = 26
   mat.emissiveColor.set(0.24, 0.23, 0.21)
   mesh.material = mat
   mesh.isPickable = false

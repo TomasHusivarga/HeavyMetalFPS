@@ -8,6 +8,7 @@ import {
   Vector3 as V,
 } from '@babylonjs/core'
 import type { Contact } from '../survival/damage'
+import { bulletDents } from '../survival/dents.ts'
 import type { StudImpact } from '../survival/stud'
 import type { Solid } from '../survival/venues'
 import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map.ts'
@@ -98,6 +99,7 @@ function backing(wall: Solid | undefined, normalX: boolean, edge: number, height
 }
 export function impacts(scene: Scene) {
   const { mat } = workshop(scene)
+  const dents = bulletDents(scene)
   const red = mat('blood', '#4b0408'),
     wet = mat('pool', '#700409'),
     orange = mat('spark', '#ff8b27', 2),
@@ -152,7 +154,6 @@ export function impacts(scene: Scene) {
     return stain
   }
   function emit(g: Game, ...[name, p, y = 1]: Parameters<Emit>) {
-    if (name === 'steel' && anchored(p)) return pinStrike(p)
     switch (name) {
       case 'fall':
         pool(p, 0.65 + Math.random() * 0.42)
@@ -168,23 +169,35 @@ export function impacts(scene: Scene) {
         return
       }
       case 'steel':
-      case 'slam': {
-        const count = name === 'slam' ? 30 : 16
-        let x = -4 * Math.sin(g.yaw),
-          z = 4 * Math.cos(g.yaw)
-        if (directed(p)) {
-          const bounce = 2 * p.side * p.side - 1
-          const skim = 2 * p.side * Math.sqrt(1 - p.side * p.side)
-          x = 6 * (bounce * p.dx - skim * p.dz)
-          z = 6 * (bounce * p.dz + skim * p.dx)
-        }
-        for (let j = 0; j < count; j++) shard(p, y, true, false, j, x, z)
-        return
-      }
+      case 'slam':
+        return deflect(g, p, y, name === 'slam')
       case 'blood':
       case 'gib':
         spray(g, p, y, name === 'gib')
     }
+  }
+  function deflect(g: Game, p: Point, y: number, slam: boolean) {
+    if (anchored(p)) return pinStrike(p)
+    const gun = 'surfaceShot' in p ? p.surfaceShot : null
+    if (gun === 'jaw' || gun === 'shotgun' || gun === 'bash') {
+      const strike = dents?.strike(g, p, y, gun)
+      if (strike) {
+        const { position, bounce } = strike
+        for (let j = 0; j < 16; j++)
+          shard(position, position.y, true, false, j, 5 * bounce.x, 5 * bounce.z, 5 * bounce.y)
+        return
+      }
+    }
+    const count = slam ? 30 : 16
+    let x = -4 * Math.sin(g.yaw),
+      z = 4 * Math.cos(g.yaw)
+    if (directed(p)) {
+      const bounce = 2 * p.side * p.side - 1
+      const skim = 2 * p.side * Math.sqrt(1 - p.side * p.side)
+      x = 6 * (bounce * p.dx - skim * p.dz)
+      z = 6 * (bounce * p.dz + skim * p.dx)
+    }
+    for (let j = 0; j < count; j++) shard(p, y, true, false, j, x, z)
   }
   function sprayOrigin(p: Point, yaw: number, y: number) {
     if (directed(p))
@@ -444,11 +457,13 @@ export function impacts(scene: Scene) {
   return {
     emit,
     reset() {
+      dents?.reset()
       for (const s of sparks) s.m.isVisible = false
       for (const { m } of stains) m.isVisible = false
       for (const group of batches) group.sync()
     },
     update(dt: number, exit: number) {
+      dents?.sync()
       const drop = liftDrop(exit)
       spread(dt, drop)
       for (const s of sparks) {

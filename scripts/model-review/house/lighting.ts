@@ -229,6 +229,7 @@ function sunlightShadows(scene: Scene, sun: DirectionalLight, wide: boolean) {
     if (
       m.name === 'spatter' ||
       m.name === 'shard' ||
+      m.name === 'Slug dent' ||
       (wide &&
         (m.name.startsWith('Horizon') ||
           m.name.startsWith('Loot') ||

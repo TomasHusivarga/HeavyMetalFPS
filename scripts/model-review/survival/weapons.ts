@@ -168,12 +168,14 @@ export function shoot(g: Session, melee: boolean, emit: Emit) {
   resolveShot(g, shot, targets, emit)
   if (fork && first && !r.bossDown) forkShot(g, first, shotgun, emit)
   if (r.manual > manualBefore) g.kill = true
-  if (!targets.length && wall <= limit)
-    emit(
-      'steel',
-      point(origin.x + x * (wall - 0.04), origin.z + z * (wall - 0.04)),
-      g.y + slope * wall,
-    )
+  if (!targets.length && wall <= limit) {
+    const strike = {
+      x: origin.x + x * wall,
+      z: origin.z + z * wall,
+      surfaceShot: melee ? 'bash' : g.weapon,
+    }
+    emit('steel', strike, g.y + slope * wall)
+  }
 }
 
 export const bladePoint = (g: Session, i: number, count: number, outer: boolean) => {

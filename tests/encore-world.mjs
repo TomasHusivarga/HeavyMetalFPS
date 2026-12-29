@@ -32,9 +32,9 @@ window.begin=async function(withRazor){
  camera.minZ=.025
  camera.maxZ=512
  camera.fov=1.12
- const fx=impacts(scene)
  const images=await(await fetch('assets')).json()
  const env=await festival(scene,...images)
+ const fx=impacts(scene)
  window.checkRigs=()=>{
    const g=newGame('jaw',createRun())
    const spots=scene.lights.filter(l=>l.name==='Stage')
@@ -147,6 +147,21 @@ window.begin=async function(withRazor){
     Object.assign(f,{live:true,x:-7.9,z:17,angle:.79,hp:600,max:1380,attack:'salvo',charge:id==='stillPress'?0:id==='salvo'?.96:.18,wind:1.25,speed:0})
   }
   fx.reset()
+  if(id.startsWith('saw')){
+    g.run.rank.saw=id.endsWith('Max')?4:1
+    g.run.angle=time
+  }
+  if(id.startsWith('dent')) {
+    env(g)
+    const original=Math.random
+    Math.random=stream(168)
+    if(id.endsWith('Buck'))g.weapon='shotgun'
+    shoot(g,false,(...args)=>fx.emit(g,...args))
+    for(let i=0;i<Math.round(120*time);i++)fx.update(1/120,0)
+    Math.random=original
+    const scars=scene.getMeshByName('Slug dent')
+    if(!scars?.isVisible || (g.weapon==='shotgun'&&scars.thinInstanceCount<2))throw Error('Missing contact at '+id)
+  }
   if(id.startsWith('forge')) {
     const press = g.foes.at(-1)
     const again = id === 'forgeReturn'
@@ -284,6 +299,22 @@ window.begin=async function(withRazor){
   scene.render()
   const visible=scene.getActiveMeshes().length
   const draws=(engine._drawCalls?.current??0)-before
+  if (['dentGate','dentBuck','dentSide','dentRampBuck'].includes(id)) {
+    const scars=scene.getMeshByName('Slug dent')
+    const pixels=()=>engine.readPixels(0,0,canvas.width,canvas.height)
+    const marked=await pixels()
+    scars.isVisible=false
+    scene.render()
+    const clean=await pixels()
+    scars.isVisible=true
+    scene.render()
+    let changed=0
+    for(let i=0;i<marked.length;i+=4){
+      const difference=Math.abs(marked[i]-clean[i])+Math.abs(marked[i+1]-clean[i+1])+Math.abs(marked[i+2]-clean[i+2])
+      if(difference>36)changed++
+    }
+    if(changed<45)throw Error(id+' rendered only '+changed+' dent pixels')
+  }
   const gl=canvas.getContext('webgl2')
   if ((id==='hammerSite'||id==='railSite') && scene.postProcessesEnabled) {
     const mist=scene.postProcesses.find(p=>p?.name==='Foundry')
@@ -357,6 +388,20 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  sawHalo: [0, 27, 0, 23.74, 1, 2.74, 3.141592653589793],
+  sawTurn: [0, 27, 0, 23.74, 1, 2.74, 3.5315926535897932],
+  sawHaloMax: [0, 27, 0, 22.9, 1, 2.74, 3.141592653589793],
+  sawTiltMax: [0, 27, 0, 22.9, 1, 1.58, 2.97],
+  sawClimbMax: [0, -49, 0, -54, 2.3, 2.74, 3.911],
+  dentSparks: [-31, -117, -31, -121.5, 2.74, 2.74, 0.048],
+  dentGate: [-31, -119.2, -31, -121.5, 2.74, 2.74, 0.48],
+  dentBuck: [-31, -119.2, -31, -121.5, 2.74, 2.74, 0.48],
+  dentAngleBuck: [-29.7, -118.4, -31, -121.5, 2.74, 2.74, 0.48],
+  dentRampBuck: [0, -48, 0, -50.2, 0.55, 2.74, 0.48],
+  dentLedge: [-31, -118, -31, -121.5, 4.73, 2.74, 0.39],
+  dentWall: [-31, -118, -28.3, -121.5, 2.74, 2.74, 0.39],
+  dentSide: [-30.5, -117, -31.9, -121.5, 2.53, 2.74, 0.39],
+  dentPress: [-31, -118.4, -31, -121.5, 2.74, 2.74, 0.07],
   hammerSite: [-105, -85, -100, -101, 1, 2.74, 0],
   hammerPlate: [-101, -90, -101, -94, 0, 3.8, 0],
   hammerView: [-101, -94, -100, -105, 1.8, 2.74, 1.83],
