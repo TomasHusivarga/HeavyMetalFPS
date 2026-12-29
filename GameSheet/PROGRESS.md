@@ -1,5 +1,15 @@
 # AI Game Lab
 
+## Survival road, weapon and impact pass · 2026-12-29
+
+Local source through `e67c61d`. The shipped archive below remains on the website. The painted lanes and map now wind through each hall. The vaults have district machinery, gateposts and fired-up equipment, with new fans, cracked stone and ribbed reliquaries outside. Ground highlights respect grime, frost, water and rubber. See `outputs/qa/encore/slurry` for standard and Lite views. A Meathook can contest a looted Pump House amp using a scheduled Snare slot.
+
+The Roadie uses the engraved double barrel in both modes. Hammers, hands, fired hulls and individual reload sounds follow the real chambers. Powder drifts from the muzzle. Close kills throw armor that bounces off cover. The Driver pins enemies to supported surfaces and leaves a stud behind. Pickups cast colored light onto the ground. Reward cases unlatch, swing open, reveal their contents and empty on the game clock. Compare `package-play-double`, `force7` and `pillaged` under `outputs/qa/encore`. Offline signal tests separate the Press's arrival, charge, salvo and phase change and preserve the breach cue after another impact. Listening still needs a human.
+
+In the first full-speed development run the pilot cleared Loud in 492.33 game seconds at level 24, 1,179 kills, 367 by hand, both guns firing. The RTX 5070 averaged 59.88 FPS at 1920 × 1080 with p95 16.7 ms and p99 16.8 ms. Four frames exceeded 50 ms, the longest 483.2 ms. A repeat trace at the two-minute mark recorded 248.5 ms in Chromium’s GPU information collector. These numbers include stalls. Opening-frame costs are separate and under investigation. The run predates the final casing and terrain edits. A sustained real-time sample complements the fixed-step release checks.
+
+The Workshop lost its gun preview when alternating tabs. The reproducer now verifies a functioning context and actual rotation without a reload. Source, focused browser and collision checks are complete for that pass. Rebuild and recheck the full package, House Lights, legacy page and live game before reporting a release. No toolkit changes.
+
 ## Dead Air Survival live · 2026-12-29
 
 [Play the game](https://tomashusivarga.github.io/HeavyMetalFPS/). The Roadie now fights twelve waves, faces the Last Press and can risk repeat two-minute encores. The Workshop carries earned finishes and a starting mod across runs. Tab opens the festival map, with pins for cases and district amps. Settings include rebinding, separate music and effects levels, reduced motion and a drag option when mouse capture fails. House Lights and the model showcase remain accessible.

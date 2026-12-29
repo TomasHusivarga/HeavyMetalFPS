@@ -14,6 +14,8 @@ Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the
 
 | Option | Route |
 | --- | --- |
+| `--double` | Draw the double barrel, fire each side, check ejection, one- and two-round loads, crouch and swap |
+| `--switch` | Switch to House Lights while the last death cue is playing, check audio stops in the menu and resumes in combat |
 | `--explore` | First vault, amp, death, scrap, new finish, suit mod and restart |
 | `--circuits` | Breach all four vaults, hold every amp, return to the Pit and check gear and earnings |
 | `--full` | Play all twelve waves, choose upgrades, kill the Last Press, check the clear and restart |
@@ -21,7 +23,9 @@ Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the
 
 These routes use seed 123 with controlled frames. For real-time measurements run `node tests/encore-performance.mjs --size 1920x1080 --draws` for opening costs and `node tests/encore-stress.mjs --draws` for twelve seconds in the busiest stretch of the second encore. Record the renderer, drawing-buffer size, stalls and frame percentiles. Use `node tests/encore-world.mjs` for matched district and enemy views and `node tests/encore-sound.mjs` for a silent offline mix check.
 
-Run `node tests/encore-startup.mjs` for interrupted downloads, `node tests/encore-workshop.mjs --package` for progression, `node tests/encore-options.mjs` and `node tests/encore-controls.mjs` for settings and key bindings, and `node tests/encore-capture.mjs` for mouse capture failure. Use `node tests/house-package.mjs` for the legacy bookmark, switching tracks, Armory and shared combat model. Confirm both House Lights routes and the model showcase separately.
+To measure an entire set in real time, rebuild the archive, then run `node tests/encore-concert.mjs --draws`. Use `--seconds 20` for the opening or `--lite` for the lighter renderer. This check bundles the current game source with a pilot that reads the game state and sends ordinary input events to the windowless game. The archive supplies the media and page. Record per-wave frame intervals, stalls, hardware, seed and outcome. The pilot runs on the browser clock, so two plays of the same seed may diverge. Run the separate package routes to verify the exact release.
+
+Run `node tests/encore-startup.mjs` for interrupted downloads, `node tests/encore-workshop.mjs --package` for progression and repeated preview rotation, `node tests/encore-options.mjs` and `node tests/encore-controls.mjs` for settings and key bindings, and `node tests/encore-capture.mjs` for mouse capture failure. Use `node tests/house-package.mjs` for the legacy bookmark, switching tracks, Armory and shared combat model. Confirm both House Lights routes and the model showcase separately.
 
 ## Roadie
 
