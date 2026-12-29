@@ -6,6 +6,10 @@ Survival opens first in the [browser game](https://tomashusivarga.github.io/Heav
 
 Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the Cutting Room, face the cracked panel behind the amp and rush with Q. Claim a reward, turn back to the amp, use E and stay inside its ring for ten seconds. Check the charge, incoming attacks, new circuit and return route. Pin another district or return to the Pit. Finish the Last Press and try an Encore. After a death or clear, fit an earned item in the Workshop and check that it survives a reload.
 
+Open Tab, choose B-sides and pin a stage. Step onto its stamped disc and tap E. Check that the champion's name replaces the pin and that ordinary waves continue. At Drop Hammer, press Space to jump the expanding ring. At Split Rail, stand between the marked lanes and sidestep the next spread. Try F during a windup, then Q to interrupt the braced reply.
+
+After winning, check the 25 scrap notice, map and pause summary. Jump into a pack with Stage Dive charged. Check the ring, the hit marker when only the first target dies and the three-second refill. With Fork Shot, look for the coils on both guns and shoot into a group near a wall. The two arcs should stop at cover. Keep both rewards for an Encore, then confirm a fresh start clears them.
+
 ### Reproduce a release
 
 1. Install the root and model-review dependencies from their lockfiles. Use the approved local assets. After changing the lossless HD Razor export in `outputs/pit-razor-hd`, run `python -B scripts/model-review/compact.py --hd --combat` to make the smaller combat copy. The showcase still uses the separate `--hd` web export.
@@ -19,6 +23,10 @@ Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the
 | `--switch` | Switch to House Lights while the last death cue is playing, check audio stops in the menu and resumes in combat |
 | `--explore` | First vault, amp, death, scrap, new finish, suit mod and restart |
 | `--circuits` | Breach all four vaults, hold every amp, return to the Pit and check gear and earnings |
+| `--headliner` | Complete all four amps and vaults on Loud, kill the Last Press and equip All Access |
+| `--hammer` or `--split` | Pin that stage, issue the challenge, check the tell, attack, reward and reset |
+| `--festival` | Defeat both champions on Road Crew and trigger both powers |
+| `--double-bill` | Complete both B-sides, all vaults and all amps in a fresh Loud run, then beat the Last Press and check all six finishes |
 | `--full` | Play all twelve waves, choose upgrades, kill the Last Press, check the clear and restart |
 | `--overtime` | Win the initial set and two two-minute encores, checking payouts and resets |
 

@@ -10,6 +10,15 @@ The demo stays free. Pause campaign production until the assets and combat are r
 
 Only owner-designated external quality references set the visual standard. They remain private, for inspection alone. Compare our designs as candidates and use prior versions for regression checks. Never ship or repurpose the reference files, their designs or extracted parts.
 
+### B-sides
+
+Two optional champions turn the far corners into a wager. The set clock and regular waves keep running. The player can commit early while the champion is weaker, arrive with a better rig or skip both fights and head for the Last Press.
+
+- **Drop Hammer, northwest.** Jump the expanding ring and sidestep the hook. Winning grants Stage Dive. Land a jump to strike exposed enemies within 8.5 metres. The boots need three seconds to recharge.
+- **Split Rail, southeast.** Hold the gap between the twin lanes, then dodge the spread. Winning grants Fork Shot. The first enemy hit by a gunshot throws lightning at up to two other exposed enemies less than nine metres away.
+
+Each win pays 25 scrap and grants the power immediately. Both powers carry into Encores and reset with a fresh run. The player can abandon a fight by getting more than 68 metres from the champion. Returning starts the fight over. Only one champion can be challenged at a time. When the Last Press arrives it interrupts active windups and blocks new challenges. Beating the Press dismisses surviving escorts without awarding their prizes.
+
 ### The Roadie
 
 You built a three-metre suit out of a stage hoist, salvaged steel and your own hydraulics. The welding shield has teeth painted on it. The left shoulder still carries the yellow winch. See [the approved 02A design and combat brief](ROADIE.md).
