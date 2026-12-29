@@ -1,5 +1,15 @@
 # AI Game Lab
 
+## Survival handoff · 2026-12-29
+
+The next milestone is a complete first-person survival run with the Roadie, manual fire, automatic support, exploration, treasure, upgrades and a final battle. Campaign work remains paused. Release a substantial, tested build through the existing game address. There has been no survival deployment.
+
+The current working tree contains the unfinished survival integration. Keep the local work under scripts/model-review/house, survival, tour, scripts/arsenal and tests. The arena, enemies and combat simulation have been tested separately. The live game entry still needs the survival scene, pickups, attack effects, progression screens, audio and full browser verification. Use the existing House Lights and model showcase as regression targets.
+
+Latest focused checks passed TypeScript and 44 tests, including a complete simulated run. The simulation does not establish that the mode is playable from the menu. Start by reproducing the upgraded saw wrap, spent pyro target, parallel vault dash and queued level reward sound. Confirm the full browser journey with background input before release.
+
+Verified eight native workers active together, with the selected model and reasoning confirmed individually. Verified a scoped file write and independent readback. The owner allows more where workload and machine resources permit. GameDevToolkit 2f6b34e adds the reusable overnight checks, mirrored in the local skill. Verified 24 asset tests, two starter tests and 50 skills after export. The toolkit has no configured remote.
+
 ## Export and release checks · 2026-12-29
 
 Shared toolkit 18b205c and both local skills cover selecting Blender export color layers, keeping authored emissive maps, locating degenerate faces and testing the actual Pages archive filter against a fixture. The fresh starter passed 24 asset tests, two starter tests and all 50 skill checks. The toolkit has no remote. Its local commit and the game copy are separate. No reference media accompanies either change.

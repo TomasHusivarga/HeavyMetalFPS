@@ -2,6 +2,14 @@
 
 Work from the root of this game's own Git repository. Read profiles/game.yaml, GameSheet/DESIGN.md and GameSheet/PROGRESS.md first. A blank field means undecided. Current owner instructions and this game's approved direction govern the work. Never import another game's briefs, approvals, schedule, partner roles, contacts or pending tasks.
 
+## Parallel production in this project
+
+The owner authorizes the lead to use as many fresh native GPT-6.3 Astra Medium agents as useful for independent game work. This game overrides the general eight-worker guideline and the earlier test-only read restriction. There is no fixed project headcount. Fifty or more are allowed when the work and machine can support them. Judge success by integrated, tested work.
+
+An implementation assignment grants its worker permission to read and edit the named files, add relevant tests within its scope and run the applicable checks. No extra sign-off is needed for routine work in that assignment. Give each area one writer. Use isolated worktrees when they help. Keep review-only requests read-only. The lead owns shared integration, repository backups and the single live release. Workers report changes, evidence and unresolved issues to the lead.
+
+Check available memory, CPU, GPU and disk pressure before scaling up. Add independent assignments in batches while the computer remains responsive. Refill finished slots when useful. Reduce concurrency under pressure and keep one owner per shared browser, renderer, GPU job, Blender scene or live service. Respect other active workloads, user stop instructions and configured permissions.
+
 ## FPS Design Field Guide
 
 Before every task in this project, including follow-ups, check the [FPS Design Field Guide](outputs/FPS-Design-Field-Guide.md) alongside the project files above. Read the opening decision sheet and the sections relevant to the task before planning, generating concepts, editing or testing. Use the applicable chapter 07 checks when evaluating work. The guide contains research and proposals. Current owner decisions and approved designs take priority.
