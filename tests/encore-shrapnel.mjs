@@ -7,10 +7,74 @@ import {
   spawnShrapnel,
   stepShrapnel,
 } from '../scripts/model-review/survival/shrapnel.ts'
-import { gates } from '../scripts/model-review/survival/venues.ts'
+import { barrels, gates, solids } from '../scripts/model-review/survival/venues.ts'
 
 const dt = 1 / 120
 const contact = { x: 0, z: 0, dx: 1, dz: 0, slope: 0, side: 0 }
+const crate = solids.find((b) => b.kind === 'crate' && b.x === 11)
+
+function shell(x, y, z, vx, vy, vz) {
+  return { ...spawnShrapnel({ ...contact, x, z }, y)[0], vx, vy, vz }
+}
+
+test('a high shell clears a case and a low skim keeps moving along its face', () => {
+  const field = battlefield()
+  const edge = crate.x - crate.w / 2
+  const high = shell(edge - 0.25, 2.4, crate.z, 7, 0, 3)
+  const low = shell(edge - 0.25, 1, crate.z, 7, 0, 3)
+  for (let i = 0; i < 10; i++) stepShrapnel([high, low], field, dt, assert.fail)
+  assert.ok(high.x > edge && high.vx === 7 && high.vz === 3)
+  assert.ok(low.x < edge - low.scale / 2 && low.vx < 0 && low.vz > 0 && low.z > crate.z)
+})
+
+test('skimming the stage front preserves lateral travel', () => {
+  const field = battlefield()
+  const stage = solids.find((b) => b.kind === 'foundation' && b.zone === 1)
+  const face = stage.z + stage.d / 2
+  const p = shell(stage.x, stage.y + 1, face + 0.25, -5, 0, -6)
+  for (let i = 0; i < 10; i++) stepShrapnel([p], field, dt, assert.fail)
+  assert.ok(p.vx < 0 && p.x < stage.x && p.vz > 0 && p.z > face + p.scale / 2)
+})
+
+test('a descending shell meets the face or the lid in crossing order within a tick', () => {
+  const field = battlefield()
+  const edge = crate.x - crate.w / 2
+  const top = crate.y + crate.h
+  const side = shell(edge - 0.26, top + 0.08, crate.z, 8, -8, 0)
+  const lid = shell(edge - 0.22, top + 0.11, crate.z, 8, -8, 0)
+  const impacts = []
+  stepShrapnel([side, lid], field, dt, (s) => impacts.push(s))
+  assert.ok(side.vx < 0 && side.vy < 0)
+  assert.ok(lid.vx > 0 && lid.vy > 0 && lid.y > top)
+  assert.deepEqual(impacts, [lid])
+})
+
+test('a falling shell clatters once and settles on the case lid', () => {
+  const field = battlefield()
+  const top = crate.y + crate.h
+  const p = shell(crate.x, top + 0.5, crate.z, 0, -4, 0)
+  const impacts = []
+  for (let i = 0; i < 120; i++) {
+    stepShrapnel([p], field, dt, (s) => impacts.push(s.y))
+    assert.ok(p.y >= top)
+  }
+  assert.ok(p.settled && p.y > top && p.y < top + p.scale / 2)
+  assert.deepEqual(impacts, [p.y])
+})
+
+test('a destroyed drum releases resting armor and no longer blocks new pieces', () => {
+  const props = { barrels: barrels.map((b) => ({ ...b, lit: true })) }
+  const field = battlefield(props)
+  const drum = props.barrels[0]
+  const p = shell(drum.x, 2, drum.z, 0, -4, 0)
+  for (let i = 0; i < 120; i++) stepShrapnel([p], field, dt)
+  assert.ok(p.settled && p.y > 1.6)
+  drum.lit = false
+  const pass = shell(drum.x - 1, 1, drum.z, 7, 0, 0)
+  for (let i = 0; i < 24; i++) stepShrapnel([p, pass], field, dt, assert.fail)
+  assert.ok(!p.settled && p.y < 1.6 && p.vy < 0)
+  assert.ok(pass.x > drum.x && pass.vx > 0)
+})
 
 test('armor breaks at the contact in a repeatable, aim-relative fan', () => {
   const hit = { ...contact, x: 53, z: -2 }
