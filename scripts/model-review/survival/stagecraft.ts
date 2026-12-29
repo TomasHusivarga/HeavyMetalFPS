@@ -8,10 +8,10 @@ import { set as signal } from '../tour/tower/set'
 import { type Ironworks, ironworks, type Vec } from './castings'
 import type { Finishes } from './forges'
 import { horizon } from './horizon'
-import { local, stream, terrain } from './land'
+import { stream } from './land'
 import { antlers } from './props'
 import { skydome } from './skydome'
-import { monuments } from './venues'
+import { monuments, pillar } from './venues'
 
 function pennant(
   k: Ironworks,
@@ -87,13 +87,21 @@ function flywheel(scene: Scene, s: Finishes, center: Vec, heading: number) {
   }
 }
 
-function boneyard(scene: Scene, k: Ironworks, s: Finishes, heading: number) {
+function boneyard(scene: Scene, k: Ironworks, s: Finishes, heading: number, foot: number) {
   const { pipe, ring, cable } = k,
     roll = stream(123)
   for (const a of [-1, 1]) {
-    const ox = a * 10
-    for (const z of [-3, 3]) {
-      pipe(s.rock, [ox, 0, z], [ox, 11, z], 4, 2.4, '#743a34', 9)
+    const ox = a * pillar.span
+    for (const z of [-pillar.depth, pillar.depth]) {
+      pipe(
+        s.rock,
+        [ox, foot, z],
+        [ox, pillar.height, z],
+        pillar.foot,
+        pillar.tip,
+        '#743a34',
+        pillar.sides,
+      )
       for (let i = 0; i < 4; i++) {
         const x = ox + a * (i - 1) * 1.23
         pipe(s.cargo, [x, 6, z], [x + a * 1.41, 18 + i * 2, z + 0.8], 1.28, 0.6, '#eed0ac')
@@ -137,7 +145,7 @@ function boneyard(scene: Scene, k: Ironworks, s: Finishes, heading: number) {
   pipe(s.lamp, [0, 17, 1.77], [0, 17, 2], 2.02, 2.02, '#fe213d', 16)
   for (let i = -1; i <= 1; i++) pipe(s.chain, [i, 15, 2], [i, 19, 2], 0.25)
   for (const offset of [-1, 1]) {
-    const q = k.project([offset * 15, 0, -1])
+    const q = k.project([offset * 15, foot, -1])
     const last = k.project([0, 0, 0])
     k.at(...q)
     antlers({ k, s, w: 4, h: 23, d: 4, accent: '#ff416e', zone: 4, roll })
@@ -208,17 +216,15 @@ function mainStage(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: st
 export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
   mainStage(scene, shop, s, k, arch)
   const shows = [record, signal, shredder]
-  const updates = monuments.map(({ x, z, zone, heading }, i) => {
-    const height = terrain({ x, z }) + 3.95
+  const updates = monuments.map(({ x, z, zone, heading, height, deck }, i) => {
     k.at(x, height, z, heading)
-    if (zone === 4) return boneyard(scene, k, s, heading)
+    if (zone === 4) return boneyard(scene, k, s, heading, deck - height)
     const root = new TransformNode(`Headliner ${zone}`, scene)
     const prior = new Set(scene.rootNodes)
     const tick = shows[i](scene, shop)
     for (const n of [...scene.rootNodes])
       if (!prior.has(n) && n instanceof TransformNode) n.parent = root
-    const offset = local(zone, 0, -[33, 35.4, 31][i])
-    root.position.set(x + offset.x, height, z + offset.z)
+    root.position.set(x, height, z)
     root.rotation.y = heading
     return tick
   })

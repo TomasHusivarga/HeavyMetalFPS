@@ -26,6 +26,7 @@ export type Solid = Point & {
   zone: number
   face: number
   secret?: number
+  pillar?: boolean
 }
 export type House = Point & {
   w: number
@@ -39,7 +40,14 @@ export const solids: Solid[] = []
 export const buildings: House[] = []
 export const caches: (Point & { zone: number; hidden: boolean })[] = []
 export const altars: (Point & { zone: number })[] = []
-export const monuments: (Point & { zone: number; heading: number })[] = []
+export const monuments: (Point & {
+  zone: number
+  heading: number
+  height: number
+  deck: number
+})[] = []
+export const stageCover: Solid[] = []
+export const pillar = { span: 10, depth: 3, height: 11, foot: 4, tip: 2.4, sides: 9 }
 export const gates: Solid[] = []
 export const barrels: Point[] = []
 
@@ -127,12 +135,62 @@ const accents: Form[][] = [
   ['tank', 'generator', 'stack'],
   ['stump', 'outcrop', 'pier'],
 ]
+function monument(zone: number, cross: number) {
+  const foundation = place(zone, cross, 124, 'foundation', 36, 18, 4)
+  const deck = foundation.y + foundation.h
+  const height = terrain(foundation) + foundation.h - 0.05
+  const origin = local(zone, cross, 124 - [0, 33, 35.4, 31, 0][zone])
+  monuments.push({ ...origin, zone, heading: -(zone - 1) * Math.PI * 0.5, height, deck })
+
+  // The touring sets overhang the plinth. Only shots can reach their raised steelwork.
+  function box(y: number, z: number, width: number, h: number, depth: number) {
+    const offset = local(zone, 0, -z)
+    stageCover.push({
+      ...foundation,
+      x: origin.x + offset.x,
+      z: origin.z + offset.z,
+      y: height + y - h / 2,
+      w: zone % 2 ? width : depth,
+      d: zone % 2 ? depth : width,
+      h,
+    })
+  }
+  if (zone === 1) {
+    box(-0.5, -34, 29.8, 3.4, 17)
+    box(1.25, -34, 29.6, 0.35, 16.8)
+    box(7.3, -40, 12, 12, 4)
+  } else if (zone === 2) {
+    box(1, -34, 29.4, 4, 16)
+    box(3, -34, 29.6, 0.33, 16.3)
+    box(3.32, -34, 29.7, 0.32, 16.5)
+    box(6, -34, 14, 5.5, 10)
+    box(8.85, -34, 15, 0.53, 11)
+    box(9.21, -34, 15.2, 0.25, 11.2)
+  } else if (zone === 3) {
+    box(0.38, -34, 29.6, 2.4, 16.8)
+    box(1.65, -34, 29.8, 0.32, 17)
+    box(1.88, -34, 29.6, 0.16, 16.8)
+    box(10.1, -38, 23, 18, 7)
+  } else {
+    for (const x of [-pillar.depth, pillar.depth])
+      for (const z of [-pillar.span, pillar.span])
+        stageCover.push({
+          ...foundation,
+          pillar: true,
+          x: origin.x + x,
+          z: origin.z + z,
+          y: deck,
+          w: pillar.foot * 2,
+          d: pillar.foot * 2,
+          h: height + pillar.height - deck,
+        })
+  }
+}
+
 for (const zone of [1, 2, 3, 4]) {
   const outpost = zone === 1 ? -31 : zone === 2 ? 30 : zone === 3 ? -26 : 29
   const hand = Math.sign(outpost)
-  const center = local(zone, -outpost, 124)
-  monuments.push({ ...center, zone, heading: -(zone - 1) * Math.PI * 0.5 })
-  place(zone, -outpost, 124, 'foundation', 36, 18, 4)
+  monument(zone, -outpost)
   hall(zone, outpost, 112, zone === 4 ? 30 : 36, 34, true)
   hall(zone, -hand * 98, 132, 24, 24, false)
   hall(zone, hand * 9, zone === 2 ? 80 : 81, 21, 19, false)

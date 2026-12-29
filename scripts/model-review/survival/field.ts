@@ -1,6 +1,6 @@
 import type { Point } from '../house/map.ts'
 import { altitude, extent, terrainHit } from './land.ts'
-import { gates, overlaps, type Solid, solids } from './venues.ts'
+import { gates, overlaps, pillar, type Solid, solids, stageCover } from './venues.ts'
 
 const cell = 10,
   count = (2 * extent) / cell
@@ -12,10 +12,10 @@ const offset = (v: number) => Math.min(side - 1, Math.max(0, Math.floor((v + ext
 const index = (x: number, z: number) => offset(x) + side * offset(z)
 const coord = (i: number) => stride * (i + 0.5) - extent
 const spot = (k: number) => ({ x: coord(k % side), z: coord(Math.floor(k / side)) })
-function register(b: Solid) {
+function register(b: Solid, grid = bins) {
   for (let x = bucket(b.x - b.w * 0.5 - 5); x <= bucket(b.x + b.w * 0.5 + 5); x++)
     for (let z = bucket(b.z - b.d * 0.5 - 5); z <= bucket(b.z + b.d * 0.5 + 5); z++)
-      bins[x + z * count].push(b)
+      grid[x + z * count].push(b)
 }
 // Match the level panels and continuous chain cap in props.backstop.
 const panelSpacing = 8,
@@ -31,11 +31,55 @@ for (const b of solids) {
     register({ ...panel, y: altitude(panel.x, panel.z), h: railHeight })
   }
 }
+const shotBins = bins.map((bin) => bin.slice())
+for (const b of stageCover) register(b, shotBins)
 const near = (p: Point) => bins[bucket(p.x) + count * bucket(p.z)]
 // Match slide() in house/map.ts. Flush contact allows retreat and tangential movement.
 const contactTolerance = 1e-8
 const legal = (p: Point, r: number) =>
   Math.max(Math.abs(p.x), Math.abs(p.z)) <= extent - r + contactTolerance
+
+// Outward normals of the Bone Orchard pipe faces after the stage turn.
+const pillarFaces = Array.from({ length: pillar.sides }, (_, i) => {
+  const angle = ((2 * i + 1) * Math.PI) / pillar.sides
+  return { x: -Math.cos(angle), z: Math.sin(angle) }
+})
+const inset = Math.cos(Math.PI / pillar.sides)
+
+function stageEntry(
+  b: Solid,
+  px: number,
+  pz: number,
+  x: number,
+  z: number,
+  r: number,
+  eye: number,
+  slope: number,
+  start: number,
+  end: number,
+) {
+  const top = b.y + b.h
+  if (slope > 0) {
+    start = Math.max(start, (b.y - eye) / slope)
+    end = Math.min(end, (top - eye) / slope)
+  } else if (slope < 0) {
+    start = Math.max(start, (top - eye) / slope)
+    end = Math.min(end, (b.y - eye) / slope)
+  } else if (eye < b.y || eye > top) return Infinity
+  if (start > end) return Infinity
+  if (!b.pillar) return start
+  const taper = ((pillar.foot - pillar.tip) * inset) / b.h
+  const radius = pillar.foot * inset + r - (eye - b.y) * taper
+  for (const n of pillarFaces) {
+    const gap = radius + px * n.x + pz * n.z
+    const rate = x * n.x + z * n.z + slope * taper
+    if (rate < 0) start = Math.max(start, gap / rate)
+    else if (rate > 0) end = Math.min(end, gap / rate)
+    else if (gap < 0) return Infinity
+    if (start > end) return Infinity
+  }
+  return start
+}
 
 function entryDistance(
   b: Solid,
@@ -60,15 +104,16 @@ function entryDistance(
     d = (pz - hz) / z,
     e = (pz + hz) / z
   const top = b.y + b.h
-  const start = Math.max(
-    0,
-    Math.min(a, c),
-    Math.min(d, e),
-    eye !== undefined && slope < 0 ? (top - eye) / slope : 0,
-  )
-  if (start > Math.min(Math.max(a, c), Math.max(d, e))) return Infinity
-  if (eye !== undefined && slope >= 0 && eye + start * slope > top) return Infinity
-  return start
+  const start = Math.max(0, Math.min(a, c), Math.min(d, e))
+  const end = Math.min(Math.max(a, c), Math.max(d, e))
+  if (start > end) return Infinity
+  if (eye === undefined) return start
+  if (b.kind === 'foundation') return stageEntry(b, px, pz, x, z, r, eye, slope, start, end)
+  if (slope < 0) {
+    const hit = Math.max(start, (top - eye) / slope)
+    return hit > end ? Infinity : hit
+  }
+  return eye + start * slope > top ? Infinity : start
 }
 
 export function battlefield() {
@@ -92,11 +137,12 @@ export function battlefield() {
     if (Math.abs(x) <= Number.EPSILON) x = 0
     if (Math.abs(z) <= Number.EPSILON) z = 0
     let hit = eye === undefined ? limit : terrainHit(p, x, z, eye, slope, limit)
+    const grid = eye === undefined ? bins : shotBins
     const span = Math.max(0.5, 9.9 - 2 * r) / Math.max(0.001, Math.abs(x), Math.abs(z))
     let previous: Solid[] | undefined
     for (let t = 0; t < hit; t += span) {
       const mid = t + Math.min(span, hit - t) * 0.5
-      const candidates = bins[bucket(p.x + x * mid) + count * bucket(p.z + z * mid)]
+      const candidates = grid[bucket(p.x + x * mid) + count * bucket(p.z + z * mid)]
       if (candidates === previous) continue
       previous = candidates
       for (const b of candidates) {
