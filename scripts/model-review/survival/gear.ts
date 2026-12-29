@@ -71,7 +71,7 @@ export const gear: Record<Choice, [string, string]> = {
   chain: ['Chain Reaction', 'Gun kills burst into shrapnel.'],
   feed: ['Belt from Hell', 'Both guns draw from unlimited reserves. +45% reload speed.'],
   ruin: ['Wall of Death', 'Close gun and suit kills double the damage of your next shot.'],
-  gain: ['Gain Stage', '+6% to all damage dealt. Stacks each time.'],
+  gain: ['Gain Stage', 'Stacks each time.'],
   aegis: ['Blast Shield', 'Block incoming damage for 10 seconds.'],
   repair: ['Pit Stop', 'Repair 45 HP and refill both weapons.'],
   cache: ['Scrap Heap', 'Bank 25 scrap and pull in all loose pickups.'],
@@ -89,7 +89,16 @@ export const upgradeLabel = (id: Choice, level: number) => {
   if (isRig(id) && level === 4) return rigs[id][2]
   return gear[id][0]
 }
-export function description(id: Choice, level: number) {
+const fullGainPicks = 40
+export function gainPercent(picks: number) {
+  const full = Math.min(picks, fullGainPicks)
+  return full * 6 + (picks - full)
+}
+export function description(id: Choice, level: number, boost: number) {
+  if (id === 'gain') {
+    const increase = gainPercent(boost + 1) - gainPercent(boost)
+    return `+${increase}% to all damage dealt. ${gear[id][1]}`
+  }
   if (!isRig(id) || level === 1) return gear[id][1]
   if (level === 4) return rigs[id][3]
   return {

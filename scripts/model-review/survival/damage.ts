@@ -1,5 +1,6 @@
 import { clear, distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
+import { gainPercent } from './gear.ts'
 import { terrain } from './land.ts'
 import { drop, heal, tell } from './rewards.ts'
 import { cast, levelY, type Source, tank } from './roster.ts'
@@ -213,7 +214,7 @@ export function hit(
 ) {
   if (f.hp <= 0 || !f.live || f.spawn > 0 || g.run.bossDown) return
   const armor = guarded(f, from, source, precision)
-  const dmg = Math.min(f.hp, amount * (armor ? 0.25 : 1) * (1 + g.run.boost * 0.06))
+  const dmg = Math.min(f.hp, amount * (armor ? 0.25 : 1) * (1 + gainPercent(g.run.boost) / 100))
   f.hp -= dmg
   const direct = isDirect(source)
   const r = g.run

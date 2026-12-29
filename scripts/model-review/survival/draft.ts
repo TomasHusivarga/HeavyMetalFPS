@@ -1,14 +1,14 @@
 import {
-  capacity,
   type Choice,
+  capacity,
   description,
   isRelic,
   isRig,
   type Reward,
   upgradeLabel,
-} from './gear'
-import { insignia } from './insignia'
-import type { Run } from './run'
+} from './gear.ts'
+import { insignia } from './insignia.ts'
+import type { Run } from './run.ts'
 
 const labels: Record<Reward, string> = {
   level: 'Level up',
@@ -44,7 +44,7 @@ function offerCard(r: Run, key: Choice, index: number) {
     '<strong>' +
     upgradeLabel(key, tier) +
     '</strong><span>' +
-    description(key, tier) +
+    description(key, tier, r.boost) +
     '</span>'
   return button
 }

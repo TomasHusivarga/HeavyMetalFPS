@@ -1,8 +1,17 @@
 import { distance, type Point } from '../house/map.ts'
 import type { Game, Session } from '../house/rules.ts'
-import { capacity, circuits, gear, isRig, maxHealth, upgradeLabel, upgrades } from './gear.ts'
-import { districtAt, districts, extent, local, road, roadPoint } from './land.ts'
 import { earnings } from './career.ts'
+import {
+  capacity,
+  circuits,
+  gainPercent,
+  gear,
+  isRig,
+  maxHealth,
+  upgradeLabel,
+  upgrades,
+} from './gear.ts'
+import { districtAt, districts, extent, local, road, roadPoint } from './land.ts'
 import { buildings, gates, solids } from './venues.ts'
 import { available, waypoint } from './waypoint.ts'
 
@@ -148,7 +157,7 @@ function equipment({ run, hp }: Session) {
     <h3>Automatic rigs</h3><div class="chart-list">${ranks(true)}</div>
     <h3>Suit mods</h3><div class="chart-list">${ranks(false) || 'None equipped'}</div>
     <h3>Relics</h3><div class="chart-list">${relics || 'None collected'}</div>
-    ${run.boost ? `<h3>Gain Stage · +${run.boost * 6}% damage</h3>` : ''}`
+    ${run.boost ? `<h3>Gain Stage · +${gainPercent(run.boost)}% damage</h3>` : ''}`
 }
 
 export function chart() {
