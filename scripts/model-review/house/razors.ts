@@ -38,7 +38,7 @@ export async function spawn(scene: Scene, data: Uint8Array, count = spawns.lengt
     m.makeGeometryUnique()
     const skin = m.material as PBRMaterial
     for (const l of actorLights) l.includedOnlyMeshes.push(m)
-    for (const l of scene.lights) if (l.name === 'stage') l.excludedMeshes.push(m)
+    for (const l of scene.lights) if (l.name.toLowerCase() === 'stage') l.excludedMeshes.push(m)
     skin.maxSimultaneousLights = 8
     for (const layer of scene.effectLayers) if (layer instanceof GlowLayer) layer.addExcludedMesh(m)
     skin.emissiveColor.set(0, 0, 0)

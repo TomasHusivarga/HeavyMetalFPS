@@ -7,7 +7,7 @@ const program = await build({
   stdin: {
     resolveDir: resolve('scripts/model-review'),
     contents: `
-      export {FreeCamera,NullEngine,Scene,StandardMaterial,Vector3} from '@babylonjs/core'
+      export {FreeCamera,NullEngine,Scene,SpotLight,StandardMaterial,Vector3} from '@babylonjs/core'
       export {spawn} from './house/razors'
       export {enemySlot} from './survival/roster'
     `,
@@ -20,7 +20,8 @@ const program = await build({
 })
 const mod = {}
 new Function('module', 'exports', program.outputFiles[0].text)(mod, {})
-const { FreeCamera, NullEngine, Scene, StandardMaterial, Vector3, spawn, enemySlot } = mod.exports
+const { FreeCamera, NullEngine, Scene, SpotLight, StandardMaterial, Vector3, spawn, enemySlot } =
+  mod.exports
 const engine = new NullEngine({ renderWidth: 1920, renderHeight: 1080 })
 const scene = new Scene(engine)
 scene.useRightHandedSystem = true
@@ -28,6 +29,9 @@ new StandardMaterial('contact', scene)
 const camera = new FreeCamera('eyes', new Vector3(0, 2.74, 0), scene)
 const aim = (z) => camera.setTarget(new Vector3(0, 2.74, z))
 const data = readFileSync('outputs/pit-razor-hd/Pit-Razor-combat.glb')
+const lights = ['Stage', 'stage', 'Muzzle'].map(
+  (id) => new SpotLight(id, Vector3.Up(), Vector3.Down(), 0.48, 18, scene),
+)
 const draw = await spawn(scene, new Uint8Array(data), 2)
 const actor = (z) => Object.assign(enemySlot({ x: 0, z }, 0), { speed: 5, age: 1 })
 const foes = [actor(-32), actor(32)]
@@ -39,6 +43,10 @@ for (const pair of [bodies, hair]) {
   assert.equal(pair.length, 2)
   assert.notEqual(pair[0].geometry, pair[1].geometry)
   for (const mesh of pair) {
+    assert.deepEqual(
+      lights.filter((l) => l.canAffectMesh(mesh)).map((l) => l.name),
+      ['Muzzle'],
+    )
     const update = mesh.updateVerticesData.bind(mesh)
     mesh.updateVerticesData = (kind, values, ...args) => {
       if (kind === 'position') bytes += values.byteLength
