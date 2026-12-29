@@ -55,7 +55,8 @@ export function sunlight(scene: Scene) {
 }
 
 function localCasters(shadows: ShadowGenerator) {
-  const map = shadows.getShadowMap()!
+  const map = shadows.getShadowMap()
+  if (!map) return
   const planes = Frustum.GetPlanes(shadows.getTransformMatrix())
   const local: AbstractMesh[] = []
   map.getCustomRenderList = (_, meshes, count) => {
@@ -106,32 +107,19 @@ export function atmosphere(scene: Scene, camera: FreeCamera, wide = false) {
   const caps = engine.getCaps()
   for (const m of scene.materials)
     if (m instanceof StandardMaterial && !m.disableLighting) m.maxSimultaneousLights = 8
-  if (location.hash === '#lite' || (engine as Engine).webGLVersion < 2 || !caps.textureFloatRender)
-    return () => {}
-  const sun = scene.getLightByName('sun') as DirectionalLight
-  const shadows = new ShadowGenerator(2048, sun)
-  shadows.usePoissonSampling = true
-  shadows.bias = 0.00088
-  shadows.normalBias = 0.054
-  shadows.setDarkness(0.29)
-  for (const m of scene.meshes) {
-    if (
-      m.name === 'spatter' ||
-      (wide &&
-        (m.name.startsWith('Horizon') ||
-          m.name.startsWith('Loot') ||
-          m.name.startsWith('Signal'))) ||
-      m.renderingGroupId ||
-      m.infiniteDistance ||
-      !m.material ||
-      m.material.alpha < 1 ||
-      !m.getTotalVertices()
-    )
-      continue
-    m.receiveShadows = true
-    if (!['road', 'Deck span', 'lift'].includes(m.material.name)) shadows.addShadowCaster(m, false)
+  if ((engine as Engine).webGLVersion < 2 || !caps.textureFloatRender) return () => {}
+  let update: ReturnType<typeof effects> | undefined
+  return (g: Game, simple = location.hash === '#lite') => {
+    if (!simple) update ??= effects(scene, camera, wide)
+    update?.(g, simple)
   }
-  if (wide) localCasters(shadows)
+}
+
+function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
+  const engine = scene.getEngine()
+  const caps = engine.getCaps()
+  const sun = scene.getLightByName('sun') as DirectionalLight
+  const shadows = sunlightShadows(scene, sun, wide)
   const gl = wide && caps.depthTextureExtension && engine.getRenderingCanvas()?.getContext('webgl2')
   const depth = gl
     ? null
@@ -181,8 +169,39 @@ export function atmosphere(scene: Scene, camera: FreeCamera, wide = false) {
       e.setColor3('weather', scene.fogColor)
     }
   }
-  return (g: Game) => {
+  return (g: Game, simple: boolean) => {
+    if (scene.shadowsEnabled === simple) {
+      scene.shadowsEnabled = scene.postProcessesEnabled = !simple
+      if (depth) depth.enabled = !simple
+    }
     clock = g.time + g.exit
     power = Number(g.power)
   }
+}
+
+function sunlightShadows(scene: Scene, sun: DirectionalLight, wide: boolean) {
+  const shadows = new ShadowGenerator(2048, sun)
+  shadows.usePoissonSampling = true
+  shadows.bias = 0.00088
+  shadows.normalBias = 0.054
+  shadows.setDarkness(0.29)
+  for (const m of scene.meshes) {
+    if (
+      m.name === 'spatter' ||
+      (wide &&
+        (m.name.startsWith('Horizon') ||
+          m.name.startsWith('Loot') ||
+          m.name.startsWith('Signal'))) ||
+      m.renderingGroupId ||
+      m.infiniteDistance ||
+      !m.material ||
+      m.material.alpha < 1 ||
+      !m.getTotalVertices()
+    )
+      continue
+    m.receiveShadows = true
+    if (!['road', 'Deck span', 'lift'].includes(m.material.name)) shadows.addShadowCaster(m, false)
+  }
+  if (wide) localCasters(shadows)
+  return shadows
 }

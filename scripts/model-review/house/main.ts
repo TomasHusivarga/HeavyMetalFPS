@@ -12,6 +12,7 @@ import { createRun } from '../survival/run'
 import { salvage } from '../survival/salvage'
 import { threats } from '../survival/threats'
 import { type Mode, navigation } from '../tour/menu'
+import { optionsMenu, preferences, viewAngle } from '../tour/preferences'
 import { armory } from './armory'
 import { weapon } from './gun'
 import { hall } from './hall'
@@ -220,8 +221,13 @@ function controls(reset: () => void) {
   document.onmousemove = (e) => {
     if (state !== 'play' || g.exit || (!document.pointerLockElement && !(e.buttons & 2))) return
     if (isLookSpike(e)) return
-    g.yaw += e.movementX * radiansPerPixel
-    g.pitch = Math.max(-1.55, Math.min(1.32, g.pitch - e.movementY * radiansPerPixel))
+    const scale = Math.min(
+      radiansPerPixel * (preferences.sensitivity / 100),
+      Math.PI / 4 / Math.hypot(e.movementX, e.movementY),
+    )
+    const pitch = e.movementY * scale * (preferences.invert ? 1 : -1)
+    g.yaw += e.movementX * scale
+    g.pitch = Math.max(-1.55, Math.min(1.32, g.pitch + pitch))
   }
   canvas.oncontextmenu = (e) => e.preventDefault()
 }
@@ -263,6 +269,15 @@ const engine = new Engine(canvas, true)
 const sound = mix(files)
 const nav = navigation(changeTrack, roadieBody)
 let razor: Promise<Uint8Array> | undefined
+let resized = false
+let fieldOfView = 1.12
+
+function configure() {
+  engine.setHardwareScalingLevel(100 / preferences.scale)
+  sound.levels(preferences.music / 100, preferences.effects / 100)
+  fieldOfView = viewAngle(preferences.fov)
+  resized = true
+}
 
 function changeTrack(next: Mode) {
   state = 'title'
@@ -288,7 +303,6 @@ function changeTrack(next: Mode) {
   })
 }
 async function start() {
-  let resized = false
   window.onresize = () => {
     engine.resize()
     resized = true
@@ -329,25 +343,19 @@ async function start() {
     sound.emit(g, ...e)
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   let intro = 0,
     frameAge = 0
   controls(() => {
     rest = 0
     fx.reset()
   })
-  function render(dt: number) {
-    resized = false
-    const preview = state === 'title'
-    room(g)
-    razors(g, dt, preview)
-    if (!preview && survival(g)) for (const draw of cues) draw(g)
-    gun(g)
-    jaw(g, preview)
-    camera.fov = preview
-      ? Math.max(0.94, 1.3 / Math.max(1, engine.getAspectRatio(camera)))
-      : 1.12 - 0.23 * g.aim
-    fx.update(dt, g.exit)
+  function framePlayer(preview: boolean) {
+    if (preview) {
+      camera.position.set(0, 1.35, 29.3)
+      camera.setTarget(new V(0, 1.53, 25.44))
+      return -0.12
+    }
+    const reduced = preferences.reduced
     camera.position.set(
       g.player.x,
       g.y -
@@ -361,22 +369,29 @@ async function start() {
     )
     const turn = Math.min(1, g.exit * 1.35)
     const reveal = turn * turn * (3 - 2 * turn)
-    const pitch = !preview
-      ? (g.pitch + recoil(g) * (reduced ? 0.32 : 1) + 0.047 * g.hurt) * (1 - reveal) +
-        (0.05 - 0.38 * Math.max(0, Math.min(1, g.exit - 1.42))) * reveal
-      : 0.23
+    const pitch =
+      (g.pitch + recoil(g) * (reduced ? 0.32 : 1) + (reduced ? 0 : 0.047 * g.hurt)) * (1 - reveal) +
+      (0.05 - 0.38 * Math.max(0, Math.min(1, g.exit - 1.42))) * reveal
     const endYaw = Math.PI
-    const yaw = !preview
-      ? g.yaw - reveal * Math.atan2(Math.sin(g.yaw - endYaw), Math.cos(g.yaw - endYaw))
-      : -0.12
-    hero.pose(g, dt, preview, yaw, intro)
-    if (preview) {
-      camera.position.set(0, 1.35, 29.3)
-      camera.setTarget(new V(0, 1.53, 25.44))
-    } else
-      camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))
+    const yaw = g.yaw - reveal * Math.atan2(Math.sin(g.yaw - endYaw), Math.cos(g.yaw - endYaw))
+    camera.setTarget(camera.position.add(new V(Math.sin(yaw), Math.tan(pitch), -Math.cos(yaw))))
+    return yaw
+  }
+  function render(dt: number) {
+    resized = false
+    const preview = state === 'title'
+    room(g)
+    razors(g, dt, preview)
+    gun(g)
+    jaw(g, preview)
+    camera.fov = preview
+      ? Math.max(0.94, 1.3 / Math.max(1, engine.getAspectRatio(camera)))
+      : fieldOfView - 0.23 * g.aim
+    fx.update(dt, g.exit)
+    hero.pose(g, dt, preview, framePlayer(preview), intro)
+    if (!preview && survival(g)) for (const draw of cues) draw(g)
     monsters?.(g, preview)
-    air(g)
+    air(g, preferences.simple)
     scene.render()
   }
   render(0.016)
@@ -385,19 +400,19 @@ async function start() {
   button.disabled = false
   button.textContent = arena ? 'Start run' : 'Enter the pit'
   nav.ready()
+  function idle(dt: number) {
+    if (document.hidden) return
+    if (resized) return render(0)
+    if (state !== 'title' || preferences.reduced || intro >= 5.35) return
+    frameAge += dt
+    if (frameAge < 1 / 30 - 1e-8) return
+    intro += Math.min(frameAge, 0.08)
+    render(dt)
+    frameAge = 0
+  }
   engine.runRenderLoop(() => {
     const dt = Math.min(0.08, engine.getDeltaTime() / 1000)
-    if (state !== 'play') {
-      if (state === 'title' && !document.hidden) {
-        frameAge += dt
-        if (resized || (!reduced && intro < 5.35 && frameAge >= 1 / 30 - 1e-8)) {
-          intro += Math.min(frameAge, 0.08)
-          render(dt)
-          frameAge = 0
-        }
-      }
-      return
-    }
+    if (state !== 'play') return idle(dt)
     rest += dt
     while (rest >= 1 / 120 - 1e-8 && !g.run?.offer && g.result === 'playing') {
       advance(1 / 120)
@@ -413,4 +428,5 @@ async function start() {
 const legacy = location.hash.startsWith('#house:')
 if (legacy)
   history.replaceState(null, '', location.pathname + location.search + location.hash.slice(7))
+optionsMenu(configure)
 changeTrack(legacy ? 'house' : 'survival')

@@ -70,9 +70,37 @@
 <nav id="backstage" aria-label="Game menu">
  <button id="tracks" disabled>House Lights</button>
  <button id="armory" disabled>Armory &amp; sound</button>
+ <button id="options" aria-haspopup="dialog">Settings</button>
  <a id="models" href="Dakka-Showcase.html">Model showcase</a>
 </nav>
 <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Q</b> Rush</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>LMB / RMB</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
+<dialog id="preferences" aria-labelledby="settings-title">
+ <form method="dialog">
+  <header><h2 id="settings-title">Settings</h2><button type="submit" id="apply-options">Apply</button></header>
+  <div class="channels">
+   <fieldset>
+    <legend>Controls</legend>
+    <label for="sensitivity">Mouse sensitivity <output for="sensitivity"></output><input type="range" id="sensitivity" min="25" max="200" step="5"></label>
+    <label for="fov">Field of view <output for="fov"></output><input type="range" id="fov" min="84" max="110" step="2"></label>
+    <label><input id="invert" type="checkbox">Invert vertical look</label>
+    <label><input id="reduced" type="checkbox">Reduce camera motion</label>
+   </fieldset>
+   <div>
+    <fieldset>
+     <legend>Graphics</legend>
+     <label for="scale">Render scale <output for="scale"></output><input type="range" id="scale" min="60" max="125" step="5"></label>
+     <label><input type="checkbox" id="simple">Lightweight graphics</label>
+    </fieldset>
+    <fieldset>
+     <legend>Sound</legend>
+     <label for="music">Music <output for="music"></output><input type="range" id="music" min="0" max="100" step="5"></label>
+     <label for="effects">Effects <output for="effects"></output><input type="range" id="effects" min="0" max="100" step="5"></label>
+    </fieldset>
+   </div>
+  </div>
+  <footer><button type="button" id="reset-options">Restore defaults</button><span><kbd>Esc</kbd> Cancel</span></footer>
+ </form>
+</dialog>
 <dialog id="setup" aria-labelledby="setup-title">
  <header><h2 id="setup-title">Loadout</h2><button id="back">Done</button></header>
  <h3>Opening rig</h3>

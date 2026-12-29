@@ -40,7 +40,7 @@
 }
 #loadout small { margin-bottom:.2em }
 #actions button { position:relative }
-#setup, #draft {
+#setup, #draft, #preferences {
   --edge: #957154;
   margin:auto;
   padding:clamp(16px,3.8vmin,60px);
@@ -51,16 +51,16 @@
   border:1px solid var(--edge);
   box-shadow:0 2.4vh 12vh #000b, inset 0 0 0 4px #0e0a09, inset 0 0 0 5px #634a3c;
 }
-#setup::backdrop, #draft::backdrop { background:#070309ba }
-#setup header, #draft header { display:flex; align-items:center; justify-content:space-between; gap:1em }
-#setup h2, #draft h2 {
+#setup::backdrop, #draft::backdrop, #preferences::backdrop { background:#070309ba }
+#setup header, #draft header, #preferences header, #preferences footer { display:flex; align-items:center; justify-content:space-between; gap:1em }
+#setup h2, #draft h2, #preferences h2 {
   margin:0;
   font:400 clamp(29px,min(5.4vw,7.5vh),88px)/1 var(--iron);
   transform:skew(-8deg);
   text-shadow:2px 3px #781c10;
 }
 #setup h3 { margin:2em 0 .76em; font-size:clamp(12px,min(1.2vw,2.1vh),22px) }
-#setup header button, #draft header button { font-size:clamp(15px,2.25vh,26px); white-space:nowrap; position:relative }
+#setup header button, #draft header button, #preferences button { font-size:clamp(15px,2.25vh,26px); white-space:nowrap; position:relative }
 #rigs, #difficulty, #cards { display:grid; gap:clamp(6px,1vw,22px); grid-template-columns:repeat(3,minmax(0,1fr)) }
 #rigs { grid-template-columns:repeat(5,minmax(0,1fr)) }
 #cards { margin:3.1vh 0 2vh }
@@ -127,7 +127,43 @@
 @media (max-width: 760px), (max-height: 570px) {
   #backstage { gap: .5em .9em; max-width: 90vw; margin-top: 2vh; font-size: 14px }
 }
-@media (max-height: 430px) {
+#preferences {
+  width: min(94vw, 128vh, 1320px);
+  font: 600 clamp(14px, min(1.3vw, 2.4vh), 24px)/1.22 Arial, sans-serif;
+}
+.channels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5%;
+  margin: 3.6vh 0;
+  text-transform: none;
+}
+.channels fieldset { margin: 0; min-width: 0; padding: 0; border: 0 }
+.channels fieldset + fieldset { margin-top: 3vh }
+.channels legend {
+  width: 100%;
+  color: #ff9555;
+  font: 400 1.33em/1.26 var(--iron);
+  letter-spacing: .075em;
+  padding: 0 0 .24em;
+  border-bottom: 1px solid #916447;
+}
+.channels label { display: flex; flex-wrap: wrap; align-items: center; gap: .45em; margin-top: 1.04em }
+.channels output { margin-left: auto; font: bold .98em Consolas, monospace; color: #ffbf78 }
+.channels input { accent-color: #ff7232; margin: 0; cursor: pointer }
+.channels input:focus-visible { outline: 2px solid ivory; outline-offset: 3px }
+.channels input[type=range] { height: 1.2em; width: 100%; flex: 1 0 100% }
+.channels input[type=checkbox] { width: 1.45em; height: 1.45em }
+#preferences #reset-options {
+  background: linear-gradient(#291e18b3,#100c0cd9), var(--surface) left top/220% auto;
+  box-shadow: inset 0 1px #a69274, inset 0 -2px #504439;
+}
+#preferences footer { color: #dbb597; font: bold .86em Consolas, monospace }
+#preferences kbd { color: #fff1d2 }
+@media (max-width: 630px) {
+  .channels { grid-template-columns: 1fr; gap: 3vh }
+  .channels label { margin-top: .8em }
+  #preferences { width: min(94vw, 500px) }
 }
 @media (max-width: 520px) {
   #veil { padding-bottom: 14vh; overflow-y:auto }
