@@ -1,9 +1,11 @@
-from pathlib import Path
-from math import sin, cos, tau, pi
 import random
+from math import cos, pi, sin, tau
+from pathlib import Path
+
 import bpy
 import numpy as np
-from mathutils import Vector as V, noise
+from mathutils import Vector as V
+from mathutils import noise
 
 root = Path(__file__).resolve().parents[3]
 assert root == Path.cwd() and not bpy.data.filepath
@@ -128,9 +130,10 @@ def tube(points,radii,color=slate,mat=hide,n=12,axis=Y,depth=1,rough=.045,angle=
     phase = random.random()*tau
     length = 0
     prev = 0
+    a = None
     for i,(p,r) in enumerate(zip(points,radii)):
         tangent = (points[min(i+1,len(points)-1)]-points[max(0,i-1)]).normalized()
-        if i==0:
+        if a is None:
             b = tangent.cross(axis if abs(tangent.dot(axis))<.96 else X).normalized()
         else:
             b = tangent.cross(a).normalized()
@@ -181,7 +184,7 @@ for i in range(10):
     arc((0,y-.18,z-.13),(0,y+.045,z+.18),(0,.074,0),.145,stone,hide,1.12,12)
 for side in (-1,1):
     s = side
-    def P(x,y,z):
+    def P(x,y,z,s=s):
         return V((s*x,y,z))
     part = body
     lobe(P(.24,.23,1.3),P(.76,.19,3.15),.41,slate,hide,1.12,18)
@@ -247,7 +250,7 @@ for side in (-1,1):
         lobe(elbow+offset*.19,wrist+offset*.22+u*.18,.067,red if i%3 else blood,wet,1,8,X)
         if i%2==0:
             lobe(elbow+offset*.158-u*.112,wrist+offset*.31-u*.182,.138,stone if i%4 else slate,hide,1,12,X)
-    def band(mid,r,h):
+    def band(mid,r,h,u=u):
         tube([mid+u*h*t for t in (-.5,-.4,.4,.5)],[r-.027,r,r,r-.027],
              [silver,metal,metal,silver],iron,10,X,1,0,pi/10)
     band(wrist-u*.215,.373,.164)

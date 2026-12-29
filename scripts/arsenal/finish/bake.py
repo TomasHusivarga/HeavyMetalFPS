@@ -2,11 +2,10 @@ import math
 import sys
 from pathlib import Path
 
-import bpy
 import bmesh
+import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]

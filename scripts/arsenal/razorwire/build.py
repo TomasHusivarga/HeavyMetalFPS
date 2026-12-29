@@ -1,10 +1,11 @@
-from pathlib import Path
-from math import sin, cos, pi, tau
-from random import Random
 import json
 import struct
-import bpy
+from math import cos, pi, sin, tau
+from pathlib import Path
+from random import Random
+
 import bmesh
+import bpy
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 
@@ -201,7 +202,7 @@ for s in (-1, 1):
                 (.694,.389+.043*d,.416+.043*h,.023),
                 (.824,.523,.506,.012)]
         strand([(s*x,y,z,r) for x,y,z,r in path],
-               lambda i,j: (.46,.043,.039) if j==2 else (blood if k%3 else meat), n=7)
+               lambda i,j,k=k: (.46,.043,.039) if j==2 else (blood if k%3 else meat), n=7)
     for k in range(4):
         path = [(.135,-.084,.11,.025), (.265,-.04,.253+.038*k,.021),
                 (.39,.035,.329+.059*k,.019), (.565,.203,.353+.045*k,.019),

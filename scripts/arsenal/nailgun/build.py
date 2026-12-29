@@ -212,7 +212,7 @@ for y in (-688, -407):
     sleeve(0, 0, y+8, y+17, 127, 120, edge, 10, 2)
 for i in range(10):
     a = pi/10 + i*pi/5
-    def shell(y, r):
+    def shell(y, r, a=a):
         return r*sin(a), y, r*cos(a)
     for j in range(5):
         box(shell(-608+42*j, 108), (53, 26, 6), black, 2, iron, (0, a, 0))
@@ -298,7 +298,7 @@ pipe((0, 472, 58), (0, 484, 58), 13, iron, 10, 2)
 pipe((0, 483, 58), (0, 487, 58), 7, gold, 6)
 plate(1, 472, 4, [(2, 32), (-15, 18), (-6, 18), (-11, 6), (11, 23), (2, 23)], black)
 for s in (-1, 1):
-    def mirror(contour):
+    def mirror(contour, s=s):
         return [(s*x,z) for x,z in contour]
     plate(1, 419, 74, mirror([(42, -41), (90, 47), (110, 97), (153, 171),
                                (153, 82), (124, -38), (66, -114), (16, -124)]), iron, 8, edge)

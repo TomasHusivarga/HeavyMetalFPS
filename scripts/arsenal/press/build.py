@@ -6,7 +6,8 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector as V
+from mathutils import Matrix
+from mathutils import Vector as V
 
 root = Path(__file__).resolve().parents[3]
 assert root == Path.cwd() and not bpy.data.filepath
@@ -420,7 +421,7 @@ for i, a in enumerate(circle(42)):
 
 part = frame
 for s in (-1, 1):
-    def mask(points, y, depth, material):
+    def mask(points, y, depth, material, s=s):
         plate([(s*x, origin.z+z) for x, z in points], origin.y+y, depth, material)
 
     mask([(0, 2.49), (.57, 2.32), (1.43, 2.73), (1.32, 3.1), (.31, 3.12)],

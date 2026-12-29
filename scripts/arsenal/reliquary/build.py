@@ -1,7 +1,8 @@
 import json
 import random
 import struct
-from math import cos, sin, pi, tau
+from itertools import pairwise
+from math import cos, pi, sin, tau
 from pathlib import Path
 
 import bmesh
@@ -111,9 +112,10 @@ def loft(rows, finish, closed=False):
 def tube(points, radius, finish, n=7, loop=False):
     p = list(map(V, points))
     rows = []
+    u = None
     for i, v in enumerate(p):
         t = (p[(i+1) % len(p) if loop else min(i+1, len(p)-1)] - p[i-1 if loop or i else 0]).normalized()
-        u = t.orthogonal().normalized() if i == 0 else (u-t*t.dot(u)).normalized()
+        u = t.orthogonal().normalized() if u is None else (u-t*t.dot(u)).normalized()
         w = t.cross(u)
         r = radius[i] if isinstance(radius, list) else radius
         rows.append([v+r*(cos(tau*j/n)*u+sin(tau*j/n)*w) for j in range(n)])
@@ -148,7 +150,7 @@ panel([(x, .018, z) for x, z in outline], .31, ash, .055)
 for y, scale, width, finish in [(.29, 1, .036, trim), (.327, .88, .024, oxide), (.335, .81, .014, trim), (.026, 1, .034, oxide)]:
     tube([(x*scale, y, 1+(z-1)*scale) for x, z in outline], width, finish, loop=True)
 for s in (-1, 1):
-    for (x, z), (xx, zz) in zip(shape, shape[1:]):
+    for (x, z), (xx, zz) in pairwise(shape):
         for i in range(1, 1+round((abs(z-zz)+abs(x-xx))*6)):
             t = i/(1+round((abs(z-zz)+abs(x-xx))*6))
             stud((s*(x+(xx-x)*t), .324, z+(zz-z)*t))
@@ -261,7 +263,7 @@ def chain(s, side):
         t = i/100
         path.append(origin + V((s*(1.015*t+.173*sin(pi*t)), -.46*t, .355*sin(pi*t)+rise*t-.302*t*t)))
     lengths = [0]
-    for a, b in zip(path, path[1:]):
+    for a, b in pairwise(path):
         lengths.append(lengths[-1]+(b-a).length)
     count = round(lengths[-1]/.129)
     pitch = lengths[-1]/count

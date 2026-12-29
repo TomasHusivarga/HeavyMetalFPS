@@ -1,10 +1,11 @@
-from math import cos, sin, tau, pi
+from math import cos, pi, sin, tau
 from pathlib import Path
 from random import Random
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector as V, noise
+from mathutils import Matrix, noise
+from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[3]

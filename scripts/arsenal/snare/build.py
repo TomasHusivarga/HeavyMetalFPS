@@ -1,10 +1,12 @@
-import bpy
-import bmesh
 import random
-import numpy as np
-from math import sin, cos, pi, tau
+from math import cos, pi, sin, tau
 from pathlib import Path
-from mathutils import Vector as V, noise
+
+import bmesh
+import bpy
+import numpy as np
+from mathutils import Vector as V
+from mathutils import noise
 
 root = Path(__file__).resolve().parents[3]
 out = root / 'outputs/arsenal/snare'
@@ -190,7 +192,7 @@ for s in (-1,1):
         for size,k,x in [(4.8,leather,20),(3.8,steel,21),(2.1,edge,23)]:
             sweep(head,k,[(s*(x-2),-36,z,size),(s*(x+1),-36,z,size),(s*(x+1.6),-36,z,size*.8)],10,Z)
 for o,sign in [(head,1),(jaw,-1)]:
-    def rail(t):
+    def rail(t,sign=sign):
         return V((19.5*sin(t),-35-39*cos(t),221+sign*(8+7*cos(t))-(2 if sign<0 else 0)))
     angles = [(i/56-.5)*pi for i in range(57)]
     sweep(o,steel,[(*rail(t),4.4,2) for t in angles],8,Z,True)
@@ -330,7 +332,7 @@ for s in (-1,1):
 previous = next(o for o in batches if o.name=='Grip')
 for i in range(7):
     p = V((-86+.25*i*i,-40-i*1.6,117-i*9.6))
-    link = pivot('Cable %02d'%i,p,previous)
+    link = pivot(f'Cable {i:02d}',p,previous)
     a = .24+i*pi/2
     ring(link,steel,p,V((cos(a),sin(a),0)),V((-.05*i,.16,1)).normalized(),4.3,6.6,1.45)
     previous = link
@@ -354,7 +356,7 @@ for owner,(verts,faces,colors,slots) in batches.items():
         continue
     mesh = bpy.data.meshes.new(owner.name)
     mesh.from_pydata(verts,[],faces)
-    keys = sorted(set(k for k,_ in slots))
+    keys = sorted({k for k,_ in slots})
     for k in keys:
         mesh.materials.append(mats[k])
     for f,(k,smooth) in zip(mesh.polygons,slots):

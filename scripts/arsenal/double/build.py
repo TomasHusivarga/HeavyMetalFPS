@@ -1,7 +1,7 @@
-from math import cos, sin, tau
-from pathlib import Path
 import json
 import struct
+from math import cos, sin, tau
+from pathlib import Path
 
 import bmesh
 import bpy

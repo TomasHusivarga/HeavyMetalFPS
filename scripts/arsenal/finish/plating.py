@@ -1,10 +1,9 @@
 from collections import defaultdict
 from math import cos, sin, tau
 
-import bpy
 import bmesh
+import bpy
 from mathutils import Vector as V
-
 
 IRON = "493f3b"
 EDGE = "bdafa0"
