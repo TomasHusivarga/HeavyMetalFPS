@@ -1,11 +1,11 @@
-import { suit } from '../scripts/model-review/house/roadie-motion.ts'
-import { radiansPerPixel } from '../scripts/model-review/look.ts'
 import { clear, distance, point } from '../scripts/model-review/house/map.ts'
+import { suit } from '../scripts/model-review/house/roadie-motion.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+import { radiansPerPixel } from '../scripts/model-review/look.ts'
 import { beginEncore } from '../scripts/model-review/survival/director.ts'
-import { createRun, duration } from '../scripts/model-review/survival/run.ts'
 import { pick } from '../scripts/model-review/survival/rewards.ts'
 import { cast, levelY } from '../scripts/model-review/survival/roster.ts'
+import { createRun, duration } from '../scripts/model-review/survival/run.ts'
 
 export const ticks = 9
 const path = [
@@ -119,6 +119,34 @@ function choose(g, record) {
   const index = cards.indexOf(card)
   if (!pick(g, index, record)) throw new Error('Invalid upgrade ' + card)
   return { pick: index, card }
+}
+
+export function livePilot() {
+  let waypoint = 0,
+    lastDodge = 0,
+    swapped = -5
+  return (g) => {
+    if (g.run.offer) {
+      const { cards } = g.run.offer
+      const card = priorities.find((id) => cards.includes(id)) ?? cards[0]
+      return { pick: cards.indexOf(card), card }
+    }
+    const { target } = findTarget(g)
+    // The route planner applies its aim to a copy. Only pointer events should change the view.
+    const facing = { ...g }
+    const look = aim(facing, target)
+    if (distance(g.player, path[waypoint % path.length]) < 1.9) waypoint++
+    const elapsed = Math.floor((g.time * 120) / ticks)
+    const input = move(facing, target, waypoint, elapsed, lastDodge)
+    if (input.dodge) lastDodge = g.time
+    if (target && g.time - swapped > 2.4 && g.spare.loaded && !g.draw && !g.reload) {
+      const range = distance(g.player, target)
+      if (g.weapon === 'jaw' && range < 7) input.equip = 'shotgun'
+      if (g.weapon === 'shotgun' && range > 12) input.equip = 'jaw'
+    }
+    if (input.equip) swapped = g.time
+    return { ...look, ...input }
+  }
 }
 
 export function route(encores = 0, observe) {
