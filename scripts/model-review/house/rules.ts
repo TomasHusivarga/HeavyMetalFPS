@@ -24,6 +24,9 @@ import { armorMotion, suit, travel } from './roadie-motion.ts'
 export type Weapon = 'jaw' | 'shotgun'
 export const jawCycle = 60 / 140
 export const jawReload = 1.48
+export const doubleReload = 1.12
+export const hullEject = 0.82
+export const shellSeats = [0.42, 0.32] as const
 export type Input = {
   equip?: Weapon
   aim?: boolean
@@ -69,6 +72,7 @@ export function newGame(weapon: Weapon = 'shotgun', run?: Run) {
     draw: 0,
     aim: 0,
     shots: 0,
+    spent: 0,
     power: !!run,
     throws: [false, false],
     time: 0,
@@ -109,6 +113,7 @@ export type EventName =
   | 'fall'
   | 'shot'
   | 'strike'
+  | 'eject'
   | 'load'
   | 'snap'
   | 'open'
@@ -329,17 +334,28 @@ function weapon(g: Game, i: Input, dt: number, emit: Emit) {
   attack(g, i, capacity, emit)
 }
 function reload(g: Game, capacity: number, dt: number, emit: Emit) {
-  if (g.reload > 0) {
-    const old = g.reload
-    g.reload = Math.max(0, old - dt)
-    if (old > 0.32 && g.reload <= 0.32) {
-      const n = Math.min(capacity - g.loaded, g.reserve)
-      g.loaded += n
-      if (!g.run?.relics.has('feed')) g.reserve -= n
+  const old = g.reload
+  g.reload = Math.max(0, old - dt)
+  const crossed = (at: number) => old > at && g.reload <= at
+  const feed = g.run?.relics.has('feed')
+  if (g.weapon === 'jaw') {
+    if (crossed(0.32)) {
+      const count = Math.min(capacity - g.loaded, g.reserve)
+      g.loaded += count
+      if (!feed) g.reserve -= count
       emit('load', g.player)
     }
-    if (!g.reload) emit('snap', g.player)
+  } else {
+    if (g.spent && crossed(hullEject)) emit('eject', g.player)
+    for (const [i, at] of shellSeats.entries()) {
+      if (!crossed(at) || i !== g.loaded || !g.reserve) continue
+      g.spent = 0
+      g.loaded++
+      if (!feed) g.reserve--
+      emit('load', g.player)
+    }
   }
+  if (!g.reload) emit('snap', g.player)
 }
 function attack(g: Game, i: Input, capacity: number, emit: Emit) {
   if (i.melee) {
@@ -350,7 +366,7 @@ function attack(g: Game, i: Input, capacity: number, emit: Emit) {
     return
   }
   if ((i.reload || !g.loaded) && g.reserve && g.loaded < capacity) {
-    g.reload = g.weapon === 'jaw' ? jawReload : 1.12
+    g.reload = g.weapon === 'jaw' ? jawReload : doubleReload
     emit('open', g.player)
     return
   }
@@ -363,6 +379,7 @@ function attack(g: Game, i: Input, capacity: number, emit: Emit) {
   }
   g.loaded--
   if (g.weapon === 'jaw') g.shots++
+  else g.spent++
   g.cool = g.weapon === 'jaw' ? jawCycle : 0.32
   g.kick = 0.31
   emit('shot', g.player)

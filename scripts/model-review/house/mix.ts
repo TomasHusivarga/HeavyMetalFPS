@@ -299,8 +299,8 @@ export function mix(
           hit('roar', 0.275, 0.92, 0.91, 0.86)
           hit('iron', 1.64, 0.61, 1.44, 0.29, 0.16)
         } else {
-          hit('iron', 0.16, 0.82, 1.77, 0.28)
-          hit('iron', 0.16, 0.72, 1.51, 0.33, 0.115)
+          hit('iron', 0.408, 0.82, 1.77, 0.12)
+          hit('iron', 0.575, 0.72, 1.51, 0.16, 0.115)
         }
         break
       case 'blast':
@@ -321,8 +321,36 @@ export function mix(
       hit('iron', 1.64, 0.33, 1.65, 0.14, 0.12)
       return
     }
-    hit('shot', 0.064, 1.35, 1, 0.95)
-    hit('crash', 0.04, 0.58, 0.68, 0.65, 0.028)
+    hit('shot', 0.064, 1.32, g.loaded ? 1.04 : 0.95, 0.86)
+    hit('crash', 0.04, 0.48, g.loaded ? 0.71 : 0.64, 0.61, 0.028)
+  }
+  function handling(g: Game, name: EventName, hit: Hit) {
+    switch (name) {
+      case 'eject':
+        hit('scrape', 0.062, 0.32, 1.86, 0.092)
+        hit('iron', 1.804, 0.45, 1.92, 0.11)
+        if (g.spent === 2) hit('iron', 0.575, 0.48, 1.77, 0.08, 0.024)
+        break
+      case 'load':
+        if (g.weapon === 'shotgun') {
+          if (g.loaded === 1) hit('iron', 1.617, 0.66, 1.7, 0.055)
+          else hit('iron', 0.575, 0.66, 1.58, 0.055)
+          break
+        }
+        hit('iron', 1.64, 0.52, 1.7, 0.19)
+        hit('iron', 1.64, 0.48, 1.58, 0.18, 0.12)
+        break
+      case 'strike':
+      case 'open':
+        hit('scrape', 0.02, 0.52, 1.62, 0.35)
+        break
+      case 'dry':
+        hit('iron', 1.64, 0.18, 1.18, 0.27)
+        break
+      case 'snap':
+        if (g.weapon === 'shotgun' && !g.draw) hit('iron', 1.619, 0.71, 0.95, 0.16)
+        else hit('iron', 1.64, 0.55, 1.18, 0.27)
+    }
   }
   function movementCue(g: Game, name: EventName, hit: Hit) {
     switch (name) {
@@ -443,7 +471,7 @@ export function mix(
         hit('scrape', 0.021, 0.44, 1.32, 0.21)
         break
       case 'steel':
-        hit('iron', 0.16, 0.62, 1.57, 0.32)
+        hit('iron', 0.408, 0.62, 1.57, 0.32)
         break
       case 'alert':
       case 'blast':
@@ -479,22 +507,16 @@ export function mix(
         hit('scrape', 0.02, 0.92, 0.59, 1.7)
         hit('iron', 0.16, 1, 0.83, 1, 0.18)
         break
-      case 'load':
-        hit('iron', 1.64, 0.52, 1.7, 0.19)
-        hit('iron', 1.64, 0.48, 1.58, 0.18, 0.12)
-        break
-      case 'strike':
-      case 'open':
-        hit('scrape', 0.02, 0.52, 1.62, 0.35)
-        break
-      case 'dry':
-        hit('iron', 1.64, 0.18, 1.18, 0.27)
-        break
       case 'pickup':
         hit('iron', 1.64, 0.55, 1.83, 0.27)
         break
+      case 'eject':
+      case 'load':
+      case 'strike':
+      case 'open':
+      case 'dry':
       case 'snap':
-        hit('iron', 1.64, 0.55, 1.18, 0.27)
+        return handling(g, name, hit)
     }
   }
   return {

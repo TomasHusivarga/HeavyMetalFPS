@@ -137,6 +137,7 @@ async function render(files) {
       ...[0, 1].map((c) => pcm.getChannelData(c).reduce((p, v) => Math.max(p, Math.abs(v)), 0)),
     ),
     left: rms(0.15, 0.55),
+    alarm: rms(0.15, 0.195, 1),
     right: rms(0.15, 0.55, 1),
     events: [0.75, 1.1, 1.6, 2.1, 2.5, 3.2, 4].map((t) => rms(t, t + 0.18, 1)),
     calm: rms(6.1, 6.65),
@@ -154,6 +155,47 @@ async function render(files) {
     afterClear: rms(21.85, 22.45),
     death: rms(23.1, 23.3),
     afterDeath: rms(24.75, 24.95),
+  }
+}
+
+async function doubleReport(files) {
+  const rate = 48000
+  const ctx = new OfflineAudioContext(2, 4 * rate, rate)
+  const { mix, newGame } = window.arena
+  const audio = mix(files, ctx)
+  const game = newGame('shotgun')
+  await audio.ready
+  const hits = [
+    [0.1, 'shot', 1],
+    [0.425, 'shot', 0],
+    [0.75, 'open', 0],
+    [1.05, 'eject', 0],
+    [1.45, 'load', 1],
+    [1.55, 'load', 2],
+    [1.87, 'snap', 2],
+    [2.4, 'steel', 2],
+    [3.1, 'load', 2],
+  ]
+  const cues = hits.map(([time, event, ammo]) =>
+    ctx.suspend(time).then(() => {
+      game.loaded = ammo
+      game.spent = 2 - ammo
+      audio.emit(game, event, game.player)
+      return ctx.resume()
+    }),
+  )
+  const pcm = await ctx.startRendering()
+  await Promise.all(cues)
+  const signal = pcm.getChannelData(0)
+  const rms = (start, width) => {
+    const data = signal.subarray(start * rate, (start + width) * rate)
+    return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length)
+  }
+  return {
+    peak: signal.reduce((p, v) => Math.max(p, Math.abs(v)), 0),
+    onsets: hits.map(([time]) => rms(time, 0.036)),
+    between: rms(1.515, 0.028),
+    afterSingle: rms(3.21, 0.12),
   }
 }
 
@@ -278,6 +320,7 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(levels.peak > 0.1 && levels.peak < 0.98)
     assert.ok(levels.crowd > 0 && levels.crowd <= 16 && levels.player >= 2)
     assert.ok(levels.right > levels.left * 1.5)
+    assert.ok(levels.alarm > 0.001, 'Offscreen projectile alert had no onset within 45 ms')
     assert.ok(levels.events.every((value) => value > 0.0001))
     assert.ok(levels.boss > levels.calm && levels.draft < levels.boss * 0.65)
     assert.ok(levels.rank > levels.draft && levels.final > 0.001)
@@ -288,6 +331,15 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(levels.pressure > levels.calm && levels.pressure < 0.5)
     assert.ok(levels.clear > 0.001 && levels.death > 0.001)
     assert.ok(levels.afterClear < 0.00001 && levels.afterDeath < 0.00001)
+    const double = await page.evaluate(doubleReport, files)
+    console.log(double)
+    assert.ok(double.peak > 0.1 && double.peak < 0.98)
+    assert.ok(
+      double.onsets.every((rms) => rms > 0.001),
+      'An accepted action had no prompt sound',
+    )
+    assert.ok(double.between < Math.min(...double.onsets.slice(4, 6)) * 0.2)
+    assert.equal(double.afterSingle, 0, 'One shell played a second insertion')
     const sliders = await page.evaluate(renderLevels, {
       ...files,
       'stadium-wind': load('arsenal/audio/weather/stadium-wind.mp3'),
