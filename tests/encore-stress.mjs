@@ -23,14 +23,15 @@ if (values.lite) url.hash = 'lite'
 const sampleMs = 12000
 const inputsNeeded = Math.ceil((sampleMs * 120) / (ticks * 1000))
 const candidates = []
-const { frames, stats } = route(0, (g, frame, live) => {
+const { frames, stats } = route(2, (g, frame, live) => {
   const r = g.run
-  if (r.wave < 8 || remainingSeconds(r) <= 1) return
+  if (r.loops !== 2 || remainingSeconds(r) <= 1) return
   candidates.push({
     frame,
     live,
     paused: !!r.offer,
     state: {
+      encore: `Encore ${r.loops}`,
       clock: formatTime(remainingSeconds(r)),
       wave: 'Wave ' + (r.wave + 1) + ' / ' + waveCount(r),
       level: 'Lv ' + r.level,
@@ -93,6 +94,7 @@ async function prepare({ ticks, seed }) {
   function snapshot() {
     const read = (id) => document.getElementById(id).textContent
     return {
+      encore: read('run-encore'),
       clock: read('run-clock'),
       wave: read('run-wave'),
       level: read('run-level'),
@@ -233,11 +235,19 @@ try {
   await page.locator('#play:enabled').waitFor({ timeout: 120000 })
   assert.equal(await page.locator('#play').textContent(), 'Start run', errors.join('\n'))
   await page.evaluate(prepare, { ticks, seed: stats.seed })
-  for (let i = 0; i < checkpoint; i += 50) {
-    await page.evaluate(
-      (batch) => window.replay(batch),
-      frames.slice(i, Math.min(i + 50, checkpoint)),
-    )
+  for (let i = 0; i < checkpoint; ) {
+    if (frames[i].encore) {
+      assert.match(await page.locator('#play').textContent(), /Encore/)
+      await page.locator('#play').evaluate((button) => button.click())
+      assert.equal(await page.locator('#run-encore').textContent(), 'Encore ' + frames[i].encore)
+      i++
+      continue
+    }
+    const batch = frames.slice(i, Math.min(i + 50, checkpoint))
+    const breakAt = batch.findIndex((input) => input.encore)
+    if (breakAt > 0) batch.length = breakAt
+    await page.evaluate((batch) => window.replay(batch), batch)
+    i += batch.length
     assert.deepEqual(errors, [])
   }
   const state = await page.evaluate(() => window.restore())
@@ -264,7 +274,7 @@ try {
   const total = intervals.reduce((a, b) => a + b, 0)
   console.log(
     JSON.stringify({
-      scenario: 'survival-late-crowd',
+      scenario: 'second-encore-crowd',
       checkpoint,
       plannedMeanAttackers: round(peak / inputsNeeded),
       build,

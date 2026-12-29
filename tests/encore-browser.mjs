@@ -6,8 +6,10 @@ import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { route, ticks } from './encore-route.mjs'
 import { explore } from './encore-explore.mjs'
+import { tour as circuitTour } from './encore-tour.mjs'
 
 const lite = process.argv.includes('--lite')
+const circuits = process.argv.includes('--circuits')
 const overtime = process.argv.includes('--overtime')
 const full = overtime || process.argv.includes('--full')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
@@ -19,6 +21,7 @@ const out =
   (live ? 'live-' : packed ? 'package-' : '') +
   (lite ? 'lite' : 'play') +
   (overtime ? '-encore' : '') +
+  (circuits ? '-circuits' : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
 mkdirSync(out, { recursive: true })
 const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
@@ -201,7 +204,7 @@ async function tour() {
 }
 
 async function detour() {
-  const { frames, marks, stats } = explore()
+  const { frames, marks, stats } = circuits ? circuitTour() : explore()
   await page.keyboard.press('Tab')
   await page
     .locator('.chart-amp')
@@ -231,10 +234,28 @@ async function detour() {
   await lock(true)
   await page.keyboard.press('Tab')
   await snap('circuit-map')
+  if (circuits) {
+    assert.match(await page.locator('.chart-stats').textContent(), /Vaults · 4 of 4/)
+    assert.deepEqual(await page.locator('.chart-amp:disabled strong').allTextContents(), [
+      'White Heat',
+      'Dead Signal',
+      'Blood Pump',
+      'Thorn Crown',
+    ])
+  }
   await click('chart-gear')
   await snap('circuit-gear')
+  if (circuits) {
+    const power = page.locator('#chart-loadout .chart-power')
+    assert.equal(await power.locator('span').textContent(), 'Roadie · Lv ' + stats.level)
+    assert.equal(await power.locator('b').textContent(), Math.floor(stats.bank * 1.25) + ' scrap')
+  }
   await page.keyboard.press('Tab')
   assert.equal(await career(), null)
+  if (circuits) {
+    console.log(stats)
+    return
+  }
   const down = await page.evaluate(() => {
     for (let i = 0; i < 3000; i++) {
       if (document.getElementById('draft').open) document.querySelector('#cards button').click()
@@ -292,7 +313,7 @@ try {
     Date.now = saved
   })
   await lock(true)
-  if (process.argv.includes('--explore')) await detour()
+  if (circuits || process.argv.includes('--explore')) await detour()
   else if (full) await tour()
   else {
     await frame(12)
