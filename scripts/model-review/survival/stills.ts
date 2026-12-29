@@ -66,17 +66,27 @@ function exchanger({ k, s, w, d, h, accent }: Still, smoke: boolean) {
 function pump({ k, s, w, d, h, accent }: Still, smoke: boolean) {
   const { box, pipe } = k
   const r = Math.min(w, d) * 0.455
+  const squat = h < 1.4 * Math.min(w, d)
   const shoulder = h * (smoke ? 0.67 : 0.79)
   const neck = shoulder + h * 0.1
+  const collar = r * (squat ? 0.72 : 0.49)
+  const lid = r * (squat ? 0.66 : 0.42)
   const tide = Math.min(2.15, shoulder * 0.49)
   pipe(s.chain, [0, 0.65, 0], [0, tide, 0], r, r, '#779478', 12, false)
-  pipe(s.steel, [0, tide, 0], [0, shoulder, 0], r, r, '#75a69a', 12, false)
-  pipe(s.steel, [0, shoulder, 0], [0, neck, 0], r, r * 0.49, verdigris, 12, false)
-  for (const y of [tide, shoulder])
+  pipe(s.steel, [0, tide, 0], [0, shoulder, 0], r, r, squat ? '#899b7a' : '#75a69a', 12, false)
+  pipe(s.steel, [0, shoulder, 0], [0, neck, 0], r, collar, verdigris, 12, false)
+  for (const y of [tide, shoulder]) {
+    pipe(s.steel, [0, y - 0.24, 0], [0, y - 0.12, 0], r, r * 1.05, '#995739', 12, false)
     pipe(s.chain, [0, y - 0.13, 0], [0, y + 0.1, 0], r * 1.06, r * 1.06, scale, 12)
+  }
 
   for (const side of [-1, 1]) {
     const corner = side * r * 0.86
+    const foot = side * r * 0.76
+    box(s.chain, foot, 0.93, -foot, r * 0.64, 0.18, r * 0.64, '#816453')
+    pipe(s.steel, [foot, 1, -foot], [foot, tide, -foot], r * 0.3, r * 0.19, '#707966', 6)
+    box(s.chain, foot, tide, -foot, r * 0.46, 0.19, r * 0.46, scale)
+    box(s.chain, corner, 0.93, corner, r * 0.46, 0.18, r * 0.46, '#816453')
     const y = shoulder * 0.79
     const elbow: Vec = [corner, y, corner]
     pipe(s.steel, [corner, 0.7, corner], elbow, r * 0.16, r * 0.16, verdigris, 8, false)
@@ -98,8 +108,9 @@ function pump({ k, s, w, d, h, accent }: Still, smoke: boolean) {
     }
     box(s.chain, corner * 0.85, tide, corner * 0.85, r * 0.54, 0.19, r * 0.54)
   }
-  pipe(s.steel, [0, neck, 0], [0, h - 0.21, 0], r * 0.49, r * 0.34, scale, 12)
-  pipe(s.chain, [0, h - 0.27, 0], [0, h, 0], r * 0.42, r * 0.42, scale, 10)
+  pipe(s.steel, [0, neck, 0], [0, h - 0.21, 0], collar, lid * 0.83, scale, 12, false)
+  pipe(s.bronze, [0, neck - 0.04, 0], [0, neck + 0.09, 0], collar * 1.08, collar, scale, 12)
+  pipe(s.chain, [0, h - 0.27, 0], [0, h, 0], lid, lid, scale, 10)
   const y = (tide + shoulder) / 2
   const z = r + 0.09
   const radius = Math.min(r * 0.46, (shoulder - tide) * 0.33)
@@ -107,18 +118,29 @@ function pump({ k, s, w, d, h, accent }: Still, smoke: boolean) {
   box(s.chain, 0, y, -r, 0.67, gauge + 0.28, 0.23)
   box(s.coal, 0, y, -r - 0.12, 0.46, gauge, 0.06)
   box(s.lamp, 0, y - gauge * 0.14, -r - 0.151, 0.19, gauge * 0.67, 0.03, accent)
-  for (let i = -2; i <= 2; i++)
-    box(
+  for (let i = -2; i <= 2; i++) {
+    const tick = y + i * gauge * 0.18
+    const left = i === 0 ? -0.05 : 0.01
+    const face = -r - 0.18
+    k.quad(
       s.steel,
-      0.12,
-      y + i * gauge * 0.18,
-      -r - 0.17,
-      i === 0 ? 0.34 : 0.22,
-      0.042,
-      0.022,
+      [0.24, tick - 0.021, face],
+      [left, tick - 0.021, face],
+      [left, tick + 0.021, face],
+      [0.24, tick + 0.021, face],
       '#fff2e4',
+      0.08,
+      0.014,
     )
-  pipe(s.bronze, [0, y, r - 0.15], [0, y, z + 0.09], 0.22, 0.15, scale)
+  }
+  pipe(s.chain, [0, y, r - 0.15], [0, y, r + 0.04], 0.39, 0.33, scale)
+  pipe(s.bronze, [0, y, r], [0, y, z + 0.09], 0.22, 0.15, '#e8cea3')
+  if (squat) {
+    const grip: Vec = [radius, y + radius * 0.55, z]
+    pipe(s.steel, [-radius * 0.45, y - radius * 0.25, z], grip, 0.08, 0.08, oxide, 6)
+    box(s.steel, grip[0], grip[1], z, 0.29, 0.31, 0.2, oxide)
+    return
+  }
   k.ring(s.steel, 0, y, z, radius, 0.09, oxide, 10)
   box(s.steel, 0, y, z, radius * 2, 0.12, 0.12, oxide)
   box(s.steel, 0, y, z, 0.12, radius * 2, 0.12, oxide)

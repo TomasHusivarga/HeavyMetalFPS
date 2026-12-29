@@ -23,12 +23,19 @@ uniform float time;
 varying vec3 direction;
 varying vec2 coord;
 
+vec3 cloudLayer(vec2 uv) {
+  float edge=abs(fract(uv.x+.5)-.5);
+  vec3 layer=texture2D(clouds,uv).rgb;
+  vec3 overlap=texture2D(clouds,uv+vec2(.024,0.)).rgb;
+  return mix(overlap,layer,smoothstep(.002,.021,edge));
+}
+
 void main(){
   vec3 ray=normalize(direction);
   float skyline=1.-smoothstep(-.04,.36,ray.y);
   vec2 flow=vec2(time*.00038,0.);
-  vec3 storm=texture2D(clouds,coord+flow).rgb;
-  vec3 stratus=texture2D(clouds,vec2(coord.x*2.+.17,coord.y*.9+.06)-flow*1.52).rgb;
+  vec3 storm=cloudLayer(coord+flow);
+  vec3 stratus=cloudLayer(vec2(coord.x*2.+.17,coord.y*.9+.06)-flow*1.52);
   float light=dot(storm,vec3(.3,.55,.15));
   float eddy=dot(stratus,vec3(.3,.55,.15));
   float cloud=clamp(.24+(light-.32)*1.48+(eddy-.33)*.27,0.,1.);

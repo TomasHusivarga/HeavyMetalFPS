@@ -68,12 +68,22 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
       const crack = Math.max(0, 1 - Math.abs(fault) * 32) * Math.max(0, 0.64 - beds)
       const seam = Math.max(0, 1 - Math.abs(beds + 0.12 * shale) * 25)
       const ledge = Math.min(1, Math.max(-1, beds * 9))
-      const mineral = rockMass * 24 + shale * 12
+      const strata = v + 0.052 * rockMass + 0.004 * chips + (fault > 0 ? 0.023 : 0)
+      const plate = noise(a, strata, 4, 32)
+      const flakes = noise(a, strata, 32, 128)
+      const joint = plate + 0.12 * flakes + 0.04 * dust
+      const vein = Math.max(0, 1 - Math.abs(joint - 0.16) * 15) * Math.max(0, beds + 0.48)
+      const lip = Math.max(0, 1 - Math.abs(joint + 0.18) * 10)
+      const mineral = rockMass * 24 + shale * 12 + lip * 9
       const value =
         134 +
         rockMass * 52 +
         ledge * 5 +
         beds * 18 +
+        plate * 72 +
+        flakes * 36 +
+        vein * 91 -
+        lip * 26 +
         shale * 29 +
         Math.abs(fault) * 42 +
         chips * 38 +
@@ -87,6 +97,10 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
       height[i] =
         beds * 1.12 +
         ledge * 0.11 +
+        plate * 0.76 +
+        flakes * 0.34 +
+        vein * 0.46 -
+        lip * 0.36 +
         shale * 0.32 +
         chips * 0.54 +
         dust * 0.2 +
@@ -126,8 +140,8 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
   rock.bumpTexture = pale.bumpTexture = tile(relief)
   rock.bumpTexture.level = 0.68
   rock.diffuseColor.set(1.05, 0.97, 0.85)
-  rock.specularColor.set(0.044, 0.04, 0.038)
-  rock.specularPower = 21
+  rock.specularColor.set(0.081, 0.073, 0.068)
+  rock.specularPower = 27
   pale.specularColor.set(0.14, 0.17, 0.21)
   pale.specularPower = 41
   new Bedding(rock)
@@ -185,6 +199,9 @@ export function crags({
   const leanRange = ice ? 0.43 : 0.28
   const shoulderWidth = ice ? 0.68 : 0.79
   const shoulderShade = ice ? 0.64 : 0.96
+  const shoulderWear = ice ? 0.045 : 0.11
+  const jointDepth = ice ? 0.15 : 0.23
+  const jointWidth = ice ? 0.075 : 0.052
   for (let i = 0; i < count; i++) castSlab(i)
 
   function castSlab(i: number) {
@@ -193,7 +210,7 @@ export function crags({
     const turn = roll() * Math.PI * 2
     const slope = (0.06 + roll() * 0.11) * tilt
     const split = 0.36 + roll() * 0.11
-    const crown = ice ? 0.11 + roll() * 0.16 : 0.22 + roll() * 0.21
+    const crown = ice ? 0.11 + roll() * 0.16 : 0.26 + roll() * 0.27
     // Keep erosion independent of the random sequence used to place the next prop.
     const chip = stream(Math.floor(turn * 1e8))
     const drift = (chip() - 0.5) * 0.62
@@ -211,7 +228,9 @@ export function crags({
     function ring(level: number, size: number, fracture: number, erosion: number): Vec[] {
       return outline.map(({ u, v, block, fault, wear, cleft }) => {
         const cut = erosion * (0.36 * wear + 0.42 * chip() + cleft * 0.58)
-        const radius = (size - cut) * (level === 1 ? 1 : block)
+        // Keep the main basalt joint broadest on diagonals where the box corners need support.
+        const core = !i && !ice && level === split ? 0.78 + 0.2 * Math.abs(u * v) : 0
+        const radius = Math.max(core, size - cut) * (level === 1 ? 1 : block)
         const y = level + fracture * (fault + (wear - 0.5) * 0.14)
         return [
           w * (x + rx * (u * radius + (1 - size) * lean)),
@@ -222,9 +241,9 @@ export function crags({
     }
     const foot = ring(-0.32 / top, 1, 0, 0.025)
     const root = ring(0.14, 0.99, 0.35, 0.09)
-    const waist = ring(split, 0.95, 0.65, i ? 0.26 : 0.15)
-    const ridge = ring(split + 0.075, 0.97, 0.65, i ? 0.17 : 0.1)
-    const shoulder = ring(0.77 - highest * 0.66, shoulderWidth, 0.62, 0.045)
+    const waist = ring(split, 0.95, 0.65, i ? 0.26 : jointDepth)
+    const ridge = ring(split + jointWidth, 0.97, 0.65, i ? 0.17 : 0.1)
+    const shoulder = ring(0.77 - highest * 0.66, shoulderWidth, 0.62, shoulderWear)
     const peak = ring(1, crown, 0, 0)
     const tint = i && !ice && chip() < 0.16 ? edge : color
     const u = perimeterUV(foot, turn)
