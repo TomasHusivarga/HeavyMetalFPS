@@ -8,24 +8,23 @@ import {
   TransformNode,
   Vector3 as V,
 } from '@babylonjs/core'
-import { binary } from './assets'
+import { type FinishId, finishes, finishParts } from '../survival/finishes'
 import type { Finish } from './armory'
+import { binary } from './assets'
 import { muzzleBlast } from './muzzle'
 import type { Bracer } from './roadie'
 import { weight } from './roadie-motion'
 import { type Game, jawCycle, jawReload } from './rules'
-import { workshop } from './steel'
+import { rgb, workshop } from './steel'
 
 function ease(a: number, b: number, t: number) {
   const f = Math.min(1, Math.max(0, (t - a) / (b - a)))
   return f * f * (3 - 2 * f)
 }
-function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
+export function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
   const { mat } = workshop(scene)
   const colors: Record<string, string> = {
-    iron: '#433d40',
-    edge: '#918980',
-    chrome: '#867f79',
+    ...finishes.stock.colors,
     dark: '#1f1921',
     leather: '#342933',
     red: '#7d1918',
@@ -33,20 +32,37 @@ function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
     brass: '#e19a40',
     hide: '#42393b',
   }
-  const finishes = new Map<string, StandardMaterial>()
+  const materials = new Map<string, StandardMaterial>()
   for (const [id, color] of Object.entries(colors)) {
     const f = mat(`Jaw ${id}`, color, id === 'fire' ? 2 : 0)
     if (id !== 'fire' && id !== 'dark')
       coat(f, ['iron', 'edge', 'chrome', 'brass', 'hide'].includes(id))
-    finishes.set(id, f)
+    materials.set(id, f)
   }
+  // The gloves, teeth and cartridges share metal slots with the gun in the GLB.
+  const metal = (id: keyof typeof finishes.stock.colors) =>
+    coat(mat(`Jaw metal ${id}`, finishes.stock.colors[id]), true)
+  const gun = { iron: metal('iron'), edge: metal('edge'), chrome: metal('chrome') }
   for (const m of meshes) {
     if (!(m instanceof Mesh) || !m.material) continue
-    m.material = finishes.get(m.material.name) ?? m.material
+    const part = finishParts[m.name]
+    m.material = part ? gun[part] : (materials.get(m.material.name) ?? m.material)
     m.renderingGroupId = 2
     m.isPickable = false
   }
-  return finishes.get('fire')
+  let current: FinishId = 'stock'
+  function paint(id: FinishId) {
+    if (id === current) return
+    const { colors, highlight } = finishes[id]
+    for (const part of ['iron', 'edge', 'chrome'] as const) {
+      const m = gun[part]
+      m.diffuseColor.copyFrom(rgb(colors[part]))
+      coat(m, true)
+      if (highlight) m.specularColor.copyFrom(rgb(highlight))
+    }
+    current = id
+  }
+  return { eyes: materials.get('fire'), paint }
 }
 function smokeTrail(scene: Scene, parent: Mesh) {
   const { paint, mat } = workshop(scene)
@@ -125,15 +141,16 @@ export async function jawbreaker(
   const cartridges = model.meshes.find((m) => m.name === 'Loader_brass')
   const cuff = right(node('Grasp'), new V(0.058, -0.032, 0.062), new V(0.067, -0.073, 0.276), 0.498)
   left(loader, new V(-0.068, -0.033, 0.089), new V(-0.168, -0.15, 0.15), 0.41)
-  const eyes = finish(scene, model.meshes, coat)
+  const { eyes, paint: apply } = finish(scene, model.meshes, coat)
   const spark = muzzleBlast(scene, root, new V(0, 0.126, -0.42), 0.355)
   const smoke = smokeTrail(scene, root)
   const original = rounds.map((r) => r.position.clone())
   root.scaling.setAll(0.88)
   for (const m of model.meshes) m.renderingGroupId = 2
-  return (g: Game, preview = false) => {
+  return (g: Game, preview = false, paint: FinishId = 'stock') => {
     root.setEnabled(g.weapon === 'jaw' && !preview)
     if (g.weapon !== 'jaw' || preview) return
+    apply(g.run ? paint : 'stock')
     const age = 0.31 - g.kick
     const t = g.reload ? jawReload - g.reload : 0
     if (cartridges) cartridges.isVisible = t < 1.16
