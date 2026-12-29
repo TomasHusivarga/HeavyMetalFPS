@@ -95,24 +95,47 @@ test('generator and furnace rotors clear their casings and leave solid backing f
   assert.equal(scene.meshes.length, 1)
   const [fans] = scene.meshes
   assert.equal(fans.material, s.steel)
-  assert.equal(fans.thinInstanceCount, machines.length * 2)
+  const blower = solids.find((b) => b.kind === 'trailer' && b.zone === 0 && b.x > 0)
+  assert.ok(blower)
+  assert.equal(fans.thinInstanceCount, machines.length * 2 + 2, 'Both sides of the power trailer')
   assert.equal(fans.getTotalIndices() / 3, 14)
-  triangles += (fans.getTotalIndices() / 3) * fans.thinInstanceCount
+  triangles += (fans.getTotalIndices() / 3) * machines.length * 2
   t.diagnostic(`${machines.length} machines, ${triangles} triangles (previously ${budget})`)
   assert.ok(triangles <= budget)
-  checkRotation(fans, spin, machines)
+  checkRotation(fans, spin, [...machines, blower])
   globalThis.matchMedia = (name) => ({ matches: name === '(prefers-reduced-motion: reduce)' })
   t.after(() => delete globalThis.matchMedia)
   const idle = rotors(scene, s)
   const fixed = scene.meshes[1]
   const initial = fixed.thinInstanceGetWorldMatrices().map((m) => m.clone())
   idle(0.25)
-  assert.equal(fixed.thinInstanceCount, machines.length * 2)
+  assert.equal(fixed.thinInstanceCount, fans.thinInstanceCount)
   assert.ok(
     fixed.thinInstanceGetWorldMatrices().every((m, i) => m.equals(initial[i])),
     'Reduced motion spins the fans',
   )
 })
+
+function checkMount(vertices, matrix, axle, b) {
+  const alongZ = b.face && b.face % 2 === 0
+  const power = b.kind === 'trailer'
+  const offset = axle.subtract(
+    new Vector3(b.x, b.y + (power ? 3.65 : b.h * 0.56), b.z - (power ? 2 : 0)),
+  )
+  assert.ok(Math.abs(offset.y) < 0.0001)
+  assert.ok(Math.abs(alongZ ? offset.x : offset.z) < 0.0001)
+  const inset = power ? 0.092 : 0
+  assert.ok(Math.abs(offset.length() + inset - (alongZ ? b.d : b.w) / 2) < 0.0001)
+  const radius = power ? 1.49 : Math.min((alongZ ? b.w : b.d) * 0.36, b.h * 0.28)
+  const normal = offset.normalize()
+  for (let j = 0; j < vertices.length; j += 3) {
+    const v = Vector3.TransformCoordinates(Vector3.FromArray(vertices, j), matrix).subtract(axle)
+    const depth = -Vector3.Dot(v, normal)
+    assert.ok(depth > 0.025 && depth < 0.066)
+    if (power) assert.ok(depth + inset > 0.08 && depth + inset < 0.18, 'Inside fan cage')
+    assert.ok(v.add(normal.scale(depth)).length() < radius * 0.92)
+  }
+}
 
 function checkRotation(fans, spin, machines) {
   const vertices = fans.getVerticesData('position')
@@ -124,24 +147,12 @@ function checkRotation(fans, spin, machines) {
   for (const [i, matrix] of moving.entries()) {
     const b = machines[Math.floor(i / 2)]
     const axle = matrix.getTranslation()
-    const alongZ = b.face && b.face % 2 === 0
-    const offset = axle.subtract(new Vector3(b.x, b.y + b.h * 0.56, b.z))
-    assert.ok(Math.abs(offset.y) < 0.0001)
-    assert.ok(Math.abs(alongZ ? offset.x : offset.z) < 0.0001)
-    assert.ok(Math.abs(offset.length() - (alongZ ? b.d : b.w) / 2) < 0.0001)
+    checkMount(vertices, matrix, axle, b)
     if (i % 2) assert.ok(moving[i - 1].getTranslation().subtract(axle).length() > 1)
     const up = (m) => Vector3.TransformNormal(Vector3.Up(), m).normalize()
     const turn = Math.acos(Vector3.Dot(up(start[i]), up(matrix)))
     assert.ok(turn > 0.1 && turn < 0.85)
     speeds.add(turn.toFixed(2))
-    const radius = Math.min((alongZ ? b.w : b.d) * 0.36, b.h * 0.28)
-    const normal = offset.normalize()
-    for (let j = 0; j < vertices.length; j += 3) {
-      const v = Vector3.TransformCoordinates(Vector3.FromArray(vertices, j), matrix).subtract(axle)
-      const inset = -Vector3.Dot(v, normal)
-      assert.ok(inset > 0.025 && inset < 0.066)
-      assert.ok(v.add(normal.scale(inset)).length() < radius * 0.92)
-    }
   }
   assert.ok(speeds.size > 2)
   spin(0.25)

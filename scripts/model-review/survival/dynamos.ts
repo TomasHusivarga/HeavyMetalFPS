@@ -1,4 +1,5 @@
 import { Matrix, type Scene } from '@babylonjs/core'
+import { blower, powerTrailer } from './backstage.ts'
 import { ironworks, type Vec } from './castings.ts'
 import { sceneryClock } from './motion.ts'
 import type { Piece } from './props'
@@ -33,7 +34,7 @@ function blades(scene: Scene, s: Machine['s']) {
   return k.finish('Impellers')[0]
 }
 
-function mounts() {
+function generatorMounts() {
   const fans: { mount: Matrix; speed: number; world: Matrix }[] = []
   for (const b of solids) {
     if (b.kind !== 'generator' && b.kind !== 'furnace') continue
@@ -48,6 +49,22 @@ function mounts() {
       mount.setTranslationFromFloats(b.x + x * half, b.y + b.h * hubHeight, b.z + z * half)
       fans.push({ mount, speed: side * speed, world: mount.clone() })
     }
+  }
+  return fans
+}
+
+function mounts() {
+  const fans = generatorMounts()
+  const trailer = solids.find(powerTrailer)
+  if (!trailer) return fans
+  for (const side of [-1, 1]) {
+    const mount = Matrix.Scaling(side, blower.radius, side * blower.radius)
+    mount.setTranslationFromFloats(
+      trailer.x + side * (trailer.w / 2 - blower.inset),
+      trailer.y + blower.y,
+      trailer.z + blower.z,
+    )
+    fans.push({ mount, speed: side * 2.35, world: mount.clone() })
   }
   return fans
 }

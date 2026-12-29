@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core'
+import { backstage, powerTrailer } from './backstage'
 import { type Driver, drivers } from './cabinets'
 import type { Ironworks, Vec } from './castings'
 import { engine } from './dynamos'
@@ -221,9 +222,12 @@ function girder({ k, s, w, h, d, accent, zone }: Piece) {
   pipe(s.steel, [0, h - top * 0.23, 0], [0, h, 0], w * 0.46, 0.05, '#ffffff', 12)
 }
 
-function trailer({ k, s, w, h, d, zone, accent }: Piece) {
+function trailer({ k, s, w, h, d, zone, accent }: Piece, power: boolean) {
   const { box, pipe } = k,
-    tint = ['#c67754', '#b95839', '#84adc1', '#6a8a73', '#a65153'][zone]
+    pit = zone === 0,
+    tint = power ? '#369ab4' : ['#ffc043', '#b95839', '#84adc1', '#6a8a73', '#a65153'][zone],
+    shell = pit ? s.steel : s.cargo,
+    light = power ? '#65e2ff' : accent
   function axleGround(side: number) {
     const [x, y, z] = k.project([side * (w * 0.5 - 0.25), 0, 0])
     return altitude(x, z) - y
@@ -231,24 +235,7 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
   const deck = 1.78 + Math.max(axleGround(-1), axleGround(1)),
     rise = h - deck,
     mid = deck + rise * 0.5
-  box(s.chain, 0, (deck + 0.47) * 0.5, 0, w - 1.08, deck - 0.47, d - 0.54, soot)
-  box(s.cargo, 0, mid, 0, w - 0.32, rise - 0.18, d - 0.34, tint)
-  for (const y of [deck, h - 0.12]) box(s.steel, 0, y, 0, w, 0.24, d, '#9b8981')
-  for (const a of [-1, 1]) {
-    const x = a * w * 0.5,
-      end = a * d * 0.5,
-      ground = axleGround(a),
-      axle = ground + 0.77
-    box(
-      s.chain,
-      x - a * 0.29,
-      (deck + ground + 0.28) * 0.5,
-      0,
-      0.48,
-      deck - ground - 0.28,
-      d * 0.37,
-    )
-    box(s.steel, x - a * 0.06, ground + 0.48, 0, 0.12, 0.19, d * 0.39, iron)
+  function grille(x: number, a: number) {
     box(s.coal, x - a * 0.13, mid, 0, 0.1, rise * 0.62, d * 0.38)
     box(s.grate, x - a * 0.085, mid, 0, 0.04, rise * 0.54, d * 0.35, '#9d9688')
     for (let i = -1; i <= 1; i++) {
@@ -269,24 +256,49 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
     }
     box(s.steel, x - a * 0.05, mid, 0, 0.1, rise * 0.61, 0.18, lip)
     box(s.lamp, x - a * 0.056, mid + rise * 0.25, 0, 0.08, 0.08, d * 0.33, accent)
+  }
+  function bracePanel(x: number, a: number, b: number) {
+    for (const offset of [0.2, 0.4, 0.477])
+      box(s.steel, x - a * 0.11, mid, b * offset * d, 0.21, rise - 0.12, 0.14, '#968881')
+    const brace = x - a * 0.085
+    pipe(
+      s.steel,
+      [brace, deck + 0.12, b * d * 0.2],
+      [brace, h - 0.17, b * d * 0.4],
+      0.085,
+      0.085,
+      lip,
+      5,
+      false,
+    )
+    box(s.bronze, x - a * 0.055, deck + 0.41, b * d * 0.22, 0.11, 0.46, 0.66, lip)
+  }
+  box(s.chain, 0, (deck + 0.47) * 0.5, 0, w - 1.08, deck - 0.47, d - 0.54, soot)
+  if (pit) backstage(k, s, power, tint, light, deck, h)
+  else box(shell, 0, mid, 0, w - 0.32, rise - 0.18, d - 0.34, tint)
+  box(s.steel, 0, deck, 0, w, 0.24, d, '#9b8981')
+  if (!pit) box(s.steel, 0, h - 0.12, 0, w, 0.24, d, '#9b8981')
+  for (const a of [-1, 1]) {
+    const x = a * w * 0.5,
+      end = a * d * 0.5,
+      ground = axleGround(a),
+      axle = ground + 0.77
+    box(
+      s.chain,
+      x - a * 0.29,
+      (deck + ground + 0.28) * 0.5,
+      0,
+      0.48,
+      deck - ground - 0.28,
+      d * 0.37,
+    )
+    box(s.steel, x - a * 0.06, ground + 0.48, 0, 0.12, 0.19, d * 0.39, iron)
+    if (!pit) grille(x, a)
     box(s.chain, 0, mid, end - a * 0.11, 0.14, rise, 0.18)
     box(s.steel, 0, 1.15, end - a * 0.26, w - 0.25, 0.37, 0.45)
     for (const b of [-1, 1]) {
       const z = d * 0.342 * b
-      for (const offset of [0.2, 0.4, 0.477])
-        box(s.steel, x - a * 0.11, mid, b * offset * d, 0.21, rise - 0.12, 0.14, '#968881')
-      const brace = x - a * 0.085
-      pipe(
-        s.steel,
-        [brace, deck + 0.12, b * d * 0.2],
-        [brace, h - 0.17, b * d * 0.4],
-        0.085,
-        0.085,
-        lip,
-        5,
-        false,
-      )
-      box(s.bronze, x - a * 0.055, deck + 0.41, b * d * 0.22, 0.11, 0.46, 0.66, lip)
+      if (!pit) bracePanel(x, a, b)
       box(s.steel, x - a * 0.33, ground + 1.69, z, 0.65, 0.16, 3.54, iron)
       for (const off of [-0.85, 0.85]) {
         const wheel = (
@@ -304,10 +316,10 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
         wheel(s.bronze, 0.04, 0.004, 0.22, 0.16, lip, 6)
       }
       box(s.chain, b * w * 0.26, mid, end - a * 0.16, w * 0.43, rise - 0.46, 0.14)
-      box(s.cargo, b * w * 0.26, mid, end - a * 0.094, w * 0.39, rise - 0.64, 0.12, tint)
+      box(shell, b * w * 0.26, mid, end - a * 0.094, w * 0.39, rise - 0.64, 0.12, tint)
       box(s.steel, b * 0.61, mid, end - a * 0.064, 0.125, rise - 0.32, 0.12, iron)
       box(s.bronze, b * 0.91, mid - 0.42, end - a * 0.065, 0.81, 0.14, 0.13, lip)
-      box(s.lamp, b * w * 0.41, 1.16, end - a * 0.04, 0.52, 0.15, 0.08, accent)
+      box(s.lamp, b * w * 0.41, 1.16, end - a * 0.04, 0.52, 0.15, 0.08, light)
     }
   }
 }
@@ -440,7 +452,7 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number, drive
     case 'furnace':
       return engine(p, kind === 'furnace')
     case 'trailer':
-      return trailer(p)
+      return trailer(p, powerTrailer(b))
     case 'outcrop':
       return crags(p)
     case 'stump':
