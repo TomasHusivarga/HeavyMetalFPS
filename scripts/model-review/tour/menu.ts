@@ -95,6 +95,9 @@ function loadout(career: Career) {
 
 function runSummary(g: Game) {
   const r = g.run!
+  const prizes = r.stages.filter((stage) => stage.claimed).map((stage) => stage.prize)
+  const sides = prizes.length === 1 ? 'B-side' : 'B-sides'
+  const duration = g.result === 'dead' ? 'lost' : 'until death'
   const cause =
     g.result === 'won'
       ? 'The Last Press is scrap.'
@@ -123,7 +126,8 @@ function runSummary(g: Game) {
     ' / 4 vaults   •   ' +
     r.circuits.size +
     ' / 4 amps' +
-    (g.result === 'playing' ? '   •   ' + earnings(r) + ' scrap at stake' : '')
+    (g.result === 'playing' ? '   •   ' + earnings(r) + ' scrap at stake' : '') +
+    (prizes.length ? `\n${sides} ${duration}   •   ${prizes.join(' + ')}` : '')
   )
 }
 

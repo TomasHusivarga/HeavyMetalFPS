@@ -53,6 +53,25 @@
 #run-time { width: 10em }
 #run-clock { font-size: 1.95em; line-height: 1; letter-spacing: .02em }
 #run-wave { color: #ffbf78; margin-top: .22em; font-size: .91em }
+#run-time.duel { width: min(29vw, 16em); padding: .27em 1em .74em }
+#run-time.duel #run-clock, #run-time.duel #run-wave { display: inline; font-size: .96em }
+#run-time.duel #run-wave { margin-left: .6em }
+#run-prize { margin-top: .22em; padding-inline: .5em; font-size: .96em }
+#run-rival { margin-top: .12em }
+#run-boss #run-rival { margin-top: .38em; font-size: .86em }
+#run-rival .run-track { height: .38em; width: 76%; margin: .28em auto 0 }
+#run-armour { background: linear-gradient(#fff9be, var(--rival) 68%, #663021) }
+#run-dive {
+  color: #dec8aa;
+  bottom: calc(109 * var(--unit));
+  left: 0;
+  padding: .1em 1em .2em .8em;
+  font-size: .86em;
+  background: linear-gradient(90deg, #0d0a0afa, #0d0a0ace 85%, transparent);
+}
+#run-dive.ready { color: #ffc865 }
+#run-dive i { display: block; height: .18em; margin-top: .15em; background: currentColor }
+#run-status:not(:empty) + #run-dive { margin-bottom: 2.4em }
 #run-boss { width: min(28vw, 22em); padding: .65em 2.1em .9em }
 #run-health { color: #ff996c; margin-left: .32em }
 #run-progress, #run-rigs > div {
@@ -159,7 +178,10 @@
   #run-boss { width: 33vw; padding: .5em 1em }
   #run-health { display: block }
   #run-rigs { bottom: calc(110 * var(--unit)); font-size: 11px }
+  #run-time.duel { padding-inline: .5em; font-size: 11px }
+  #run-time.duel #run-wave { display: none }
   #run-status { bottom: calc(110 * var(--unit) + 6.3em) }
+  #run-status:not(:empty) + #run-dive { margin-bottom: 0 }
   #hud.on-tour #note { top: max(18%, 100px) }
 }
 @media (max-height: 390px), (max-width: 530px) and (max-height: 460px) {

@@ -13,7 +13,7 @@ import {
 } from './gear.ts'
 import { districtAt, districts, extent, local, road, roadPoint } from './land.ts'
 import { buildings, gates, solids } from './venues.ts'
-import { available, waypoint } from './waypoint.ts'
+import { available, destinationName, waypoint } from './waypoint.ts'
 
 const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const translate = (p: Point) => `translate(${p.x} ${p.z})`
@@ -87,6 +87,7 @@ function markers(g: Session, heading: number) {
   return `
     ${enemies.map((f) => `<circle cx="${f.x}" cy="${f.z}" r="${f.elite ? 3 : 1.75}" fill="#ff4936" stroke="${f.elite ? '#ffdab9' : '#290907'}" stroke-width=".65"/>`).join('')}
     ${cases.map((c) => `<path transform="${translate(c)}" d="M0 -5L5 0 0 5 -5 0Z" fill="#ffcb4b" stroke="#201002" stroke-width="1.2"/>`).join('')}
+    ${r.stages.map((a) => `<g transform="${translate(a)}" stroke="${a.accent}" stroke-width="1.25" fill="#140b0b"><path d="M-7 -4L0 -8 7 -4 7 4 0 8 -7 4Z"/><path d="${a.claimed ? 'M-4 0l3 3 5 -6' : 'M-4 -4L4 4M4 -4L-4 4M-4 1L-1 4M1 4L4 1'}" fill="none" stroke="#fff4e3" stroke-width="1.7"/></g>`).join('')}
     ${r.amps
       .map(
         (a) => `<g transform="${translate(a)}">
@@ -116,7 +117,7 @@ function legend(g: Session, heading: number) {
   return `
     <div class="chart-position">▲ ${districts[zone].title} &nbsp; / &nbsp; ${bearing} ${heading}°</div>
     <h2 id="chart-title">Festival grounds</h2>
-    <div class="chart-key"><span>◆ Treasure</span><span>● Threat</span>${run.boss && !run.bossDown ? '<span>♛ Last Press</span>' : ''}</div>
+    <div class="chart-key"><span>◆ Treasure</span><span>● Threat</span><span>⚔ B-side</span>${run.boss && !run.bossDown ? '<span>♛ Last Press</span>' : ''}</div>
     <div class="chart-stats">Cases opened · ${run.chests} &nbsp; / &nbsp; Vaults · ${run.hidden} of 4</div>`
 }
 
@@ -134,6 +135,30 @@ function ampRows(g: Session) {
       </button>`
       })
       .join('')}`
+}
+
+function stageRows(g: Session) {
+  const sites = g.run.stages
+  const won = sites.filter((a) => a.claimed).length
+  return `<div class="chart-power"><span>Side stages</span><b>${won} / ${sites.length}</b></div>
+ ${sites
+   .map((a, i) => {
+     const status = a.claimed
+       ? '✓ Equipped'
+       : a.slot >= 0
+         ? 'Fighting'
+         : g.run.boss
+           ? 'Opens in Encore'
+           : Math.round(distance(g.player, a)) + ' m'
+     const guide =
+       a.id === 'hammer' ? 'Jump the shockwave.' : 'Stay between the rails. Dodge the volley.'
+     return `<button type="button" class="chart-amp chart-stage" data-kind="stage" data-index="${i}" ${available(g.run, a) ? '' : 'disabled'} style="--zone:${a.accent}">
+     <span><b>${a.id === 'hammer' ? 'NW' : 'SE'} / ${a.name}</b><span>${status}</span></span>
+     ${a.claimed ? '' : '<span class="chart-effect">' + guide + '</span>'}
+     <span class="chart-effect"><strong>${a.prize}</strong> · ${a.effect}</span>
+   </button>`
+   })
+   .join('')}`
 }
 
 function equipment({ run, hp }: Session) {
@@ -157,6 +182,14 @@ function equipment({ run, hp }: Session) {
     <h3>Automatic rigs</h3><div class="chart-list">${ranks(true)}</div>
     <h3>Suit mods</h3><div class="chart-list">${ranks(false) || 'None equipped'}</div>
     <h3>Relics</h3><div class="chart-list">${relics || 'None collected'}</div>
+    ${
+      run.stages.some((a) => a.claimed)
+        ? `<h3>B-sides</h3><div class="chart-list">${run.stages
+            .filter((a) => a.claimed)
+            .map((a) => `<span>${a.prize}</span>`)
+            .join('')}</div>`
+        : ''
+    }
     ${run.boost ? `<h3>Gain Stage · +${gainPercent(run.boost)}% damage</h3>` : ''}`
 }
 
@@ -187,9 +220,11 @@ export function chart() {
       <div class="chart-readout"></div>
       <div class="chart-tools">
         <button type="button" id="chart-amps" aria-pressed="true">Circuits</button>
+        <button type="button" id="chart-sides" aria-pressed="false">B-sides</button>
         <button type="button" id="chart-gear" aria-pressed="false">Gear &amp; stats</button>
       </div>
       <div id="chart-circuits"></div>
+      <div id="chart-stages" hidden></div>
       <div id="chart-loadout" hidden></div>
       <div id="chart-pin" role="status"></div>
       <small>↑ ↓ Select &nbsp; / &nbsp; Enter confirm</small>
@@ -206,6 +241,7 @@ export function chart() {
   const targets = find('.chart-targets')
   const amps = find('#chart-circuits')
   const loadout = find('#chart-loadout')
+  const stages = find('#chart-stages')
   const status = find('#chart-pin')
   const pin = waypoint()
   const cue = document.createElement('span')
@@ -217,15 +253,22 @@ export function chart() {
   if (!place) throw new Error('Missing survival HUD')
   place.append(cue)
   document.body.append(panel)
-  function gearView(open: boolean) {
-    amps.hidden = open
-    loadout.hidden = !open
-    find('#chart-amps').setAttribute('aria-pressed', String(!open))
-    find('#chart-gear').setAttribute('aria-pressed', String(open))
+  const tabs = new Map([
+    ['chart-amps', amps],
+    ['chart-gear', loadout],
+    ['chart-sides', stages],
+  ])
+  let pane = amps
+  function selectTab(key: string) {
+    for (const [id, list] of tabs) {
+      list.hidden = id !== key
+      find('#' + id).setAttribute('aria-pressed', String(!list.hidden))
+      if (!list.hidden) pane = list
+    }
   }
   panel.onkeydown = (event) => {
     if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key))
-      return pageList(amps.hidden ? loadout : amps, event)
+      return pageList(pane.scrollHeight > pane.clientHeight ? pane : panel, event)
     event.preventDefault()
     const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button:enabled')).filter(
       (button) => !button.closest('[hidden]'),
@@ -243,10 +286,11 @@ export function chart() {
       notes.innerHTML = legend(g, heading)
       amps.innerHTML = ampRows(g)
       loadout.innerHTML = equipment(g)
-      gearView(false)
+      stages.innerHTML = stageRows(g)
+      selectTab('chart-amps')
       targets.replaceChildren()
-      for (const kind of ['case', 'amp'] as const) {
-        const list = kind === 'case' ? run.cases : run.amps
+      const marks = { case: run.cases, amp: run.amps, stage: run.stages }
+      for (const [kind, list] of Object.entries(marks)) {
         list.forEach((point, index) => {
           if (!available(run, point)) return
           const button = document.createElement('button')
@@ -256,22 +300,22 @@ export function chart() {
           button.dataset.index = String(index)
           button.style.left = `${50 + (point.x * 50) / border}%`
           button.style.top = `${50 + (point.z * 50) / border}%`
-          const label = `${kind} · ${districts[districtAt(point)].title} · ${Math.round(distance(g.player, point))} m`
+          const label = `${destinationName(point)} · ${districts[districtAt(point)].title} · ${Math.round(distance(g.player, point))} m`
           button.title = label
           button.setAttribute('aria-label', label)
           targets.append(button)
         })
       }
       const destination = (button: HTMLElement) =>
-        (button.dataset.kind === 'amp' ? run.amps : run.cases)[Number(button.dataset.index)]
+        marks[button.dataset.kind as keyof typeof marks][Number(button.dataset.index)]
       const refresh = () => {
         const selected = pin.current(run)
         panel.querySelectorAll<HTMLElement>('[data-kind]:enabled').forEach((button) => {
           button.setAttribute('aria-pressed', String(destination(button) === selected))
         })
         status.textContent = selected
-          ? `${'done' in selected ? 'Amp' : 'Case'} · ${districts[districtAt(selected)].title} · ${Math.round(distance(g.player, selected))} m`
-          : 'Select an amp or ◆ treasure to pin'
+          ? `${destinationName(selected)} · ${districts[districtAt(selected)].title} · ${Math.round(distance(g.player, selected))} m`
+          : 'Pin an amp, case or B-side'
         if (selected) {
           const clear = document.createElement('button')
           clear.type = 'button'
@@ -284,17 +328,19 @@ export function chart() {
       panel.onclick = (event) => {
         const button = (event.target as Element).closest('button')
         if (!button) return
-        if (button.id === 'chart-gear' || button.id === 'chart-amps')
-          gearView(button.id === 'chart-gear')
-        else if (button.dataset.kind || button.id === 'chart-clear') {
-          pin.toggle(run, button.dataset.kind ? destination(button) : undefined)
-          refresh()
-          if (button.id === 'chart-clear') find('#close-chart').focus()
-        }
+        if (tabs.has(button.id)) return selectTab(button.id)
+        if (button.id === 'chart-clear') {
+          pin.toggle(run)
+          find('#close-chart').focus()
+        } else if (button.dataset.kind) {
+          pin.toggle(run, destination(button))
+          if (button.dataset.kind === 'stage') selectTab('chart-sides')
+        } else return
+        refresh()
       }
       panel.hidden = false
       panel.scrollTop = 0
-      amps.scrollTop = 0
+      amps.scrollTop = stages.scrollTop = loadout.scrollTop = 0
     },
     hide() {
       panel.hidden = true

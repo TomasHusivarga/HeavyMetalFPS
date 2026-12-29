@@ -51,6 +51,8 @@
 }
 .chart-key { color: #ff8872; margin-bottom: .35em }
 .chart-key span:first-child { color: #ffcb4b }
+.chart-key span:nth-child(3) { color: #e8ddff }
+#chart button.chart-stage { padding-block: .52em }
 .chart-power, .chart-amp > span:first-child { justify-content: space-between }
 .chart-power {
   margin-top: .5em;
@@ -66,7 +68,7 @@
   flex-direction: column;
   max-height: 95vh;
 }
-#chart-circuits, #chart-loadout {
+#chart-circuits, #chart-loadout, #chart-stages {
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: #aa8561 #201510;
@@ -197,8 +199,22 @@
   #close-chart { margin-top: .45em }
 }
 @media (max-aspect-ratio: 11/10), (max-width: 639px) {
+  #chart { --return: calc(4.65em + env(safe-area-inset-bottom)); bottom: var(--return) }
+  #chart::before {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--return);
+    background: #0c0807;
+    border-top: 1px solid #aa856153;
+  }
   .chart-sheet { grid-template-columns: min(92vw, 68vh); gap: 1em }
   .chart-notes { max-height: none }
   #chart-title { font-size: 2.35em }
-  #close-chart { position: sticky; bottom: .4em; align-self: center }
+  #close-chart {
+    position: fixed;
+    inset: auto 0 max(.48em, env(safe-area-inset-bottom));
+    margin: 0 auto;
+    width: fit-content;
+  }
 }

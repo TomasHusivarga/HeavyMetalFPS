@@ -74,8 +74,47 @@ async function checkRotation(canvas) {
     assert.ok(initial.equals(await canvas.screenshot()), 'Home should restore the initial view')
   }
 }
+async function checkMapKeys(key, width, height, tab) {
+  if (width < 640) {
+    const panel = el('chart')
+    const bottom = await el('close-chart').boundingBox()
+    assert.ok(bottom && bottom.y + bottom.height <= height + 1)
+    if (tab === 'sides') {
+      for (const row of await page.locator('.chart-stage').all()) {
+        await row.focus()
+        const box = await row.boundingBox()
+        assert.ok(
+          box && box.y >= 0 && box.y + box.height <= bottom.y + 1,
+          key + ' covers the focused stage',
+        )
+      }
+    }
+    await page.keyboard.press('End')
+    assert.ok(
+      await panel.evaluate((n) => n.scrollTop + n.clientHeight >= n.scrollHeight - 1),
+      key + ' cannot reach last row',
+    )
+    await page.keyboard.press('Home')
+    assert.ok(await panel.evaluate((n) => n.scrollTop === 0), key + ' cannot return to map')
+  }
+  if (width === 640) {
+    const list = el({ gear: 'chart-loadout', amps: 'chart-circuits', sides: 'chart-stages' }[tab])
+    const top = () => list.evaluate((node) => node.scrollTop)
+    const end = await list.evaluate((node) => node.scrollHeight - node.clientHeight)
+    if (end > 1) {
+      await page.keyboard.press('PageDown')
+      assert.ok((await top()) > 0, key + ' cannot scroll by keyboard')
+      await page.keyboard.press('End')
+      assert.ok(Math.abs((await top()) - end) <= 1, key + ' last row unreachable')
+      await page.keyboard.press('Home')
+      assert.equal(await top(), 0)
+    }
+  }
+}
 async function mapLayout() {
   for (const [width, height] of [
+    [320, 568],
+    [375, 780],
     [840, 500],
     [812, 375],
     [640, 360],
@@ -83,41 +122,32 @@ async function mapLayout() {
     [1280, 720],
   ]) {
     await resize(width, height)
-    for (const tab of ['gear', 'amps']) {
+    for (const tab of ['gear', 'sides', 'amps']) {
       await click('chart-' + tab)
       const key = 'map-' + tab + '-' + width
       await snap(key)
       const clipped = await el('chart').evaluate((panel) => {
+        const short = innerWidth < 640
         const nodes = panel.querySelectorAll(
-          '.chart-plan svg, .chart-tools button, #chart-pin, #close-chart',
+          '.chart-plan svg, .chart-tools button, #chart-pin, #close-chart, #chart-stages:not([hidden]) .chart-stage',
         )
         return [...nodes]
           .filter((node) => {
             const r = node.getBoundingClientRect()
             return (
               !r.width ||
-              r.top < -1 ||
+              (!short &&
+                !node.classList.contains('chart-stage') &&
+                (r.top < -1 || r.bottom > innerHeight + 1)) ||
               r.left < -1 ||
-              r.bottom > innerHeight + 1 ||
+              (node.clientWidth && node.scrollWidth > node.clientWidth + 1) ||
               r.right > innerWidth + 1
             )
           })
           .map((node) => node.id || node.tagName)
       })
       assert.deepEqual(clipped, [], key + ' cuts off controls')
-      if (width === 640) {
-        const list = el(tab === 'gear' ? 'chart-loadout' : 'chart-circuits')
-        const top = () => list.evaluate((node) => node.scrollTop)
-        const end = await list.evaluate((node) => node.scrollHeight - node.clientHeight)
-        if (end > 1) {
-          await page.keyboard.press('PageDown')
-          assert.ok((await top()) > 0, key + ' cannot scroll by keyboard')
-          await page.keyboard.press('End')
-          assert.ok(Math.abs((await top()) - end) <= 1, key + ' last row unreachable')
-          await page.keyboard.press('Home')
-          assert.equal(await top(), 0)
-        }
-      }
+      await checkMapKeys(key, width, height, tab)
     }
   }
 }
