@@ -134,7 +134,7 @@ for (const zone of [1, 2, 3, 4]) {
   monuments.push({ ...center, zone, heading: -(zone - 1) * Math.PI * 0.5 })
   place(zone, -outpost, 124, 'foundation', 36, 18, 4)
   hall(zone, outpost, 112, zone === 4 ? 30 : 36, 34, true)
-  hall(zone, -hand * 98, 111, 24, 24, false)
+  hall(zone, -hand * 98, 132, 24, 24, false)
   hall(zone, hand * 9, zone === 2 ? 80 : 81, 21, 19, false)
   const kit = accents[zone]
   for (const s of [-1, 1]) {
@@ -156,6 +156,13 @@ export const overlaps = (a: Point, b: { x: number; z: number; w: number; d: numb
   Math.abs(a.x - b.x) < b.w * 0.5 + r && Math.abs(a.z - b.z) < b.d * 0.5 + r
 const roll = stream(9632)
 const avoid = [...buildings, ...solids]
+const approaches = buildings
+  .filter((b) => b.chapel)
+  .map((b) => {
+    const shift = local(b.face, 0, -30)
+    const [w, d] = b.face % 2 ? [11, 28] : [28, 11]
+    return { x: b.x + shift.x, z: b.z + shift.z, w, d }
+  })
 for (let i = 0; i < 1300; i++) {
   const p = { x: Math.round((roll() - 0.5) * 306), z: Math.round((roll() - 0.5) * 306) }
   const zone = districtAt(p)
@@ -166,7 +173,9 @@ for (let i = 0; i < 1300; i++) {
     kind: Form = r < 0.25 ? 'outcrop' : r < 0.37 ? 'crate' : accents[zone][Math.floor(roll() * 3)]
   const width = kind === 'stump' ? 3 : kind === 'crate' ? 3.4 : 4 + roll() * 3
   const h = kind === 'crate' ? 1.9 : kind === 'outcrop' ? 3 + roll() * 5 : 6 + roll() * 8
+  const fuel = roll() < 0.3
+  if (approaches.some((lane) => overlaps(p, lane, width * 0.5))) continue
   avoid.push(add(p, kind, width, width, h))
-  if (roll() < 0.3 && Math.abs(terrain(p) - altitude(p.x + width * 0.5 + 2, p.z)) < 0.2)
+  if (fuel && Math.abs(terrain(p) - altitude(p.x + width * 0.5 + 2, p.z)) < 0.2)
     barrels.push({ x: p.x + width * 0.5 + 2, z: p.z })
 }

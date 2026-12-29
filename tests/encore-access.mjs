@@ -12,7 +12,7 @@ import {
 } from '../scripts/model-review/survival/land.ts'
 import { pick } from '../scripts/model-review/survival/rewards.ts'
 import { createRun } from '../scripts/model-review/survival/run.ts'
-import { caches, gates } from '../scripts/model-review/survival/venues.ts'
+import { buildings, caches, gates } from '../scripts/model-review/survival/venues.ts'
 
 const dt = 1 / 120
 const silent = () => {}
@@ -45,6 +45,39 @@ function excursion() {
   }
   return { g, run, start, rewards, advance, sprint }
 }
+
+test('Load-in halls have separate roofs and a clear sprint through each bay', () => {
+  const { field } = createRun()
+  for (const hall of buildings.filter((b) => !b.chapel)) {
+    const across = hall.face % 2 ? hall.d : hall.w
+    const edge = (side, end) => {
+      const offset = local(hall.face, side, end * (across / 2 + suit.radius))
+      return { x: hall.x + offset.x, z: hall.z + offset.z }
+    }
+    for (const side of [-1.88, 0, 1.88]) {
+      const from = edge(side, -1),
+        to = edge(side, 1)
+      assert.ok(field.sight(from, to, suit.radius), JSON.stringify({ hall, side }))
+    }
+    for (const other of buildings) {
+      if (other === hall) continue
+      const dx = Math.abs(hall.x - other.x) - (hall.w + other.w) / 2
+      const dz = Math.abs(hall.z - other.z) - (hall.d + other.d) / 2
+      assert.ok(Math.max(dx, dz) >= 2, JSON.stringify({ hall, other }))
+    }
+  }
+})
+
+test('Each main entrance leaves a clear center lane to see and reach the amp', () => {
+  const { field } = createRun()
+  for (const hall of buildings.filter((b) => b.chapel)) {
+    for (const side of [-3, 0, 3]) {
+      const offset = local(hall.face, side, -42)
+      const from = { x: hall.x + offset.x, z: hall.z + offset.z }
+      assert.ok(field.sight(from, hall, suit.radius), JSON.stringify({ hall, side }))
+    }
+  }
+})
 
 test('All ten regular cases can be collected from spawn with a route back', () => {
   const cases = caches.filter((c) => !c.hidden)
