@@ -49,9 +49,9 @@ function finishSteel(scene: Scene, model: Awaited<ReturnType<typeof barrels>>) {
     m.maxSimultaneousLights = 9
     m.enableSpecularAntiAliasing = true
     m.usePhysicalLightFalloff = false
-    m.roughness = (m.roughness ?? 0.4) * 0.82
+    m.roughness = (m.roughness ?? 0.4) * 0.9
     m.reflectionTexture = reflection
-    m.environmentIntensity = 8.5
+    m.environmentIntensity = m.name === 'Antique brass' || m.name === 'Polished nickel' ? 6.4 : 4.9
     if (m.albedoTexture) m.albedoTexture.anisotropicFilteringLevel = 8
     if (m.name === 'Vermilion') m.emissiveColor.set(0.15, 0.005, 0.001)
   }
