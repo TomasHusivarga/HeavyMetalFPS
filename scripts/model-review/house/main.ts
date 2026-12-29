@@ -37,13 +37,16 @@ declare global {
 const canvas = document.querySelector('canvas') as HTMLCanvasElement
 const button = document.querySelector('#play') as HTMLButtonElement
 const restart = document.querySelector('#restart') as HTMLButtonElement
+const dragButton = document.querySelector('#drag-look') as HTMLButtonElement
 const find = (id: string) => document.getElementById(id) as HTMLElement
 const veil = find('veil'),
   hud = find('hud')
 let equip: Game['weapon'] | undefined
 let aiming = false
 let g = newGame('jaw')
-let state: 'title' | 'play' | 'draft' | 'map' | 'stopped' = 'title'
+let state: 'title' | 'capturing' | 'play' | 'draft' | 'map' | 'stopped' = 'title'
+let dragLook = false
+let captureAttempt = 0
 let held = false,
   tapped = false,
   reload = false,
@@ -82,6 +85,7 @@ function panel() {
   map.hide()
   hud.hidden = true
   nav.stopped(g)
+  dragButton.hidden = true
   const encore = !!g.run && g.result === 'won'
   button.hidden = g.result !== 'playing' && !encore
   button.textContent = encore ? 'Encore  ·  ' + formatTime(encoreDuration) : 'Resume'
@@ -89,17 +93,41 @@ function panel() {
   else sound.finish()
 }
 
-function play() {
-  sound.start()
-  veil.hidden = true
-  map.hide()
-  if (g.run?.offer) return offer()
+function resume() {
   state = 'play'
   sound.draft(false)
   display()
   hud.hidden = false
   canvas.focus({ preventScroll: true })
-  canvas.requestPointerLock?.()?.catch(() => {})
+}
+
+function captureFailed() {
+  if (state !== 'capturing') return
+  display()
+  panel()
+  button.textContent = 'Retry mouse'
+  find('story').textContent =
+    'Mouse capture unavailable.\nHold Aim and drag to turn, or retry mouse capture.'
+  dragButton.hidden = false
+}
+
+function play() {
+  sound.start()
+  veil.hidden = true
+  map.hide()
+  if (g.run?.offer) return offer()
+  if (dragLook) return resume()
+  state = 'capturing'
+  const attempt = ++captureAttempt
+  if (!canvas.requestPointerLock) return captureFailed()
+  canvas.focus({ preventScroll: true })
+  try {
+    canvas.requestPointerLock()?.catch(() => {
+      if (attempt === captureAttempt) captureFailed()
+    })
+  } catch {
+    captureFailed()
+  }
 }
 
 function offer() {
@@ -154,9 +182,10 @@ function freshGame() {
 
 function controls(reset: () => void) {
   function pause() {
-    if (state === 'play') panel()
+    if (state === 'play' || state === 'capturing') panel()
   }
   function begin() {
+    dragLook = false
     g = freshGame()
     reset()
     sound.reset()
@@ -165,6 +194,7 @@ function controls(reset: () => void) {
   button.onclick = () => {
     if (state === 'title') return begin()
     if (state !== 'stopped') return
+    dragLook = false
     if (g.result !== 'playing') {
       if (!beginEncore(g)) return
       reset()
@@ -173,15 +203,25 @@ function controls(reset: () => void) {
     play()
   }
   restart.onclick = begin
+  dragButton.onclick = () => {
+    if (state !== 'stopped' || g.result !== 'playing' || dragButton.hidden) return
+    dragLook = true
+    play()
+  }
   find('close-chart').onclick = play
   document.onpointerlockchange = () => {
-    if (!document.pointerLockElement) pause()
+    if (document.pointerLockElement === canvas) {
+      if (state === 'capturing') resume()
+      else if (state !== 'play') document.exitPointerLock()
+    } else if (state === 'play' && !dragLook) pause()
   }
+  document.onpointerlockerror = captureFailed
   window.onblur = () => {
     if (state === 'draft' || state === 'map') panel()
     else pause()
   }
   window.onkeydown = (e) => {
+    if (state === 'capturing' && e.code === 'Escape') return pause()
     if (state !== 'play') return menuKey(e)
     if (e.code === 'Tab') {
       e.preventDefault()
@@ -230,7 +270,7 @@ function controls(reset: () => void) {
     if (e.button === 0) held = false
   }
   document.onmousemove = (e) => {
-    if (state !== 'play' || g.exit || (!document.pointerLockElement && !(e.buttons & 2))) return
+    if (state !== 'play' || g.exit || (dragLook && !aiming)) return
     if (isLookSpike(e)) return
     const scale = Math.min(
       radiansPerPixel * (preferences.sensitivity / 100),
@@ -255,7 +295,7 @@ function advance(dt: number) {
       jump,
       dodge,
       equip,
-      aim: aiming,
+      aim: aiming && !(dragLook && keys.has('ShiftLeft')),
       fire: held || tapped,
       melee: melee || keys.has('KeyF'),
       reload: reload || keys.has('KeyR'),
@@ -298,6 +338,8 @@ function configure() {
 
 function changeTrack(next: Mode) {
   state = 'title'
+  dragLook = false
+  dragButton.hidden = true
   release()
   hud.hidden = true
   engine.stopRenderLoop()
