@@ -151,17 +151,17 @@ function nearby(g: Game) {
   if (!chapter) return distance(g.player, breaker) < 2.9 ? 0 : -1
   return chapter.terminals.findIndex((t, i) => !g.throws[i] && distance(g.player, t) < 2.9)
 }
-export function prompt(g: Game) {
-  if (survival(g)) return survivalHint(g)
+export function prompt(g: Game, use = 'E', rush = 'Q') {
+  if (survival(g)) return survivalHint(g, use, rush)
   const index = nearby(g)
   if (index >= 0)
-    return chapter ? `[ E ]   ${chapter.terminals[index].name}` : '[ E ]   Throw the breaker'
+    return `[ ${use} ]   ${chapter ? chapter.terminals[index].name : 'Throw the breaker'}`
   if (!g.feet && onLift(g.player, 0.4))
     return !g.power
       ? 'Lift offline'
       : guards(g)
         ? 'Lift sealed  /  Clear the guard'
-        : `[ E ]   ${chapter?.exitVerb ?? 'Descend'}`
+        : `[ ${use} ]   ${chapter?.exitVerb ?? 'Descend'}`
   return ''
 }
 function tell(g: Game, text: string) {
@@ -358,7 +358,7 @@ function attack(g: Game, i: Input, capacity: number, emit: Emit) {
   if (!g.loaded) {
     g.cool = 0.4
     emit('dry', g.player)
-    tell(g, 'Empty   /   F to bash')
+    tell(g, 'Empty')
     return
   }
   g.loaded--

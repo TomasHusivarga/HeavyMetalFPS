@@ -4,7 +4,10 @@ import { resolve } from 'node:path'
 import { build } from 'esbuild'
 import { backgroundPage, openGame } from './background-page.mjs'
 
-const html = readFileSync('outputs/browser-demo/House-Lights.html', 'utf8').split('<script>', 1)[0]
+const source = readFileSync('outputs/browser-demo/House-Lights.html', 'utf8')
+const assets = source.indexOf('<script id="assets">')
+assert.ok(assets > 0, 'Expected the asset section after the HUD')
+const html = source.slice(0, assets)
 const program = await build({
   stdin: {
     resolveDir: resolve('scripts/model-review/house'),

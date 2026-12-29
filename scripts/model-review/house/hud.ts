@@ -1,6 +1,25 @@
 import { suit } from './roadie-motion'
 import { type Game, objective, prompt } from './rules'
 import { maxHealth } from '../survival/gear.ts'
+import { type Action, bindingLabel } from '../tour/bindings.ts'
+
+export function showBindings() {
+  for (const node of document.querySelectorAll<HTMLElement>('[data-keys]')) {
+    const keys = node.dataset.keys?.split(' ') as Action[]
+    const labels = keys.map(bindingLabel)
+    const compact = keys.length === 4 && labels.every((key) => key.length === 1)
+    node.textContent = labels.join(compact ? '' : ' / ')
+  }
+  document.getElementById('charge')?.classList.toggle('long', bindingLabel('rush').length > 1)
+}
+
+function cue(g: Game) {
+  if (g.exit) return ''
+  const task = prompt(g, bindingLabel('use'), bindingLabel('rush'))
+  if (task) return task
+  if (g.reload) return 'Reloading'
+  return !g.loaded && !g.reserve ? bindingLabel('bash') + '  /  Bash' : ''
+}
 
 export function instruments() {
   const panel = document.getElementById('instruments') as HTMLElement
@@ -35,12 +54,7 @@ export function instruments() {
     setText('reserve', g.run?.relics.has('feed') ? '/ ∞' : `/ ${g.reserve}`)
     find('job').hidden = !!g.exit
     setText('job', objective(g))
-    setText(
-      'cue',
-      g.exit
-        ? ''
-        : prompt(g) || (g.reload ? 'Reloading' : !g.loaded && !g.reserve ? 'F  /  Bash' : ''),
-    )
+    setText('cue', cue(g))
     setText('note', g.message ? g.notice : '')
     find('damage').style.opacity = String(g.hurt * 1.6)
     find('reticle').style.color = g.hit ? (g.kill ? '#ff4b21' : '#ffcf89') : 'ivory'

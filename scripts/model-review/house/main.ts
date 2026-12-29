@@ -12,13 +12,15 @@ import { cast } from '../survival/roster'
 import { encoreDuration, formatTime } from '../survival/run'
 import { salvage } from '../survival/salvage'
 import { threats } from '../survival/threats'
+import { action } from '../tour/bindings'
 import { type Mode, navigation } from '../tour/menu'
 import { optionsMenu, preferences, viewAngle } from '../tour/preferences'
 import { armory } from './armory'
 import { binary } from './assets'
 import { weapon } from './gun'
 import { hall } from './hall'
-import { instruments } from './hud'
+import { instruments, showBindings } from './hud'
+import { inputState } from './input'
 import { impacts } from './impact'
 import { jawbreaker, recoil } from './jawbreaker'
 import { atmosphere } from './lighting'
@@ -27,7 +29,7 @@ import { mix } from './mix'
 import { spawn } from './razors'
 import { roadie } from './roadie'
 import { suit, weight } from './roadie-motion'
-import { type Emit, type Game, newGame, step, survival } from './rules'
+import { type Emit, newGame, step, survival } from './rules'
 
 declare global {
   interface Window {
@@ -41,20 +43,11 @@ const dragButton = document.querySelector('#drag-look') as HTMLButtonElement
 const find = (id: string) => document.getElementById(id) as HTMLElement
 const veil = find('veil'),
   hud = find('hud')
-let equip: Game['weapon'] | undefined
-let aiming = false
+const input = inputState()
 let g = newGame('jaw')
 let state: 'title' | 'capturing' | 'play' | 'draft' | 'map' | 'stopped' = 'title'
 let dragLook = false
 let captureAttempt = 0
-let held = false,
-  tapped = false,
-  reload = false,
-  melee = false,
-  interact = false,
-  dodge = false,
-  jump = false
-const keys = new Set<string>()
 const instrumentsView = instruments()
 const runView = readout()
 const map = chart()
@@ -70,10 +63,7 @@ function display() {
 }
 
 function release() {
-  held = tapped = reload = melee = interact = dodge = jump = false
-  keys.clear()
-  equip = undefined
-  aiming = false
+  input.clear()
   rest = 0
   if (document.pointerLockElement) document.exitPointerLock()
 }
@@ -164,7 +154,7 @@ function viewMap() {
 }
 
 function menuKey(e: KeyboardEvent) {
-  if (state === 'map' && (e.code === 'Tab' || e.code === 'Escape')) {
+  if (state === 'map' && (action(e.code) === 'map' || e.code === 'Escape')) {
     e.preventDefault()
     if (!e.repeat) viewMap()
   }
@@ -220,57 +210,39 @@ function controls(reset: () => void) {
     if (state === 'draft' || state === 'map') panel()
     else pause()
   }
+  function press(code: string) {
+    const id = input.press(code)
+    if (id === 'map') viewMap()
+    else if (id === 'mute') {
+      g.notice = sound.mute() ? 'Audio off' : 'Audio on'
+      g.message = 1
+    }
+  }
   window.onkeydown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
     if (state === 'capturing' && e.code === 'Escape') return pause()
     if (state !== 'play') return menuKey(e)
-    if (e.code === 'Tab') {
-      e.preventDefault()
-      if (!e.repeat) viewMap()
-      return
-    }
-    if (e.repeat && !keys.has(e.code)) return
-    keys.add(e.code)
+    if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
     if (e.repeat) return
-    switch (e.code) {
-      case 'Escape':
-        return pause()
-      case 'Digit1':
-        equip = 'jaw'
-        break
-      case 'Digit2':
-        equip = 'shotgun'
-        break
-      case 'KeyE':
-        interact = true
-        break
-      case 'Space':
-        jump = true
-        break
-      case 'KeyQ':
-        dodge = true
-        break
-      case 'KeyR':
-        reload = true
-        break
-      case 'KeyF':
-        melee = true
-        break
-      case 'KeyM':
-        g.notice = sound.mute() ? 'Audio off' : 'Audio on'
-        g.message = 1
-    }
+    if (e.code === 'Escape') return pause()
+    press(e.code)
   }
-  window.onkeyup = (e) => keys.delete(e.code)
+  window.onkeyup = (e) => input.lift(e.code)
   canvas.onmousedown = (e) => {
-    if (state === 'play' && e.button === 2) aiming = true
-    if (state === 'play' && e.button === 0) held = tapped = true
+    if (state !== 'play') return
+    e.preventDefault()
+    press('Mouse' + e.button)
   }
-  window.onmouseup = (e) => {
-    if (e.button === 2) aiming = false
-    if (e.button === 0) held = false
+  find('chart').onmousedown = (e) => {
+    if (state !== 'map' || action('Mouse' + e.button) !== 'map') return
+    if (e.button === 0 && e.target instanceof Element && e.target.closest('button')) return
+    e.preventDefault()
+    viewMap()
   }
+  find('chart').oncontextmenu = (e) => e.preventDefault()
+  window.onmouseup = (e) => input.lift('Mouse' + e.button)
   document.onmousemove = (e) => {
-    if (state !== 'play' || g.exit || (dragLook && !aiming)) return
+    if (state !== 'play' || g.exit || (dragLook && !input.aiming())) return
     if (isLookSpike(e)) return
     const scale = Math.min(
       radiansPerPixel * (preferences.sensitivity / 100),
@@ -283,29 +255,9 @@ function controls(reset: () => void) {
   canvas.oncontextmenu = (e) => e.preventDefault()
 }
 function advance(dt: number) {
-  const axis = (a: string, b: string) => Number(keys.has(a)) - Number(keys.has(b))
-  if (!g.exit) g.yaw += axis('ArrowRight', 'ArrowLeft') * dt * 2
-  step(
-    g,
-    {
-      forward: axis('KeyW', 'KeyS'),
-      side: axis('KeyD', 'KeyA'),
-      sprint: keys.has('ShiftLeft'),
-      crouch: keys.has('KeyC'),
-      jump,
-      dodge,
-      equip,
-      aim: aiming && !(dragLook && keys.has('ShiftLeft')),
-      fire: held || tapped,
-      melee: melee || keys.has('KeyF'),
-      reload: reload || keys.has('KeyR'),
-      use: interact,
-    },
-    dt,
-    emit,
-  )
-  if (g.weapon === equip) equip = undefined
-  tapped = reload = melee = interact = dodge = jump = false
+  if (!g.exit) g.yaw += input.turn() * dt * 2
+  step(g, input.read(dragLook), dt, emit)
+  input.equipped(g.weapon)
 }
 const {
   model,
@@ -330,6 +282,7 @@ const status = find('load-status')
 const meter = loading.querySelector('progress') as HTMLProgressElement
 
 function configure() {
+  showBindings()
   engine.setHardwareScalingLevel(100 / preferences.scale)
   sound.levels(preferences.music / 100, preferences.effects / 100)
   fieldOfView = viewAngle(preferences.fov)

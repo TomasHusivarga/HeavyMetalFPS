@@ -88,6 +88,7 @@ canvas, #hud, #veil, #damage, #echo {
   color: #b7eeff;
 }
 #charge b { font-weight: inherit; color: white; margin-right: .07em }
+#charge.long span { display: none }
 #drive, #vitals {
   transform: skewX(-18deg);
   box-shadow: inset 1px 1px 3px #030202, 0 1px 1px #eedbbc52;

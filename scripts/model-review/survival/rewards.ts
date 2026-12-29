@@ -166,18 +166,18 @@ function gateDepth(player: Point, gate: Solid) {
   if (Math.abs(gate[across] - player[across]) > Math.max(gate.w, gate.d) / 2) return Infinity
   return gate[normal] - player[normal]
 }
-export function hint(g: Session) {
+export function hint(g: Session, use = 'E', rush = 'Q') {
   const r = g.run
   for (const gate of gates) {
     const reach = gateContact(gate) + suit.dashSpeed * suit.burst - rushMargin
     if (r.field.solid(gate) && Math.abs(gateDepth(g.player, gate)) <= reach)
-      return '[ Q ]   Rush the cracked steel'
+      return `[ ${rush} ]   Rush the cracked steel`
   }
   for (const amp of r.amps)
     if (!amp.done && distance(g.player, amp) <= ampRange) {
       return amp.active
         ? `Hold the amp   /   ${Math.floor(amp.charge * 100)}%`
-        : '[ E ]   Crank the amp'
+        : `[ ${use} ]   Crank the amp`
     }
   return ''
 }

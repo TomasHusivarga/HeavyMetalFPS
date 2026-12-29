@@ -49,7 +49,7 @@
   <path d="M16 70L7 62 25 67 36 83Z M103 38L92 82 73 91 89 73Z" fill="#a83720" stroke="#3a241c"/>
  </svg>
   <div id="crest" aria-hidden="true"></div>
-  <div id="charge"><b>Q</b> Rush</div><div id="drive"></div>
+  <div id="charge"><b data-keys="rush">Q</b> <span>Rush</span></div><div id="drive"></div>
   <div id="life"><b aria-hidden="true">+</b><span id="hp" aria-label="Health"></span></div>
   <div id="vitals"></div>
   <div id="current"></div>
@@ -80,7 +80,7 @@
  <button id="options" aria-haspopup="dialog" disabled>Settings</button>
  <a id="models" href="Dakka-Showcase.html">Model showcase</a>
 </nav>
-<footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Q</b> Rush</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>LMB / RMB</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
+<footer><span><b data-keys="forward left back right">WASD</b> Move</span><span><b data-keys="sprint">Shift</b> Sprint</span><span><b data-keys="rush">Q</b> Rush</span><span><b data-keys="jump">Space</b> Jump</span><span><b data-keys="crouch">C</b> Crouch</span><span><b data-keys="fire aim">LMB / RMB</b> Fire / Aim</span><span><b data-keys="jaw shotgun">1 / 2</b> Jawbreaker / Shotgun</span><span><b data-keys="reload">R</b> Reload</span><span><b data-keys="bash">F</b> Bash</span><span><b data-keys="use">E</b> Use</span><span><b data-keys="mute">M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
 <dialog id="preferences" aria-labelledby="settings-title">
  <form method="dialog">
   <header><h2 id="settings-title">Settings</h2><button type="submit" id="apply-options">Apply</button></header>

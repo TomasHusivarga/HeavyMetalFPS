@@ -158,7 +158,7 @@ export function chart() {
       <div id="chart-loadout" hidden></div>
       <div id="chart-pin" role="status"></div>
       <small>↑ ↓ Select &nbsp; / &nbsp; Enter confirm</small>
-      <button type="button" id="close-chart">Tab / Esc &nbsp; Return</button>
+      <button type="button" id="close-chart"><span data-keys="map">Tab</span> / Esc &nbsp; Return</button>
     </div></div>`
   const find = (selector: string) => {
     const node = panel.querySelector<HTMLElement>(selector)

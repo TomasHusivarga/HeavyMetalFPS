@@ -25,7 +25,7 @@ export function readout() {
   root.hidden = true
   root.innerHTML = `
     <div id="run-place">
-      <div><span id="run-zone"></span> <kbd>Tab</kbd> Map</div>
+      <div><span id="run-zone"></span> <kbd data-keys="map">Tab</kbd> Map</div>
       <span id="run-kills"></span> <span id="run-combo"></span>
     </div>
     <div id="run-time">
@@ -43,7 +43,7 @@ export function readout() {
     <div id="run-rigs"></div>
     <div id="run-status"></div>
     <div id="run-mortar" hidden>
-      Mortar <span id="run-escape" hidden><kbd>Q</kbd> Rush</span>
+      Mortar <span id="run-escape" hidden><kbd data-keys="rush">Q</kbd> Rush</span>
       <div class="run-track"><i id="run-fuse"></i></div>
     </div>
     <div id="run-bearing" aria-label="Damage direction"></div>`

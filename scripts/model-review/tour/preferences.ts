@@ -1,3 +1,5 @@
+import { applyBindings, bindingEditor } from './bindings.ts'
+
 const storageKey = 'heavy-metal-fps:options:1'
 const initial = {
   sensitivity: 100,
@@ -26,6 +28,7 @@ function read() {
   const values = defaults()
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    applyBindings(data?.bindings)
     for (const id of ranges) if (Number.isFinite(data[id])) values[id] = data[id]
     for (const id of switches) if (typeof data[id] === 'boolean') values[id] = data[id]
   } catch {
@@ -43,6 +46,7 @@ export function optionsMenu(onChange: () => void) {
   const open = document.querySelector<HTMLButtonElement>('#options')
   const reset = document.querySelector<HTMLButtonElement>('#reset-options')
   if (!panel || !form || !open || !reset) throw new Error('Missing settings controls')
+  const bindings = bindingEditor(panel, onChange)
 
   function input(id: keyof Settings) {
     const control = document.getElementById(id)
@@ -67,14 +71,18 @@ export function optionsMenu(onChange: () => void) {
   }
   open.onclick = () => {
     write(preferences)
+    bindings.open()
     panel.showModal()
   }
   form.oninput = show
-  reset.onclick = () => write(defaults())
+  reset.onclick = () => {
+    if (!bindings.reset()) write(defaults())
+  }
   form.onsubmit = () => {
+    const saved = bindings.apply()
     use()
     try {
-      localStorage.setItem(storageKey, JSON.stringify(preferences))
+      localStorage.setItem(storageKey, JSON.stringify({ ...preferences, bindings: saved }))
     } catch {
       return
     }
