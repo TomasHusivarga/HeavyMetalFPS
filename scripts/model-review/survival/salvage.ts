@@ -1,4 +1,4 @@
-import { Frustum, Matrix, type Scene, StandardMaterial } from '@babylonjs/core'
+import { Frustum, MaterialPluginBase, Matrix, type Scene, StandardMaterial } from '@babylonjs/core'
 import type { Point } from '../house/map'
 import type { Session } from '../house/rules'
 import { workshop } from '../house/steel'
@@ -304,7 +304,53 @@ function backline(batches: Batches) {
   return { consoleBase, ready, radius, meter }
 }
 
-function crystal({ lamp, shop, batch }: Batches) {
+class Crystal extends MaterialPluginBase {
+  constructor(material: StandardMaterial) {
+    super(material, 'Crystal', 200, {}, true, true)
+  }
+  getClassName() {
+    return 'Crystal'
+  }
+  getCustomCode(stage: string): Record<string, string> {
+    const vars = 'varying vec3 gemPoint; varying vec2 gemRight;'
+    return stage === 'vertex'
+      ? {
+          CUSTOM_VERTEX_DEFINITIONS: vars,
+          CUSTOM_VERTEX_MAIN_END:
+            'gemPoint=position*vec3(6.,4.,6.);gemRight=normalize(finalWorld[0].xz);',
+        }
+      : {
+          CUSTOM_FRAGMENT_DEFINITIONS: vars,
+          CUSTOM_FRAGMENT_BEFORE_FOG: `
+vec3 n=faceforward(normalW,-viewDirectionW,normalW);
+vec3 entering=refract(-viewDirectionW,n,.61);
+vec3 bend=vec3(dot(entering.xz,gemRight),entering.y*.66,dot(entering.xz,vec2(-gemRight.y,gemRight.x)));
+vec3 inward=normalize(bend);
+float distanceBack=max(0.,-2.*dot(inward,gemPoint));
+vec3 farWall=gemPoint+inward*distanceBack;
+float azimuth=atan(farWall.z,farWall.x+.0001)*.95493;
+float breakLine=abs(fract(azimuth)-.5);
+float split=abs(fract(azimuth*.5+.32*farWall.y)-.5);
+float wedge=smoothstep(.22,.235,split+.19*farWall.y);
+float rim=1.-clamp(dot(viewDirectionW,n),0.,1.);
+float belt=1.-smoothstep(.0,.095,abs(gemPoint.y-.135));
+float inclusion=smoothstep(.436,.5,breakLine);
+float fire=pow(max(0.,dot(reflect(-viewDirectionW,n),normalize(vec3(-.26,.81,.39)))),16.);
+float front=atan(gemPoint.z,gemPoint.x+.0001)*.95493;
+float edge=smoothstep(.452,.498,abs(fract(front+.5+.31*gemPoint.y)-.5));
+vec3 deep=mix(vec3(.014,.047,.209),vec3(.008,.44,.74),clamp(.06+.81*wedge+.17*farWall.y,0.,1.));
+vec3 transmitted=deep+.35*color.rgb+vec3(.012,.22,.33)*smoothstep(.87,1.96,distanceBack);
+vec3 caustic=vec3(.39,.84,1.)*(.36*inclusion+.44*edge+.7*rim*rim+.95*fire+.24*belt);
+vec3 fireLine=vec3(.34,.18,.39)*smoothstep(.421,.5,split)*(.51+.49*farWall.z);
+color.rgb=transmitted+caustic+fireLine;
+`,
+        }
+  }
+}
+
+function crystal({ lamp: light, shop, batch }: Batches) {
+  const lamp = light.clone('Cut crystal')
+  new Crystal(lamp)
   function facet(i: number, y: number, r: number): Vec {
     const angle = (i * Math.PI) / 3
     return [r * Math.sin(angle), y, r * Math.cos(angle)]
