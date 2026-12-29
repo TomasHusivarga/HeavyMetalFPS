@@ -58,6 +58,21 @@ for (let i = 0; i < slope.length; i += 36) {
 }
 frame('magnet', 1.31)
 assert.equal(mesh.subMeshes[0].indexCount, 6)
+function amp(charge, distance = 0) {
+  upload = undefined
+  const p = { x: 26, z: 112.5 }
+  glow.amplifier(p, { x: p.x, z: p.z - distance }, charge)
+  glow.sync()
+  return upload
+}
+const ready = amp(0)
+const charging = amp(0.9)
+assert.ok(ready[5] > ready[3] && ready[0] < 26 - 1.53, 'Blue light must extend beyond the amp base')
+assert.ok(charging[6] > ready[6] && charging[0] < ready[0])
+assert.ok(amp(0.9, 32)[6] < charging[6])
+assert.equal(amp(0.9, 40), undefined)
+assert.equal(scene.meshes.length, 1)
+assert.equal(scene.lights.length, 0)
 glow.sync()
 assert.equal(mesh.isEnabled(), false)
 engine.dispose()

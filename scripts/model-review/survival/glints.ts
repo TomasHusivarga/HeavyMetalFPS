@@ -43,7 +43,25 @@ export function glints(scene: Scene) {
     const fade = Math.min(1, (range ** 2 - distanceSq) / (range ** 2 - 15 ** 2))
     const alpha = ((xp ? 0.064 : 0.42) * fade) / (1 + height * height)
     const width = xp ? 0.49 : 0.92
-    const depth = width * 0.8
+    stamp(x, z, width, width * 0.8, r, g, b, alpha)
+  }
+  function amplifier(p: Point, player: Point, charge: number) {
+    const distanceSq = (p.x - player.x) ** 2 + (p.z - player.z) ** 2
+    if (distanceSq >= 35 * 35) return
+    const fade = Math.min(1, (35 * 35 - distanceSq) / (35 * 35 - 24 * 24))
+    const radius = 3.45 + charge * 0.76
+    stamp(p.x, p.z, radius, radius, 0.14, 0.68, 1, fade * (0.41 + charge * 0.21))
+  }
+  function stamp(
+    x: number,
+    z: number,
+    width: number,
+    depth: number,
+    r: number,
+    g: number,
+    b: number,
+    alpha: number,
+  ) {
     // Keep each quad on one planar section, including where two ramps meet.
     let left = x - width
     while (left < x + width) {
@@ -70,5 +88,5 @@ export function glints(scene: Scene) {
     count = 0
   }
   sync()
-  return { add, sync }
+  return { add, sync, amplifier }
 }

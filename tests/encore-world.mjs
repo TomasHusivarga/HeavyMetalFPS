@@ -35,6 +35,35 @@ window.begin=async function(withRazor){
  const fx=impacts(scene)
  const images=await(await fetch('assets')).json()
  const env=await festival(scene,...images)
+ window.checkRigs=()=>{
+   const g=newGame('jaw',createRun())
+   const spots=scene.lights.filter(l=>l.name==='Stage')
+   const read=p=>{
+     Object.assign(g.player,{x:p.x,z:p.z})
+     g.y=terrain(p)+2.74
+     env(g)
+     return spots.map(l=>[...l.position.asArray(),...l.direction.asArray(),...l.diffuse.asArray(),l.intensity])
+   }
+   const start=read({x:0,z:27})
+   const hues=new Set()
+   const count=scene.lights.length
+   for(const a of g.run.amps){
+     const down=read(a)
+     for(const [x,y,z,dx,dy,dz,r,g,b,power] of down){
+        const span=Math.hypot(x-a.x,z-a.z)
+        if(span>9||span<6||Math.abs(y-terrain(a)-10.88)>.15)throw Error('Detached rig in zone '+a.zone)
+        if(dy>=0||dx*a.x+dz*a.z<40||power<=0)throw Error('Missed equipment in zone '+a.zone)
+        hues.add([r,g,b].join(','))
+     }
+     a.charge=.5
+     const half=read(a)
+     a.done=true
+     a.charge=1
+     const full=read(a)
+     if(!full.every((l,i)=>l[9]>half[i][9]&&half[i][9]>down[i][9]))throw Error('No current from amp '+a.zone)
+   }
+   return {hues:hues.size, count:spots.length, extra:scene.lights.length-count,start,end:read({x:0,z:27})}
+ }
  window.castIron=()=>{
    const mesh=scene.getMeshByName('Proscenium')
    const edges=new Set()
@@ -77,6 +106,10 @@ window.begin=async function(withRazor){
   g.y=terrain(g.player)+height
   g.time=time
   g.run.amps[3].done=stopped
+  if(id.endsWith('Live'))for(const a of g.run.amps){a.active=true;a.charge=.84}
+  if(id.endsWith('On'))for(const a of g.run.amps){a.done=true;a.charge=1}
+  if(id==='cabinetBeat')g.kick=.28
+  if(id==='cabinetReturn')g.kick=.21
   if(id==='skullBoss')g.run.boss=true
   if(id==='skullAmp')for(const amp of g.run.amps)amp.done=true
   const head=[ 'snare','jaw-heavy','kiln','razorwire','reliquary','press' ]
@@ -389,6 +422,24 @@ const shots = {
   boneGate: [-46, 1, -53, 18, 4.45],
   cinderVault: [-31, -105, -31, -121.5, 4.6],
   rimeVault: [105, 30, 121.5, 30, 4.6],
+  frontBanner: [17, -11, 19.7, -24, 14.4, 2.74, 0],
+  bannerWind: [17, -11, 19.7, -24, 14.4, 2.74, 1.3],
+  bannerBack: [23, -39, 19.7, -24.8, 15, 2.74, 3.6],
+  wheelWind: [-100, 29, -119, 29, 17.04, 4.24, 1.3],
+  cabinet: [8.25, -19.8, 11.26, -24, 2],
+  cabinetBeat: [8.25, -19.8, 11.26, -24, 2],
+  cabinetReturn: [8.25, -19.8, 11.26, -24, 2],
+  cabinetRear: [11.25, -35, 11.25, -30, 2.4],
+  ampFace: [26, 108.7, 26, 112.5, 1.18],
+  ampLive: [26, 108.7, 26, 112.5, 1.18],
+  ampOn: [26, 108.7, 26, 112.5, 1.18],
+  ampRearLive: [26, 117.4, 26, 112.5, 1.02],
+  ampTopLive: [28.12, 111.85, 26, 112.5, 1.12],
+  bogVaultLive: [26, 105, 26, 121.5, 4.6],
+  boneVaultOn: [-105, -29, -121.5, -29, 4.6],
+  rimeVaultLive: [105, 30, 121.5, 30, 4.6],
+  cinderVaultLive: [-31, -105, -31, -121.5, 4.6],
+  arcLive: [-31, -95, -31, -111, 5],
   bogVault: [26, 105, 26, 121.5, 4.6],
   boneVault: [-105, -29, -121.5, -29, 4.6],
   cinderStack: [16, -72, 23, -87, 6.6],
@@ -456,6 +507,11 @@ try {
       !args.length || args.some((s) => ['pinRazor', 'pinCrate', 'pinAmp'].includes(s)),
     ),
   )
+  const rigs = await page.evaluate(() => window.checkRigs())
+  assert.equal(rigs.count, 2)
+  assert.equal(rigs.extra, 0)
+  assert.equal(rigs.hues, 4)
+  assert.deepEqual(rigs.end, rigs.start, 'Return the beams to the Pit')
   const arch = await page.evaluate(() => window.castIron())
   console.log(arch)
   assert.equal(arch.openEdges, 0, 'Open seam in stage casting')

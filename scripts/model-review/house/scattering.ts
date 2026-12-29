@@ -42,25 +42,25 @@ float sunlight(vec3 p) {
 }
 
 #ifdef TOUR_GROUNDS
-uniform vec3 shafts,weather;
+uniform vec3 shafts,weather,spotA,spotB;
+uniform vec4 aim,mistColor;
 float outsideFloor(vec2 p){
   vec4 ramps=clamp((vec4(p.x,-p.x,-p.y,p.y)-44.)/24.,0.,1.);
   return dot(ramps,vec4(5.,-3.,6.,-4.));
 }
-float beam(vec3 ray,float distanceToSurface,float side){
-  vec3 start=vec3(11.8*side,13.45,-23.65);
-  vec2 aim=vec2(-.61*side,.57);
+float beam(vec3 ray,float distanceToSurface,vec3 start,vec2 tilt){
+  float base=outsideFloor(start.xz);
   float ht=start.y-eye.y;
-  vec2 origin=eye.xz-start.xz-aim*ht;
-  vec2 slope=ray.xz+aim*ray.y;
+  vec2 origin=eye.xz-start.xz-tilt*ht;
+  vec2 slope=ray.xz+tilt*ray.y;
   float speed=max(dot(slope,slope),.00001);
   float center=-dot(origin,slope)/speed;
   vec2 closest=origin+slope*center;
-  float span=6.5-dot(closest,closest);
+  float span=(6.5+mistColor.a*6.8)-dot(closest,closest);
   if(span<=0.)return 0.;
   float see=sqrt(span/speed);
   float vertical=abs(ray.y)<.00001?.00001:ray.y;
-  float bottom=-eye.y/vertical,top=ht/vertical;
+  float bottom=(base-eye.y)/vertical,top=ht/vertical;
   float left=max(max(center-see,min(bottom,top)),0.);
   float right=min(min(center+see,max(bottom,top)),distanceToSurface);
   if(right<=left)return 0.;
@@ -70,7 +70,7 @@ float beam(vec3 ray,float distanceToSurface,float side){
     float t=left+(float(i)+.5)*stepSize;
     float h=ht-ray.y*t;
     vec2 offset=origin+t*slope;
-    float rad=.47+.154*h;
+    float rad=.47+.154*h+mistColor.a*(.22+.10*h);
     float weight=max(0.,1.-dot(offset,offset)/(rad*rad));
     density+=weight*(.5+.5*weight)*(.65+.13*sin(t*.73+clock*.61+offset.x*4.));
   }
@@ -91,9 +91,9 @@ vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
     mist+=low*mass*mass*(.47+lit);
     drift+=lit*max(0.,swirl-.51)*exp(-h*.14);
   }
-  float stage=beam(ray,distanceToSurface,-1.)+beam(ray,distanceToSurface,1.);
+  float stage=beam(ray,distanceToSurface,spotA,aim.xy)+beam(ray,distanceToSurface,spotB,aim.zw);
   return stride*(sun*shafts*(.00225+.011*glare)+(mist*.023+drift*.0088)*weather)+
-    vec3(.047,.196,.24)*stage;
+    mistColor.rgb*stage;
 }
 #else
 vec3 scatter(vec3 ray,float distanceToSurface,float jitter){

@@ -120,6 +120,9 @@ function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
   const engine = scene.getEngine()
   const caps = engine.getCaps()
   const sun = scene.getLightByName('sun') as DirectionalLight
+  const spots = scene.lights.filter(
+    (l): l is SpotLight => l.name === 'Stage' && l instanceof SpotLight,
+  )
   const shadows = sunlightShadows(scene, sun, wide)
   const gl = wide && caps.depthTextureExtension && engine.getRenderingCanvas()?.getContext('webgl2')
   const depth = gl
@@ -131,7 +134,21 @@ function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
   const pass = new PostProcess(
     'Foundry',
     shader,
-    ['eye', 'rotation', 'frustum', 'sunMatrix', 'power', 'clock', 'shafts', 'weather', 'clipRange'],
+    [
+      'eye',
+      'rotation',
+      'frustum',
+      'sunMatrix',
+      'power',
+      'clock',
+      'shafts',
+      'weather',
+      'spotA',
+      'spotB',
+      'aim',
+      'mistColor',
+      'clipRange',
+    ],
     ['depthMap', 'sunMap'],
     1,
     camera,
@@ -169,6 +186,24 @@ function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
     if (wide) {
       e.setColor3('shafts', sun.diffuse)
       e.setColor3('weather', scene.fogColor)
+      const [a, b] = spots
+      if (a && b) {
+        e.setVector3('spotA', a.position)
+        e.setVector3('spotB', b.position)
+        const p = a.direction,
+          q = b.direction
+        e.setFloat4('aim', -p.x / p.y, -p.z / p.y, -q.x / q.y, -q.z / q.y)
+        const tint = a.diffuse
+        const venue = a.angle > Math.PI / 2
+        const energy = a.intensity * (venue ? 0.014 : 0.03158)
+        e.setFloat4(
+          'mistColor',
+          tint.r * (venue ? 1 : 0.52) * energy,
+          tint.g * energy,
+          tint.b * energy,
+          Number(venue),
+        )
+      }
     }
   }
   return (g: Game, simple: boolean) => {

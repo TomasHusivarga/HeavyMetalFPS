@@ -86,10 +86,16 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
   }
 }
 
+export function lampMount(b: House) {
+  const [width, depth] = b.face % 2 ? [b.w, b.d] : [b.d, b.w]
+  return { cross: width * 0.22, offset: -depth * 0.01, level: b.h - 2.12 }
+}
+
 function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
   const { box, pipe, quad } = k,
     h = b.h,
     lamp = zoneLight(b.zone)
+  const mount = lampMount(b)
   const ridge = w * [0, 0.1, 0.036, 0.235, 0.065][b.zone]
   const apex = h + [0, 5.2, 8, 4.1, 9][b.zone] * (b.chapel ? 1 : 0.49)
   const half = w * 0.5,
@@ -132,10 +138,10 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       tower(k, s, b, a * (half - 1.42), front - 1.35)
       tower(k, s, b, a * (half - 1.42), -front + 1.35)
     }
-    const x = edge * 0.44
+    const x = a * mount.cross
     k.cable(s.coal, [x, h - 0.5, bays[2]], [x, h - 0.5, bays[3]], 1.37, 0.086, '#ffffff', 8)
-    box(s.chain, x, h - 1.94, (bays[2] + bays[3]) * 0.5, 0.61, 0.32, 3.8)
-    box(s.lamp, x, h - 2.12, (bays[2] + bays[3]) * 0.5, 0.42, 0.09, 3.44, lamp)
+    box(s.chain, x, mount.level + 0.18, mount.offset, 0.61, 0.32, 3.8)
+    box(s.lamp, x, mount.level, mount.offset, 0.42, 0.09, 3.44, lamp)
   }
   for (const z of bays) box(s.steel, 0, h - 0.46, z, w - 0.79, 0.68, 0.57, shade)
   const inset = (half - ridge) / 4

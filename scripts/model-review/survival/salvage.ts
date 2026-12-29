@@ -446,6 +446,7 @@ export function salvage(scene: Scene) {
     if (a.done) return
     if (inView) ready(a, y, yaw)
     if (!visible(a, y, 8.3)) return
+    spill.amplifier(a, player, a.charge)
     if (a.active || (player.x - a.x) ** 2 + (player.z - a.z) ** 2 < 18 ** 2) radius(a, y)
     const charged = Math.floor(a.charge * segments)
     for (let i = 0; i < charged; i++) meter(a, y, yaw + (i * Math.PI * 2) / segments)

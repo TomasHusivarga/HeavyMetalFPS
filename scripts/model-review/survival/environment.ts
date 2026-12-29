@@ -8,18 +8,19 @@ import {
   SpotLight,
   Vector3 as V,
 } from '@babylonjs/core'
-import type { Game } from '../house/rules'
+import type { Game, Session } from '../house/rules'
 import { survival } from '../house/rules'
 import { rgb, workshop } from '../house/steel'
 import { landscape } from '../house/vista'
 import { archway } from './archway'
 import { ironworks } from './castings'
 import { rotors } from './dynamos'
-import { patina, venues } from './forges'
+import { lampMount, patina, venues, zoneLight } from './forges'
 import { floor } from './ground'
-import { regions, terrain } from './land'
+import { local, regions, terrain } from './land'
 import { fittings } from './props'
 import { equipment, skyline } from './stagecraft'
+import { buildings } from './venues'
 import { weather } from './weather'
 
 const climates = [
@@ -29,6 +30,52 @@ const climates = [
   ['#b2c8bc', '#39483c', '#ffca74', '#6bd49c', '#628275', '#a5bba4'],
   ['#d3bad4', '#702436', '#ffa078', '#f685b5', '#924c6a', '#f7a7c7'],
 ].map((zone) => zone.map((hex) => rgb(hex)))
+
+function stageLamps(scene: Scene) {
+  const lamps = [-1, 1].map(() => new SpotLight('Stage', V.Zero(), V.Down(), 0.48, 18, scene))
+  const halls = buildings.filter((b) => b.chapel)
+  const reach = 35
+  let current = -1
+  function mount(zone: number) {
+    current = zone
+    const hall = halls.find((b) => b.zone === zone)
+    for (const [i, light] of lamps.entries()) {
+      const side = i ? 1 : -1
+      if (!hall) {
+        light.position.set(side * 11.8, 13.45, -23.65)
+        light.direction.set(-side * 0.61, -1, 0.57).normalize()
+        light.diffuse = rgb('#60d4ff')
+        light.specular.set(1, 1, 1)
+        light.range = 32
+        light.angle = 0.48
+        light.exponent = 18
+        continue
+      }
+      const { cross, offset, level } = lampMount(hall)
+      const point = local(hall.face, side * cross, -offset)
+      const target = local(hall.face, -side * cross * 0.29, 8)
+      light.position.set(hall.x + point.x, terrain(hall) + level - 0.08, hall.z + point.z)
+      light.direction.set(target.x, -7, target.z).normalize()
+      light.diffuse = rgb(zoneLight(zone))
+      light.diffuse.scaleToRef(0.33, light.specular)
+      light.range = 21
+      light.angle = 2.36
+      light.exponent = 5.5
+    }
+  }
+  return ({ player, run }: Session, pit: number) => {
+    // At 35 metres the Pit lights are already dark, so the halls can share their two slots.
+    const amp = run.amps.find((a) => (a.x - player.x) ** 2 + (a.z - player.z) ** 2 < reach ** 2)
+    const zone = amp?.zone ?? 0
+    if (zone !== current) mount(zone)
+    let level = pit * 7.6
+    if (amp) {
+      const t = Math.min(1, (reach - Math.hypot(amp.x - player.x, amp.z - player.z)) / 14)
+      level = (4.6 + 3.4 * (amp.done ? 1 : amp.charge)) * t * t * (3 - 2 * t)
+    }
+    for (const light of lamps) light.intensity = level
+  }
+}
 
 function lighting(scene: Scene) {
   const hemi = new HemisphericLight('House fill', V.Up(), scene)
@@ -46,26 +93,13 @@ function lighting(scene: Scene) {
   flash.intensity = 0
   const bounce = new PointLight('Footlights', V.Zero(), scene)
   bounce.range = 13
-  const spots = [-1, 1].map((a) => {
-    const l = new SpotLight(
-      'Stage',
-      new V(a * 11.8, 13.45, -23.65),
-      new V(-a * 0.61, -1, 0.57).normalize(),
-      0.48,
-      18,
-      scene,
-    )
-    l.range = 32
-    l.diffuse = rgb('#60d4ff')
-    l.intensity = 6.9
-    return l
-  })
+  const spots = stageLamps(scene)
   const look = Array.from({ length: 6 }, () => new Color3())
   const axis = V.Cross(key.direction, V.Up()).normalize(),
     up = V.Cross(axis, key.direction)
   const snap = key.shadowFrustumSize / 2048,
     eye = new V()
-  return (g: Game, sky: Color3) => {
+  return (g: Session, sky: Color3) => {
     const p = g.player,
       weights = regions(p)
     for (const [j, color] of look.entries()) {
@@ -87,7 +121,7 @@ function lighting(scene: Scene) {
     flash.position.set(p.x + Math.sin(g.yaw), g.y - 0.11, p.z - Math.cos(g.yaw))
     flash.intensity =
       g.weapon === 'jaw' ? Math.max(0, g.kick - 0.246) * 37 : Math.max(0, g.kick - 0.21) * 90
-    for (const l of spots) l.intensity = weights[0] * 7.6
+    spots(g, weights[0])
     bounce.position.set(p.x, terrain(p) + 0.95, p.z)
     bounce.diffuse.copyFrom(look[1])
     bounce.intensity = 0.55
