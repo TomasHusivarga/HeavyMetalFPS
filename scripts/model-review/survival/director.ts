@@ -11,7 +11,10 @@ const waves: [string, Species[]][] = [
   ['Body check', ['jaw-heavy', 'razor', 'snare', 'razorwire']],
   ['Lock and key', ['reliquary', 'snare', 'razorwire', 'razorwire', 'razor']],
   ['Into the furnace', ['kiln', 'razorwire', 'snare', 'razor', 'razorwire']],
-  ['Steel rain', ['reliquary', 'razorwire', 'razorwire', 'kiln', 'razorwire', 'snare']],
+  [
+    'Steel rain',
+    ['reliquary', 'razorwire', 'razorwire', 'razor', 'razorwire', 'snare', 'razorwire', 'kiln'],
+  ],
   ['The hook', ['snare', 'razor', 'snare', 'jaw-heavy', 'razorwire']],
   ['Red sky', ['razorwire', 'razorwire', 'reliquary', 'razorwire', 'kiln']],
   ['The crush', ['jaw-heavy', 'snare', 'razor', 'razorwire', 'kiln', 'snare']],
@@ -112,7 +115,7 @@ function callPress(g: Session, emit: Emit) {
   emit('alert', g.player)
   tell(g, 'The Last Press   /   Break its jaws', 2.4)
 }
-const elites = ['jaw-heavy', 'reliquary', 'kiln', 'snare'] as const
+const elites = ['snare', 'jaw-heavy', 'reliquary', 'kiln'] as const
 function summonElite(g: Session, dir: number, emit: Emit) {
   const r = g.run
   if (r.boss || r.elapsed < r.nextElite) return
