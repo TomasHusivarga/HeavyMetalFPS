@@ -74,10 +74,14 @@ float rimGround=pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),4.);
 `
 const gloss = `
 float occluded=clamp((1.-aggShadow)*numLights,0.,1.);
+float lacquer=(.16+.39*mixMetal+.77*flooded+.23*frost)*(.78+.46*cracks.r);
+float directGloss=clamp(lacquer*(.38+.62*masks.r)*(1.-.41*masks.g-.24*rubber),.06,1.);
+color.rgb-=finalSpecular*(1.-directGloss/(1.+0.83*max(max(finalSpecular.r,finalSpecular.g),finalSpecular.b)));
 color.rgb*=masks.r*(1.-occluded*smoothstep(.55,.95,masks.r)*vec3(.55,.42,.29));
 color.rgb+=rimGround*(.17+flooded*1.63+.21*frost+.12*rubber)*reflectionGround*clamp(masks.r*1.2,0.,1.);
 color.rgb+=vec3(.99,.16,.012)*fissure;
-color.rgb+=masks.b*mix(vec3(.4,.1,.036),vec3(.05,.24,.31),zones.y);
+vec3 lampSpill=vec3(.33,.096,.036)+zones.y*vec3(-.29,.135,.29)+zones.z*vec3(-.2,.12,.02)+zones.w*vec3(-.04,-.048,.078);
+color.rgb+=masks.b*lampSpill*(.22+.78*masks.r)*(.42+.75*grit.b+.22*flooded);
 `
 class Strata extends MaterialPluginBase {
   private layers: BaseTexture[]
@@ -127,7 +131,9 @@ export function floor(scene: Scene, shop: Shop, s: Surfaces) {
     }
     c.shadowBlur = 0
     c.globalCompositeOperation = 'lighter'
-    for (const p of solids.filter((o) => ['stack', 'furnace', 'pylon', 'amp'].includes(o.kind))) {
+    for (const p of solids.filter((o) =>
+      ['stack', 'furnace', 'pylon', 'amp', 'gateway'].includes(o.kind),
+    )) {
       const fade = c.createRadialGradient(p.x, p.z, 1, p.x, p.z, Math.max(p.w, p.d) + 6)
       fade.addColorStop(0, '#0000ff')
       fade.addColorStop(1, '#000000')
