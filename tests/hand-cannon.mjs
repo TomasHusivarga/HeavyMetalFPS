@@ -11,7 +11,8 @@ const source = await build({
  import { Engine, Scene, FreeCamera, Vector3 as V, Viewport } from '@babylonjs/core'
  import '@babylonjs/loaders/glTF/2.0/index.js'
  import '@babylonjs/loaders/glTF/glTFFileLoader.js'
- import { newGame, neutral, step } from './rules'
+ import { newGame, neutral, step, jawReload } from './rules'
+ import { createRun } from '../survival/run'
  import { roadie } from './roadie'
  import { jawbreaker, recoil } from './jawbreaker'
  import { armory } from './armory'
@@ -56,7 +57,85 @@ const source = await build({
     }
     return {frames,events,angle:g.pitch}
   }
-  const result={hip:trial(false),ads:trial(true)}
+  function cylinder(shotCount,reserve,quick) {
+    const g=newGame('jaw',quick?createRun():undefined)
+    if(quick) {
+      g.run.rank.loader=3
+      g.run.relics.add('feed')
+      g.run.spawnTimer=45
+      g.run.pack=99
+    } else g.foes=[]
+    g.reserve=reserve
+    const loader=scene.getTransformNodeByName('Loader')
+    const rounds=Array.from({length:6},(_,i)=>scene.getTransformNodeByName('Round'+i))
+    const seats=rounds.map(r=>r.position.clone())
+    const root=pivot.parent.parent
+    const cues=[]
+    function tick(input={}) {
+      const events=[]
+      step(g,{...neutral,...input},1/120,e=>events.push(e))
+      cues.push(...events)
+      gun(g)
+      return events
+    }
+    function count() { return rounds.filter(r=>r.isEnabled()).length }
+    gun(g)
+    const rest=root.rotation.x
+    for(let i=0;i<shotCount;i++){
+      tick({fire:true})
+      for(let f=0;f<51;f++) tick()
+    }
+    const report={shots:g.shots}
+    for(let i=0;i<200;i++){
+      const loaded=tick({reload:i===0}).includes('load')
+      const age=jawReload-g.reload
+      if(age>.51&&age<.56){
+        const flying=rounds.filter((r,i)=>r.isEnabled()&&r.position.z-seats[i].z>.03)
+        report.ejected=flying.length
+        report.strikes=flying.filter(r=>r.getChildMeshes().some(m=>{
+          if(!m.isEnabled()||!m.isVisible)return false
+          const v=m.getVerticesData('position')
+          let edge=0,center=0
+          for(let j=0;j<v.length;j+=3){
+            const radius=Math.hypot(v[j],v[j+1])
+            if(radius<.0001)center=Math.max(center,v[j+2])
+            if(radius>.002&&radius<.005)edge=Math.max(edge,v[j+2])
+          }
+          return center>.003&&edge-center>.0005
+        })).length
+        report.length=Math.min(...flying.map(r=>{
+          const meshes=r.getChildMeshes().filter(m=>m.isEnabled()&&m.isVisible)
+          const boxes=meshes.map(m=>m.getBoundingInfo().boundingBox)
+          return Math.max(...boxes.map(b=>b.maximum.z))-Math.min(...boxes.map(b=>b.minimum.z))
+        }))
+      }
+      if(age>.88&&age<.92) {
+        report.retained=count()
+        report.loader=loader.getChildMeshes().filter(m=>m.isEnabled()&&m.isVisible&&m.material?.name==='Jaw brass')
+          .reduce((n,m)=>n+(m.name==='Loader_brass'?6:1),0)
+      }
+      if(loaded) {
+        report.seatOffset=Math.hypot(loader.position.x,loader.position.y,loader.position.z-seats[0].z-.004)
+        report.onLoad=count()
+      }
+      if(!g.reload)break
+    }
+    report.ammo=[g.loaded,g.reserve]
+    report.reloadCues=cues.filter(e=>e==='eject'||e==='load')
+    report.rounds=count()
+    const live=rounds.map((r,i)=>r.isEnabled()?(i+6-g.shots%6)%6:-1).filter(slot=>slot>=0)
+    report.live=live.sort()
+    if(!g.reserve) {
+      for(let f=0;f<320&&g.loaded;f++)tick({fire:true})
+      for(let f=0;f<60;f++)tick()
+      report.spent=count()
+      tick({fire:true})
+      for(let f=0;f<40;f++)tick()
+      report.dry=Math.abs(root.rotation.x-rest)
+    }
+    return report
+  }
+  const result={hip:trial(false),ads:trial(true),partial:cylinder(6,2),top:cylinder(4,2),fast:cylinder(3,24,true),full:cylinder(6,24)}
   engine.dispose()
   return result
  }`,
@@ -76,6 +155,34 @@ try {
     roadie: read('roadie/Roadie.glb'),
     material: read('concepts/house-lights/material.png'),
   })
+  for (const [k, shots, ammo, retained] of [
+    ['partial', 6, [2, 0], 0],
+    ['top', 4, [4, 0], 2],
+    ['fast', 3, [6, 24], 3],
+    ['full', 6, [6, 18], 0],
+  ]) {
+    const action = report[k]
+    console.log(k, action)
+    assert.equal(action.shots, shots)
+    assert.deepEqual(action.ammo, ammo)
+    assert.equal(action.rounds, ammo[0], k + ' chamber count at rest')
+    assert.deepEqual(
+      action.live,
+      Array.from({ length: ammo[0] }, (_, i) => i),
+    )
+    assert.equal(action.retained, retained, k + ' live rounds stay seated')
+    assert.equal(action.loader, ammo[0] - retained, k + ' incoming brass')
+    assert.equal(action.ejected, shots)
+    assert.deepEqual(action.reloadCues, ['eject', 'load'])
+    assert.equal(action.strikes, shots, k + ' spent primer strikes')
+    assert.ok(action.length > 0.03 && action.length < 0.04, k + ' eject complete cases')
+    assert.ok(action.seatOffset < 0.003, k + ' loader seated on the load cue')
+    assert.equal(action.onLoad, ammo[0])
+    if (!ammo[1]) {
+      assert.equal(action.spent, ammo[0])
+      assert.ok(action.dry < 0.001, 'Dry fire should not replay recoil')
+    }
+  }
   const { hip, ads } = report
   for (const result of [hip, ads]) {
     const frames = result.frames

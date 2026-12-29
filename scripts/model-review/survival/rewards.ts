@@ -106,7 +106,7 @@ export function resupply(g: Session, rounds: number) {
   ammo(g, rounds)
   g.loaded = g.weapon === 'jaw' ? 6 : 2
   g.spare.loaded = g.weapon === 'jaw' ? 2 : 6
-  g.spent = 0
+  g.spent = g.jawSpent = 0
   g.reload = 0
 }
 export function heal(g: Session, amount: number) {

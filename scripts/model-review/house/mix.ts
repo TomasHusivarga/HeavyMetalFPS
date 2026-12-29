@@ -342,13 +342,20 @@ export function mix(
     hit('shot', 0.064, 1.32, g.loaded ? 1.04 : 0.95, 0.86)
     hit('crash', 0.04, 0.48, g.loaded ? 0.71 : 0.64, 0.61, 0.028)
   }
+  function eject(g: Game, hit: Hit) {
+    if (g.weapon === 'jaw') {
+      hit('iron', 1.804, 0.29, 2.12, 0.12)
+      if (g.jawSpent > 1) hit('iron', 0.575, 0.34, 1.9, 0.07, 0.031)
+      return
+    }
+    hit('scrape', 0.062, 0.32, 1.86, 0.092)
+    hit('iron', 1.804, 0.45, 1.92, 0.11)
+    if (g.spent === 2) hit('iron', 0.575, 0.48, 1.77, 0.08, 0.024)
+  }
   function handling(g: Game, name: EventName, hit: Hit) {
     switch (name) {
       case 'eject':
-        hit('scrape', 0.062, 0.32, 1.86, 0.092)
-        hit('iron', 1.804, 0.45, 1.92, 0.11)
-        if (g.spent === 2) hit('iron', 0.575, 0.48, 1.77, 0.08, 0.024)
-        break
+        return eject(g, hit)
       case 'load':
         if (g.weapon === 'shotgun') {
           if (g.loaded === 1) hit('iron', 1.617, 0.66, 1.7, 0.055)

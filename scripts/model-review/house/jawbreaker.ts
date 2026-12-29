@@ -10,10 +10,11 @@ import {
 import { type FinishId, finishes, finishParts } from '../survival/finishes'
 import type { Finish } from './armory'
 import { binary } from './assets'
+import { cylinder } from './cylinder'
 import { muzzleBlast, smokeTrail } from './muzzle'
 import type { Bracer } from './roadie'
 import { weight } from './roadie-motion'
-import { type Game, jawCycle, jawReload } from './rules'
+import { type Game, jawCycle, jawReload, jawSeat } from './rules'
 import { rgb, workshop } from './steel'
 
 function ease(a: number, b: number, t: number) {
@@ -106,7 +107,8 @@ export async function jawbreaker(
   const { eyes, paint: apply } = finish(scene, model.meshes, coat)
   const spark = muzzleBlast(scene, root, new V(0, 0.126, -0.42), 0.355)
   const smoke = smokeTrail(scene, root, new V(0, 0.126, -0.43))
-  const original = rounds.map((r) => r.position.clone())
+  if (!cartridges) throw new Error('Missing speedloader')
+  const action = cylinder(rounds, loader, cartridges)
   root.scaling.setAll(0.88)
   for (const m of model.meshes) m.renderingGroupId = 2
   return (g: Game, preview = false, paint: FinishId = 'stock') => {
@@ -115,7 +117,6 @@ export async function jawbreaker(
     apply(g.run ? paint : 'stock')
     const age = 0.31 - g.kick
     const t = g.reload ? jawReload - g.reload : 0
-    if (cartridges) cartridges.isVisible = t < 1.16
     const aim = ease(0, 1, g.aim)
     const lift = ease(0, 0.24, t) - ease(1.19, jawReload, t)
     const open = ease(0.17, 0.39, t) - ease(1.28, 1.41, t)
@@ -126,10 +127,8 @@ export async function jawbreaker(
       (0.1 + 0.9 * (1 - (1 - Math.min(1, age / 0.077)) ** 2)) *
       (1 - ease(0.076, 0.299, age)) *
       (1 - 0.41 * aim)
-    const settle =
-      g.shots && !g.draw && !g.bash && g.cool > 0
-        ? Math.sin(Math.PI * ease(0.29, jawCycle, jawCycle - g.cool))
-        : 0
+    const sinceShot = g.time - g.lastJaw
+    const settle = sinceShot < jawCycle ? Math.sin(Math.PI * ease(0.29, jawCycle, sinceShot)) : 0
     const down = ease(0.94, 1.52, -g.pitch) * (1 - aim) * (1 - lift)
     const walk = (1 - aim) * (1 - lift)
     const lower = ease(0, 0.26, g.draw)
@@ -191,29 +190,18 @@ export async function jawbreaker(
       -hinge.rotation.z + ((g.shots - (1 - turn) * (g.shots > 0 ? 1 : 0)) * Math.PI) / 3
     hammer.rotation.x = 0.52 * (ease(0.015, 0.09, age) - ease(0.13, 0.25, age))
     loader.setEnabled(t > 0.47 && t < 1.38)
-    const reach = 1 - ease(0.51, 1.1, t) + ease(1.135, 1.34, t)
+    const seat = jawReload - jawSeat
+    const reach = 1 - ease(0.51, seat - 0.1, t) + ease(seat + 0.02, 1.36, t)
     guide.rotation.z = -hinge.rotation.z
     loader.position.set(
       -reach * 0.37,
       -0.23 * reach,
-      0.062 + 0.087 * reach + 0.046 * Math.sin(Math.PI * reach),
+      0.065 +
+        0.087 * reach +
+        0.046 * Math.sin(Math.PI * reach) +
+        0.041 * (1 - ease(seat - 0.1, seat, t)),
     )
-    rounds.forEach((round, i) => {
-      const toss = Math.max(0, Math.min(0.24, t - 0.41 - i * 0.007))
-      const ejecting = t > 0.41 && t < 0.71
-      round.setEnabled(t < 0.41 || ejecting || (t >= 1.16 && i < g.loaded))
-      round.position.copyFrom(original[i])
-      round.rotation.x = 0
-      if (ejecting) {
-        const angle = -(drum.rotation.z + hinge.rotation.z)
-        const x = -toss * (0.65 + i * 0.17),
-          y = toss * (0.46 + i * 0.05) - 7 * toss * toss
-        round.position.x += x * Math.cos(angle) - y * Math.sin(angle)
-        round.position.y += x * Math.sin(angle) + y * Math.cos(angle)
-        round.position.z += toss * 0.81
-        round.rotation.x = toss * (8 + i)
-      }
-    })
+    action(g)
     smoke(age)
     spark(age, g.shots * 4, aim)
     if (eyes) eyes.emissiveColor.set(1 + 0.85 * kick, 0.024 + 0.26 * kick, 0.002)

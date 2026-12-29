@@ -24,6 +24,8 @@ import { armorMotion, suit, travel } from './roadie-motion.ts'
 export type Weapon = 'jaw' | 'shotgun'
 export const jawCycle = 60 / 140
 export const jawReload = 1.48
+export const jawEject = jawReload - 0.41
+export const jawSeat = 0.32
 export const doubleReload = 1.12
 export const hullEject = 0.82
 export const shellSeats = [0.42, 0.32] as const
@@ -72,6 +74,8 @@ export function newGame(weapon: Weapon = 'shotgun', run?: Run) {
     draw: 0,
     aim: 0,
     shots: 0,
+    lastJaw: -jawCycle,
+    jawSpent: 0,
     spent: 0,
     power: !!run,
     throws: [false, false],
@@ -334,20 +338,24 @@ function weapon(g: Game, i: Input, dt: number, emit: Emit) {
   }
   attack(g, i, capacity, emit)
 }
+function fillCylinder(g: Game, capacity: number, emit: Emit) {
+  g.jawSpent = 0
+  const count = Math.min(capacity - g.loaded, g.reserve)
+  g.loaded += count
+  if (!g.run?.relics.has('feed')) g.reserve -= count
+  emit('load', g.player)
+}
 function reload(g: Game, capacity: number, dt: number, emit: Emit) {
   const old = g.reload
   g.reload = Math.max(0, old - dt)
   const crossed = (at: number) => old > at && g.reload <= at
-  const feed = g.run?.relics.has('feed')
-  if (g.weapon === 'jaw') {
-    if (crossed(0.32)) {
-      const count = Math.min(capacity - g.loaded, g.reserve)
-      g.loaded += count
-      if (!feed) g.reserve -= count
-      emit('load', g.player)
-    }
+  const jaw = g.weapon === 'jaw'
+  const spent = jaw ? g.jawSpent : g.spent
+  if (spent && crossed(jaw ? jawEject : hullEject)) emit('eject', g.player)
+  if (jaw) {
+    if (crossed(jawSeat)) fillCylinder(g, capacity, emit)
   } else {
-    if (g.spent && crossed(hullEject)) emit('eject', g.player)
+    const feed = g.run?.relics.has('feed')
     for (const [i, at] of shellSeats.entries()) {
       if (!crossed(at) || i !== g.loaded || !g.reserve) continue
       g.spent = 0
@@ -379,8 +387,11 @@ function attack(g: Game, i: Input, capacity: number, emit: Emit) {
     return
   }
   g.loaded--
-  if (g.weapon === 'jaw') g.shots++
-  else g.spent++
+  if (g.weapon === 'jaw') {
+    g.shots++
+    g.jawSpent++
+    g.lastJaw = g.time
+  } else g.spent++
   g.cool = g.weapon === 'jaw' ? jawCycle : 0.32
   g.kick = 0.31
   emit('shot', g.player)

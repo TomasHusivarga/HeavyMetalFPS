@@ -83,7 +83,10 @@ function tallyKill(g: Session, f: Foe, emit: Emit) {
     heal(g, 3 + r.rank.leech * 3)
     if (r.relics.has('ruin')) r.boosted = true
   }
-  if (f.precision && r.rank.loader && g.weapon === 'jaw') g.loaded = Math.min(6, g.loaded + 1)
+  if (f.precision && r.rank.loader && g.weapon === 'jaw' && g.loaded < 6) {
+    g.loaded++
+    g.jawSpent = Math.max(0, g.jawSpent - 1)
+  }
 }
 
 function dropLoot(g: Session, f: Foe) {
