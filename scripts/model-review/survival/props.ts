@@ -19,46 +19,98 @@ const soot = '#554843',
   lip = '#d6c1a4'
 function cabinets({ k, s, w, h, d, accent }: Piece) {
   const { box, pipe } = k
-  box(s.chain, 0, h * 0.5, 0, w, h, d, soot)
+  box(s.chain, 0, h * 0.5, 0, w, h, d - 0.76, soot)
   const n = Math.max(2, Math.round(h / 3.5)),
     rows = h / n
   const cols = w > 6 ? 2 : 1,
     span = w / cols
-  const size = Math.min(span, rows) * 0.41
-  for (const side of [-1, 1]) {
-    const z = side * d * 0.5
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < cols; j++) {
-        const x = (j - (cols - 1) / 2) * span,
-          y = rows * (i + 0.5)
-        box(s.steel, x, y, z, span - 0.08, rows - 0.08, 0.13)
-        box(s.coal, x, y, z + side * 0.075, span * 0.92, rows * 0.92, 0.12)
-        const hub = (
-          m: typeof s.coal,
-          pos: number,
-          len: number,
-          r: number,
-          r2: number,
-          tint: string,
-        ) => pipe(m, [x, y, z + side * pos], [x, y, z + side * (pos + len)], r, r2, tint, 16)
-        hub(s.bronze, 0.12, 0.04, size * 1.1, size * 1.05, lip)
-        hub(s.grate, 0.16, 0.03, size, size * 0.94, '#706364')
-        hub(s.coal, 0.19, 0.02, size * 0.84, size * 0.73, '#ffffff')
-        hub(s.lamp, 0.21, 0.02, size * 0.43, size * 0.43, accent)
-        hub(s.steel, 0.23, 0.04, size * 0.38, size * 0.25, iron)
-        for (const a of [-1, 1])
-          box(s.steel, x + a * span * 0.37, y - rows * 0.39, z + side * 0.16, 0.28, 0.2, 0.1)
-      }
-    for (const a of [-1, 1]) box(s.bronze, a * (w * 0.5 - 0.07), h * 0.5, z, 0.18, h, 0.26, lip)
+  function horn(x: number, y: number, z: number, side: number) {
+    for (const a of [-1, 1]) {
+      const edge = (u: number, v: number, depth: number): Vec => [
+        x + side * a * span * u,
+        y + a * rows * v,
+        z + side * depth,
+      ]
+      k.quad(
+        s.steel,
+        edge(-0.4, -0.37, 0.15),
+        edge(0.4, -0.37, 0.15),
+        edge(0.22, -0.065, -0.13),
+        edge(-0.22, -0.065, -0.13),
+        a > 0 ? iron : soot,
+      )
+      k.quad(
+        s.bronze,
+        edge(0.4, -0.37, 0.15),
+        edge(0.4, 0.37, 0.15),
+        edge(0.22, 0.065, -0.13),
+        edge(0.22, -0.065, -0.13),
+        lip,
+      )
+      box(s.chain, x, y + a * rows * 0.39, z, span * 0.81, 0.16, 0.35)
+    }
+    box(s.lamp, x, y, z - side * 0.12, span * 0.42, 0.07, 0.05, accent)
+    box(s.steel, x, y, z + side * 0.09, 0.12, rows * 0.76, 0.18, iron)
+  }
+  function face(i: number, j: number, side: number, z: number) {
+    const x = (j - (cols - 1) / 2) * span,
+      y = rows * (i + 0.5)
+    const bass = i < 2,
+      size = Math.min(span, rows) * (bass ? 0.4 : 0.34)
+    box(s.steel, x, y, z - side * 0.29, span - 0.08, rows - 0.08, 0.22, bass ? iron : lip)
+    box(s.coal, x, y, z - side * 0.18, span * 0.9, rows * 0.9, 0.08)
+    for (const a of [-1, 1]) {
+      const rail = x + a * (span * 0.5 - 0.14)
+      box(s.chain, rail, y, z - side * 0.06, 0.18, rows - 0.1, 0.32)
+      for (const b of [-1, 1])
+        box(s.steel, rail, y + b * rows * 0.39, z + side * 0.09, 0.26, 0.4, 0.15, lip)
+    }
+    if (n > 2 && i === n - 1) return horn(x, y, z, side)
+    const hub = (
+      m: typeof s.coal,
+      pos: number,
+      end: number,
+      r: number,
+      r2: number,
+      tint: string,
+      cap = false,
+    ) => pipe(m, [x, y, z + side * pos], [x, y, z + side * end], r * size, r2 * size, tint, 16, cap)
+    hub(s.chain, -0.15, 0.14, 1.08, 1.04, iron)
+    hub(s.bronze, 0.14, 0.19, 1.04, 0.95, lip)
+    hub(s.coal, 0.19, 0.13, 0.95, 0.83, '#ffffff')
+    hub(s.grate, 0.13, -0.12, 0.83, 0.35, bass ? '#998781' : iron)
+    hub(s.lamp, -0.12, -0.08, 0.35, 0.31, accent)
+    hub(s.steel, -0.08, 0.11, 0.31, 0.18, iron, true)
+  }
+  function handles(side: number) {
     const edge = side * w * 0.5
     for (let i = 0; i < n; i++) {
       const y = rows * (i + 0.5)
-      box(s.grate, edge, y, 0, 0.13, rows * 0.84, d * 0.75, soot)
+      box(s.grate, edge, y, 0, 0.13, rows * 0.84, d * 0.75, iron)
+      for (const a of [-1, 1]) {
+        const x = edge + side * 0.1
+        pipe(
+          s.steel,
+          [x, y - rows * 0.43, a * d * 0.4],
+          [x, y + rows * 0.43, a * d * 0.24],
+          0.09,
+          0.09,
+          lip,
+          5,
+        )
+        box(s.chain, x, y - rows * 0.39, a * d * 0.39, 0.17, 0.32, 0.45)
+      }
       box(s.coal, edge + side * 0.07, y, 0, 0.08, 0.56, d * 0.44)
       box(s.steel, edge + side * 0.12, y, 0, 0.12, 0.12, d * 0.34, iron)
       for (const a of [-1, 1])
         box(s.bronze, edge + side * 0.12, y, a * d * 0.17, 0.14, 0.29, 0.12, lip)
     }
+  }
+  for (const side of [-1, 1]) {
+    const z = side * d * 0.5
+    for (let i = 0; i < n; i++) for (let j = 0; j < cols; j++) face(i, j, side, z)
+    for (const a of [-1, 1]) box(s.bronze, a * (w * 0.5 - 0.07), h * 0.5, z, 0.18, h, 0.26, lip)
+    handles(side)
   }
   for (let i = 0; i <= n; i++) box(s.chain, 0, i * rows, 0, w + 0.12, 0.14, d + 0.1)
 }
@@ -71,22 +123,41 @@ export function flightCase({ k, s, w, h, d, zone, accent }: Piece) {
     0,
     h * 0.5,
     0,
-    w - 0.09,
+    w - 0.05,
     h - 0.08,
-    d - 0.08,
+    d - 0.05,
     zone === 3 ? '#799782' : zone === 2 ? '#9db6c6' : '#bb8776',
   )
-  for (const y of [0.07, h * 0.75, h - 0.07]) box(s.steel, 0, y, 0, w, 0.14, d, iron)
+  for (const y of [0.07, h * 0.75, h - 0.07]) box(s.steel, 0, y, 0, w, 0.14, d, lip)
   for (const a of [-1, 1]) {
     const z = a * front
     for (const f of [-1, 1]) {
-      box(s.chain, f * (w * 0.5 - 0.08), h * 0.5, z - 0.08 * a, 0.2, h, 0.21)
+      const post = f * (w * 0.5 - 0.08)
+      box(s.chain, post, h * 0.5, z - 0.08 * a, 0.2, h, 0.21)
+      const plate = z + a * 0.04,
+        foot = post - f * 0.14
+      k.quad(
+        s.steel,
+        [foot - a * 0.23, 0, plate],
+        [foot + a * 0.23, 0, plate],
+        [post + a * 0.09, h * 0.26, plate],
+        [post - a * 0.09, h * 0.26, plate],
+        iron,
+      )
       box(s.bronze, f * w * 0.29, h * 0.73, z, 0.26, 0.45, 0.12, lip)
       box(s.steel, f * w * 0.29, h * 0.74, z + 0.064 * a, 0.17, 0.22, 0.07)
     }
     box(s.coal, 0, h * 0.46, z, w * 0.3, h * 0.29, 0.065)
-    box(s.chain, 0, h * 0.45, z + a * 0.049, w * 0.18, 0.1, 0.09)
-    box(s.lamp, 0, h * 0.88, z, w * 0.24, 0.046, 0.09, accent)
+    box(s.steel, 0, h * 0.45, z + a * 0.049, w * 0.24, 0.1, 0.09, lip)
+    const lamp = z + a * 0.01
+    k.quad(
+      s.lamp,
+      [-a * w * 0.12, h * 0.86, lamp],
+      [a * w * 0.12, h * 0.86, lamp],
+      [a * w * 0.12, h * 0.89, lamp],
+      [-a * w * 0.12, h * 0.89, lamp],
+      accent,
+    )
     const x = a * w * 0.5
     box(s.coal, x, h * 0.45, 0, 0.06, 0.42, d * 0.39)
     box(s.steel, x + a * 0.035, h * 0.45, 0, 0.085, 0.09, d * 0.32, iron)
@@ -232,24 +303,44 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
       d * 0.37,
     )
     box(s.steel, x - a * 0.06, ground + 0.48, 0, 0.12, 0.19, d * 0.39, iron)
-    box(s.coal, x - a * 0.13, mid, 0, 0.1, rise * 0.52, d * 0.36)
-    box(s.grate, x - a * 0.07, mid, 0, 0.07, rise * 0.44, d * 0.34, '#9d9688')
-    box(s.lamp, x - a * 0.04, mid + rise * 0.24, 0, 0.08, 0.08, d * 0.33, accent)
+    box(s.coal, x - a * 0.13, mid, 0, 0.1, rise * 0.62, d * 0.38)
+    box(s.grate, x - a * 0.085, mid, 0, 0.04, rise * 0.54, d * 0.35, '#9d9688')
+    for (let i = -1; i <= 1; i++) {
+      const y = mid + i * rise * 0.15,
+        outer = x - a * 0.005,
+        inner = x - a * 0.07,
+        span = a * d * 0.18
+      k.quad(
+        s.steel,
+        [outer, y, span],
+        [outer, y, -span],
+        [inner, y + rise * 0.08, -span],
+        [inner, y + rise * 0.08, span],
+        iron,
+        d * 0.12,
+        0.1,
+      )
+    }
+    box(s.steel, x - a * 0.05, mid, 0, 0.1, rise * 0.61, 0.18, lip)
+    box(s.lamp, x - a * 0.056, mid + rise * 0.25, 0, 0.08, 0.08, d * 0.33, accent)
     box(s.chain, 0, mid, end - a * 0.11, 0.14, rise, 0.18)
     box(s.steel, 0, 1.15, end - a * 0.26, w - 0.25, 0.37, 0.45)
     for (const b of [-1, 1]) {
       const z = d * 0.342 * b
-      for (let i = 0; i < 4; i++)
-        box(
-          s.steel,
-          x - a * 0.11,
-          mid,
-          z + b * (i - 1.5) * 0.09 * d,
-          0.21,
-          rise - 0.12,
-          0.14,
-          '#968881',
-        )
+      for (const offset of [0.2, 0.4, 0.477])
+        box(s.steel, x - a * 0.11, mid, b * offset * d, 0.21, rise - 0.12, 0.14, '#968881')
+      const brace = x - a * 0.085
+      pipe(
+        s.steel,
+        [brace, deck + 0.12, b * d * 0.2],
+        [brace, h - 0.17, b * d * 0.4],
+        0.085,
+        0.085,
+        lip,
+        5,
+        false,
+      )
+      box(s.bronze, x - a * 0.055, deck + 0.41, b * d * 0.22, 0.11, 0.46, 0.66, lip)
       box(s.steel, x - a * 0.33, ground + 1.69, z, 0.65, 0.16, 3.54, iron)
       for (const off of [-0.85, 0.85]) {
         const wheel = (
@@ -262,8 +353,8 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
           n = 12,
         ) => pipe(m, [x - a * start, axle, z + off], [x - a * stop, axle, z + off], r, top, tint, n)
         wheel(s.coal, 0.69, 0.095, 0.825, 0.8, '#ffffff')
-        wheel(s.steel, 0.12, 0.055, 0.55, 0.49, iron)
-        wheel(s.chain, 0.065, 0.037, 0.39, 0.35, soot, 10)
+        wheel(s.steel, 0.12, 0.055, 0.55, 0.49, iron, 10)
+        wheel(s.chain, 0.065, 0.037, 0.39, 0.35, soot, 8)
         wheel(s.bronze, 0.04, 0.004, 0.22, 0.16, lip, 6)
       }
       box(s.chain, b * w * 0.26, mid, end - a * 0.16, w * 0.43, rise - 0.46, 0.14)

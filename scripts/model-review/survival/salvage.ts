@@ -83,7 +83,7 @@ function flightCases({ body, lamp, shop, batch }: Batches) {
   box(body, 0, 0.13, 0, 2.18, 0.28, 1.29, rubber)
   box(body, 0, 1.24, 0, 2.23, 0.12, 1.32, brass)
   box(body, 0, 0.91, 0, 2.16, 0.17, 1.29, rubber)
-  box(lamp, 0, 0.91, 0, 2.18, 0.061, 1.31, gold)
+  box(lamp, 0, 0.91, 0, 2.18, 0.105, 1.31, gold)
   box(body, 0, 0.28, 0, 2.2, 0.054, 1.32, steel)
   box(body, 0, 1.31, 0, 1.94, 0.032, 1.06, '#393539')
   for (const side of sides) {
@@ -109,21 +109,39 @@ function flightCases({ body, lamp, shop, batch }: Batches) {
       }
       box(body, x, 0.83, face * 0.71, 0.26, 0.38, 0.09, rubber)
       box(body, x, 0.84, face * 0.765, 0.18, 0.26, 0.052, brass)
-      box(lamp, x, 0.84, face * 0.805, 0.115, 0.1, 0.036, gold)
+      box(lamp, x, 0.84, face * 0.805, 0.135, 0.18, 0.036, '#ffe382')
       pipe(body, [x, 0.37, 0.68 * face], [x, 0.37, 0.715 * face], 0.051, 0.051, rubber, 6)
     }
     const z = side * 0.61
     pipe(body, [0, 0.64, z], [0, 0.64, z + side * 0.06], 0.34, 0.31, brass, 8)
     pipe(body, [0, 0.64, z + side * 0.06], [0, 0.64, z + side * 0.09], 0.25, 0.25, rubber, 8)
-    pipe(lamp, [0, 0.64, z + side * 0.09], [0, 0.64, z + side * 0.1], 0.19, 0.19, gold, 4)
+    pipe(lamp, [0, 0.64, z + side * 0.09], [0, 0.64, z + side * 0.1], 0.235, 0.235, '#ffdc56', 4)
     pipe(body, [0, 0.64, side * 0.71], [0, 0.64, side * 0.73], 0.084, 0.067, rubber, 6)
     box(body, side * 0.26, 1.41, 0, 0.085, 0.24, 0.14, steel)
   }
-  box(body, 0, 1.51, 0, 0.6, 0.11, 0.14, rubber)
+  box(lamp, 0, 1.53, 0, 0.68, 0.14, 0.18, '#fff1aa')
   const chest = batch('Flight case', caches.length + 12)
   for (const side of sides) {
-    pipe(body, [side * 0.77, 1.21, 0], [side * 1.08, 1.57, 0], 0.22, 0.15, brass)
-    pipe(lamp, [side * 1.08, 1.57, 0], [side * 1.22, 2.08, 0], 0.149, 0.006, '#ffde64')
+    pipe(body, [side * 0.73, 1.29, 0], [side * 0.73, 1.49, 0], 0.32, 0.28, brass, 8, false)
+    const section = (x: number, y: number, z: number, radius: number) =>
+      Array.from(
+        { length: 8 },
+        (_, i): Vec => [
+          side * x + radius * Math.sin((i * Math.PI) / 4),
+          y,
+          side * z + radius * Math.cos((i * Math.PI) / 4),
+        ],
+      )
+    const base = section(0.73, 1.49, 0, 0.28)
+    const bend = section(1.09, 1.82, 0.14, 0.22)
+    const hook = section(1.12, 2.18, 0.26, 0.135)
+    const tip = section(0.89, 2.49, 0.34, 0.003)
+    for (let i = 0; i < 8; i++) {
+      const j = (i + 1) % 8
+      shop.quad(lamp, base[i], base[j], bend[j], bend[i], '#ffad1c', 1, 1, 0.5)
+      shop.quad(lamp, bend[i], bend[j], hook[j], hook[i], '#ffdb46', 1, 1, 0.83)
+      shop.quad(lamp, hook[i], hook[j], tip[j], tip[i], '#fff4af', 1, 1, 0.88)
+    }
   }
   const horns = batch('Elite trophy', 12)
   for (const n of [-1, 0, 1]) {
