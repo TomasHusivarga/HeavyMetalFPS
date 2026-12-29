@@ -1,6 +1,6 @@
+import { binary } from './assets'
 import type { Emit, EventName, Foe, Game } from './rules'
 import { score } from './score'
-import { binary } from './assets'
 
 const beds = [
   ['stadium-wind'],
@@ -18,6 +18,8 @@ const hardware = [
 ]
 const arenaBed = ['stadium-wind', 'stamping-press']
 const sliderFade = 0.02
+const outcomeTailSeconds = 1.7
+type CrowdKey = EventName | 'hook' | 'fuse'
 
 function setLevel(node: GainNode, value: number, now: number) {
   const gain = node.gain
@@ -129,8 +131,20 @@ export function mix(
     setLevel(soundtrack, Math.max(0, Math.min(1, music)), now)
     for (const node of [ambience, effects, rewards]) setLevel(node, effectsLevel, now)
   }
-  const near = new Map<EventName, number>(),
-    distant = new Map<EventName, number>()
+  const near = new Map<CrowdKey, number>(),
+    distant = new Map<CrowdKey, number>()
+  let stopTimer: ReturnType<typeof setTimeout> | undefined
+  function finish() {
+    const now = ctx.currentTime
+    backing.gain.cancelScheduledValues(now)
+    backing.gain.setTargetAtTime(0, now, 0.12)
+    if (ctx instanceof AudioContext && stopTimer === undefined) {
+      stopTimer = setTimeout(() => {
+        stopTimer = undefined
+        void ctx.suspend()
+      }, outcomeTailSeconds * 1000)
+    }
+  }
   function start() {
     if (ctx instanceof AudioContext) void ctx.resume()
     const master = samples.get('riff')
@@ -167,15 +181,11 @@ export function mix(
     }
   }
   function emitter(g: Game, p: Game['player'], output = effects, floor = 0) {
-    const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
+    const dx = p.x - g.player.x,
+      dz = p.z - g.player.z
+    const distance = Math.hypot(dx, dz)
     const attenuation = Math.max(floor, 1 / (1 + Math.max(0, distance - 3) * 0.086))
-    const pan = Math.max(
-      -1,
-      Math.min(
-        1,
-        ((p.x - g.player.x) * Math.cos(g.yaw) + (p.z - g.player.z) * Math.sin(g.yaw)) / 7,
-      ),
-    )
+    const pan = distance ? (dx * Math.cos(g.yaw) + dz * Math.sin(g.yaw)) / distance : 0
     return function hit(
       id: string,
       time: number,
@@ -188,6 +198,10 @@ export function mix(
       const source = ctx.createBufferSource(),
         volume = ctx.createGain(),
         location = ctx.createStereoPanner()
+      if (distance) {
+        volume.channelCount = 1
+        volume.channelCountMode = 'explicit'
+      }
       location.pan.value = pan * 0.78
       source.buffer = samples.get(id) ?? null
       source.playbackRate.value = rate * (0.96 + Math.random() * 0.08)
@@ -214,7 +228,7 @@ export function mix(
     hit('iron', 1.64, 0.088 * quiet, 0.89 + run * 0.2, 0.14, 0.058)
   }
   type Hit = ReturnType<typeof emitter>
-  function crowded(g: Game, name: EventName, p: Game['player']) {
+  function crowded(g: Game, name: EventName, p: Source) {
     const interval = g.run && crowdIntervals[name]
     if (!interval) return false
     const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
@@ -222,8 +236,9 @@ export function mix(
     if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return true
     const limits = distance > 10 && warning ? distant : near
     const now = ctx.currentTime
-    if (now < (limits.get(name) ?? 0)) return true
-    limits.set(name, now + interval)
+    const key = name === 'windup' && (p.attack === 'hook' || p.attack === 'fuse') ? p.attack : name
+    if (now < (limits.get(key) ?? 0)) return true
+    limits.set(key, now + interval)
     return false
   }
   function arrivalPoint(g: Game, run: NonNullable<Game['run']>) {
@@ -483,8 +498,11 @@ export function mix(
     draft,
     start,
     emit,
+    finish,
     pause: () => (ctx instanceof AudioContext ? ctx.suspend() : Promise.resolve()),
     reset() {
+      clearTimeout(stopTimer)
+      stopTimer = undefined
       music.reset()
       near.clear()
       distant.clear()

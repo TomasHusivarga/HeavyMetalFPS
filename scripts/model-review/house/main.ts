@@ -85,7 +85,8 @@ function panel() {
   const encore = !!g.run && g.result === 'won'
   button.hidden = g.result !== 'playing' && !encore
   button.textContent = encore ? 'Encore  ·  ' + formatTime(encoreDuration) : 'Resume'
-  void sound.pause()
+  if (g.result === 'playing') void sound.pause()
+  else sound.finish()
 }
 
 function play() {

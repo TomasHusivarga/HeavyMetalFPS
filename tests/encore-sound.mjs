@@ -8,7 +8,7 @@ import { backgroundPage, openGame } from './background-page.mjs'
 async function render(files) {
   Math.random = () => 0.5
   const rate = 48000
-  const ctx = new OfflineAudioContext(2, 13 * rate, rate)
+  const ctx = new OfflineAudioContext(2, 25 * rate, rate)
   let voices = 0
   const source = ctx.createBufferSource.bind(ctx)
   ctx.createBufferSource = () => {
@@ -27,7 +27,15 @@ async function render(files) {
     })
   const emit = (name, p = game.player) => audio.emit(game, name, p)
   const enemy = { x: 7, z: game.player.z }
-  const results = {}
+  const results = { warnings: [] }
+  function warnings(order) {
+    for (const attack of order) {
+      const before = voices
+      const foe = { x: attack === 'hook' ? -7 : 3, z: game.player.z, attack }
+      emit('windup', foe)
+      results.warnings.push(voices - before)
+    }
+  }
   const cues = [
     cue(0.15, () => emit('alert', enemy)),
     cue(0.75, () => emit('xp')),
@@ -75,6 +83,47 @@ async function render(files) {
       audio.start()
       audio.update(game)
     }),
+    cue(12.5, () => audio.levels(0, 1)),
+    cue(13, () => emit('alert', { x: 2, z: game.player.z })),
+    cue(13.6, () => emit('alert', { x: 7, z: game.player.z - 24 })),
+    cue(14.2, () => {
+      game.yaw = Math.PI
+      emit('alert', { x: 2, z: game.player.z })
+    }),
+    cue(14.8, () => {
+      game.yaw = 0
+      game.run.boss = true
+      audio.levels(1, 1)
+      audio.update(game)
+    }),
+    ...Array.from({ length: 6 }, (_, i) =>
+      cue(15.3 + i * 0.43, () => {
+        emit('shot')
+        emit('step')
+        emit('gib', enemy)
+        emit('bolt')
+        warnings(i % 2 ? ['fuse', 'hook', 'claw'] : ['claw', 'hook', 'fuse'])
+        warnings(['hook', 'fuse'])
+      }),
+    ),
+    cue(18.5, () => {
+      game.run.bossDown = true
+      emit('blast', { ...enemy, kind: 'press' })
+      audio.update(game)
+    }),
+    cue(20.1, () => audio.finish()),
+    cue(22.5, () => {
+      audio.reset()
+      game.run.bossDown = false
+      audio.start()
+      audio.update(game)
+    }),
+    cue(23, () => {
+      game.hp = 0
+      emit('hurt')
+      audio.update(game)
+      audio.finish()
+    }),
   ]
   const pcm = await ctx.startRendering()
   await Promise.all(cues)
@@ -97,6 +146,42 @@ async function render(files) {
     muted: rms(9.8, 10.25),
     final: rms(10.48, 11.15),
     restart: rms(11.9, 12.45),
+    close: rms(13, 13.4, 1) / rms(13, 13.4),
+    oblique: rms(13.6, 14, 1) / rms(13.6, 14),
+    turned: rms(14.2, 14.6) / rms(14.2, 14.6, 1),
+    pressure: rms(15.3, 17.9),
+    clear: rms(18.75, 19.05, 1),
+    afterClear: rms(21.85, 22.45),
+    death: rms(23.1, 23.3),
+    afterDeath: rms(24.75, 24.95),
+  }
+}
+
+async function checkPause(files) {
+  const ctx = new AudioContext()
+  const audio = window.arena.mix(files, ctx)
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  try {
+    await audio.ready
+    audio.mute()
+    audio.start()
+    await ctx.resume()
+    audio.finish()
+    await wait(150)
+    const tail = ctx.state
+    audio.reset()
+    audio.start()
+    await wait(2000)
+    const retry = ctx.state
+    await audio.pause()
+    const paused = ctx.state
+    audio.start()
+    await ctx.resume()
+    audio.finish()
+    await wait(2000)
+    return { tail, retry, paused, ended: ctx.state }
+  } finally {
+    await ctx.close()
   }
 }
 
@@ -185,7 +270,10 @@ test('survival mix under crowd load, drafting, mute and restart', {
   try {
     await openGame(page, 'data:text/html,<title>Survival offline mix</title>')
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    const levels = await page.evaluate(render, files)
+    const levels = await page.evaluate(render, {
+      ...files,
+      'stamping-press': load('arsenal/audio/engines/stamping-press.mp3'),
+    })
     console.log(levels)
     assert.ok(levels.peak > 0.1 && levels.peak < 0.98)
     assert.ok(levels.crowd > 0 && levels.crowd <= 16 && levels.player >= 2)
@@ -195,6 +283,11 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(levels.rank > levels.draft && levels.final > 0.001)
     assert.equal(levels.muted, 0)
     assert.ok(levels.restart > levels.calm * 0.85 && levels.restart < levels.calm * 1.15)
+    assert.ok(levels.warnings.every((count, i) => (i % 5 < 3 ? count > 0 : count === 0)))
+    assert.ok(levels.close > 2 && levels.turned > 2 && levels.oblique > 1 && levels.oblique < 2)
+    assert.ok(levels.pressure > levels.calm && levels.pressure < 0.5)
+    assert.ok(levels.clear > 0.001 && levels.death > 0.001)
+    assert.ok(levels.afterClear < 0.00001 && levels.afterDeath < 0.00001)
     const sliders = await page.evaluate(renderLevels, {
       ...files,
       'stadium-wind': load('arsenal/audio/weather/stadium-wind.mp3'),
@@ -207,6 +300,12 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(
       sliders.step > sliders.wind && sliders.shot > sliders.wind && sliders.rank > sliders.wind,
     )
+    assert.deepEqual(await page.evaluate(checkPause, { riff: files.riff }), {
+      tail: 'running',
+      retry: 'running',
+      paused: 'suspended',
+      ended: 'suspended',
+    })
   } finally {
     await browser.close()
   }
