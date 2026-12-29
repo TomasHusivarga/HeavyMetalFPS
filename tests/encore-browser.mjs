@@ -10,6 +10,7 @@ import { tour as circuitTour } from './encore-tour.mjs'
 
 const lite = process.argv.includes('--lite')
 const double = process.argv.includes('--double')
+const switching = process.argv.includes('--switch')
 const circuits = process.argv.includes('--circuits')
 const overtime = process.argv.includes('--overtime')
 const full = overtime || process.argv.includes('--full')
@@ -22,6 +23,7 @@ const out =
   (live ? 'live-' : packed ? 'package-' : '') +
   (lite ? 'lite' : 'play') +
   (double ? '-double' : '') +
+  (switching ? '-switch' : '') +
   (overtime ? '-encore' : '') +
   (circuits ? '-circuits' : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
@@ -114,6 +116,40 @@ function controlledClock(ticks) {
     for (const cb of frame) cb(now)
     if (fire) window.dispatchEvent(new MouseEvent('mouseup'))
   }
+}
+
+async function standStill(switchGame = false) {
+  const title = await page.evaluate((switchGame) => {
+    for (let i = 0; i < 3000; i++) {
+      if (document.getElementById('draft').open) document.querySelector('#cards button').click()
+      if (!document.getElementById('veil').hidden) {
+        const heading = document.querySelector('h1').textContent
+        if (switchGame) document.getElementById('tracks').click()
+        return heading
+      }
+      window.drive()
+    }
+  }, switchGame)
+  assert.equal(title, 'You died', 'Standing still should eventually be lethal')
+}
+
+async function switchAfterDeath() {
+  const audio = () => page.evaluate(() => window.playback?.state)
+  await page.waitForFunction(() => window.playback?.state === 'running', null, { polling: 50 })
+  await standStill(true)
+  await page.waitForFunction(() => !document.querySelector('#play').disabled, null, {
+    polling: 100,
+    timeout: 120000,
+  })
+  assert.equal(await text('play'), 'Enter the pit')
+  assert.equal(await audio(), 'suspended', 'Switching during the last cue left game audio running')
+  await click('play')
+  await frame()
+  await page.waitForFunction(() => window.playback.state === 'running', null, { polling: 50 })
+  await lock(true)
+  await page.keyboard.press('Escape')
+  await lock(false)
+  await page.waitForFunction(() => window.playback.state === 'suspended', null, { polling: 50 })
 }
 
 async function nextSet({ encore, bank, kills }) {
@@ -313,16 +349,7 @@ async function detour() {
     console.log(stats)
     return
   }
-  const down = await page.evaluate(() => {
-    for (let i = 0; i < 3000; i++) {
-      if (document.getElementById('draft').open) document.querySelector('#cards button').click()
-      if (!document.getElementById('veil').hidden) return true
-      window.drive()
-    }
-    return false
-  })
-  assert.ok(down, 'Standing still should eventually be lethal')
-  assert.equal(await page.locator('h1').textContent(), 'You died')
+  await standStill()
   await snap('death')
   const saved = await career()
   assert.ok(saved.scrap >= Math.floor(stats.bank * 1.25))
@@ -361,6 +388,14 @@ try {
   assert.equal(await page.locator('#rigs button').count(), 5)
   assert.equal(await page.locator('#difficulty button').count(), 3)
   await page.locator('#back').click()
+  if (switching)
+    await page.evaluate(() => {
+      const resume = AudioContext.prototype.resume
+      AudioContext.prototype.resume = function () {
+        window.playback = this
+        return resume.call(this)
+      }
+    })
   await page.evaluate(controlledClock, double ? 2 : ticks)
   await page.waitForTimeout(160)
   await page.evaluate(() => {
@@ -370,7 +405,8 @@ try {
     Date.now = saved
   })
   await lock(true)
-  if (double) await breakAction()
+  if (switching) await switchAfterDeath()
+  else if (double) await breakAction()
   else if (circuits || process.argv.includes('--explore')) await detour()
   else if (full) await tour()
   else {

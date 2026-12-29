@@ -298,6 +298,7 @@ function changeTrack(next: Mode) {
   engine.stopRenderLoop()
   for (const scene of [...engine.scenes]) scene.dispose()
   sound.reset()
+  void sound.pause()
   mode = next
   g = freshGame()
   button.disabled = true
