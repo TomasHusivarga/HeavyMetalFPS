@@ -89,8 +89,9 @@ const plumes = Array.from({ length: 6 }, (_, i) => ({
   rise: 0.34 * Math.sin(i * 3.49),
 }))
 
-export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>) {
-  const { begin, end, write, material } = quadBatch(scene, 'Stage Pyro', fragmentSource, false)
+export function turbulence(scene: Scene) {
+  const existing = scene.getTextureByName('Turbulence')
+  if (existing) return existing
   const seed = stream(183)
   const noise = Uint8Array.from({ length: 64 * 64 * 4 }, () => seed() * 256)
   const texture = RawTexture.CreateRGBATexture(
@@ -103,7 +104,13 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
     Texture.TRILINEAR_SAMPLINGMODE,
   )
   texture.wrapU = texture.wrapV = Texture.WRAP_ADDRESSMODE
-  material.setTexture('turbulence', texture)
+  texture.name = 'Turbulence'
+  return texture
+}
+
+export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>) {
+  const { begin, end, write, material } = quadBatch(scene, 'Stage Pyro', fragmentSource, false)
+  material.setTexture('turbulence', turbulence(scene))
   const still = motionPreference()
   function bed(g: Session, d: Danger, t: number, fade: number) {
     const seed = d.x * 0.013 + d.z * 0.023

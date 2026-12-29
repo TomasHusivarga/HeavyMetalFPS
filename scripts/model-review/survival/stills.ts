@@ -1,5 +1,7 @@
 import type { Vec } from './castings'
+import { local } from './land.ts'
 import type { Piece } from './props'
+import { solids } from './venues.ts'
 
 type Still = Omit<Piece, 'roll'>
 
@@ -7,10 +9,33 @@ const scale = '#ab9780'
 const oxide = '#ae5032'
 const verdigris = '#6fc2a1'
 
+function outlets(w: number, d: number, h: number, smoke: boolean) {
+  const r = Math.min(w, d) * (smoke ? 0.165 : 0.33)
+  return (smoke ? [-1, 1] : [0]).map((side) => ({
+    x: side * w * 0.21,
+    z: side * d * 0.14,
+    top: side === -1 ? h * 0.86 : h,
+    r,
+    throat: r * 0.89,
+  }))
+}
+
+export function cinderFlues() {
+  const mouths: { x: number; y: number; z: number; radius: number }[] = []
+  for (const b of solids) {
+    if (b.kind !== 'stack' || (b.zone || b.face) !== 1) continue
+    const [w, d] = b.face && b.face % 2 === 0 ? [b.d, b.w] : [b.w, b.d]
+    for (const { x, z, top, throat } of outlets(w, d, b.h, true)) {
+      const offset = local(b.face || 1, x, -z)
+      mouths.push({ x: b.x + offset.x, y: b.y + top, z: b.z + offset.z, radius: throat })
+    }
+  }
+  return mouths
+}
+
 function exchanger({ k, s, w, d, h, accent }: Still, smoke: boolean) {
   const { box, pipe } = k
   const shoulder = h * (smoke ? 0.62 : 0.8)
-  const span = Math.min(w, d)
   box(s.steel, 0, shoulder / 2, 0, w * 0.88, shoulder, d * 0.88, '#885043')
   box(s.chain, 0, shoulder - 0.17, 0, w, 0.36, d, scale)
   for (const side of [-1, 1]) {
@@ -28,17 +53,13 @@ function exchanger({ k, s, w, d, h, accent }: Still, smoke: boolean) {
       box(s.chain, x * 0.46, shoulder * 0.56, d * rib, 0.06 * w, shoulder * 0.64, 0.18)
     }
   }
-  for (const side of smoke ? [-1, 1] : [0]) {
-    const x = side * w * 0.21
-    const z = side * d * 0.14
-    const top = side === -1 ? h * 0.86 : h
-    const r = span * (smoke ? 0.165 : 0.33)
+  for (const { x, z, top, r, throat } of outlets(w, d, h, smoke)) {
     const flare = shoulder + (top - shoulder) * 0.35
     pipe(s.steel, [x, shoulder, z], [x, flare, z], r * 1.34, r, oxide, 10, false)
     pipe(s.chain, [x, flare, z], [x, top - 0.15, z], r, r, scale, 10, false)
     pipe(s.steel, [x, top - 0.26, z], [x, top, z], r, r * 1.13, scale, 10, false)
-    pipe(s.steel, [x, top, z], [x, top - 0.12, z], r * 1.13, r * 0.89, oxide, 10, false)
-    pipe(s.coal, [x, top - 0.12, z], [x, top - 0.38, z], r * 0.89, r * 0.89, '#ffffff', 10)
+    pipe(s.steel, [x, top, z], [x, top - 0.12, z], r * 1.13, throat, oxide, 10, false)
+    pipe(s.coal, [x, top - 0.12, z], [x, top - 0.38, z], throat, throat, '#ffffff', 10)
   }
 }
 

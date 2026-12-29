@@ -15,6 +15,7 @@ import { landscape } from '../house/vista'
 import { archway } from './archway'
 import { ironworks } from './castings'
 import { rotors } from './dynamos'
+import { exhaust } from './exhaust'
 import { lampMount, patina, venues, zoneLight } from './forges'
 import { floor } from './ground'
 import { local, regions, terrain } from './land'
@@ -156,6 +157,7 @@ export async function festival(
   const backdrop = equipment(scene, shop, s, k)
   k.finish('Festival')
   const dust = weather(scene)
+  const smoke = exhaust(scene)
   return (g: Game) => {
     if (!survival(g)) return
     sun(g, sky.tint)
@@ -164,6 +166,7 @@ export async function festival(
     pressure(g)
     cabinets(g)
     dust(g)
+    smoke(g)
     stage(g)
     backdrop(g)
     for (let i = 0; i < doors.length; i++) doors[i](!g.run.field.broken.has(i))
