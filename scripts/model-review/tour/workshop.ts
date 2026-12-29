@@ -22,9 +22,11 @@ function turntable(cannon: string, atlas: string) {
   let selected: FinishId = 'stock'
 
   async function load() {
+    box.setAttribute('aria-busy', 'true')
     note.textContent = 'Fitting the gun'
+    let current: ReturnType<typeof studio> | undefined
     try {
-      const current = studio(box.querySelector('canvas')!)
+      current = studio(box.querySelector('canvas')!)
       view = current
       const ready = await current.load(modelURI(cannon), true, async (scene, meshes) => {
         for (const mesh of meshes) if (/^(Loader|Grasp)_/.test(mesh.name)) mesh.setEnabled(false)
@@ -38,7 +40,22 @@ function turntable(cannon: string, atlas: string) {
         note.textContent = 'Drag or use arrows to rotate'
       }
     } catch {
-      note.textContent = 'Preview unavailable'
+      if (current === view) note.textContent = 'Preview unavailable'
+    } finally {
+      if (current === view) box.removeAttribute('aria-busy')
+    }
+  }
+
+  async function redraw(current: ReturnType<typeof studio>, id: FinishId) {
+    if (!paint) return
+    box.setAttribute('aria-busy', 'true')
+    try {
+      paint(id)
+      await current.redraw()
+    } catch {
+      if (current === view) note.textContent = 'Preview unavailable'
+    } finally {
+      if (current === view && selected === id) box.removeAttribute('aria-busy')
     }
   }
   box.onkeydown = (event) => {
@@ -56,10 +73,7 @@ function turntable(cannon: string, atlas: string) {
       selected = id
       box.hidden = false
       if (!view) void load()
-      else {
-        paint?.(id)
-        view.redraw()
-      }
+      else void redraw(view, id)
     },
     close() {
       if (view) {
@@ -69,6 +83,7 @@ function turntable(cannon: string, atlas: string) {
         const canvas = box.querySelector('canvas')!
         canvas.replaceWith(canvas.cloneNode())
       }
+      box.removeAttribute('aria-busy')
       box.hidden = true
     },
   }
@@ -125,7 +140,11 @@ export function workbench(career: Career, cannon: string, atlas: string) {
     inspect.style.setProperty('--swatch', item.swatch)
     field('item-name').textContent = item.name
     field('item-effect').textContent =
-      owned && skin !== 'stock' ? 'Unlocked for the Jawbreaker.' : paintHint(skin)
+      owned && skin === 'access'
+        ? 'Each amp you power lights its district on the gun.'
+        : owned && skin !== 'stock'
+          ? 'Unlocked for the Jawbreaker.'
+          : paintHint(skin)
     fit.disabled = !owned || data.paint === skin
     fit.textContent = !owned ? 'Locked' : data.paint === skin ? 'Equipped' : 'Equip finish'
     viewer.show(skin)

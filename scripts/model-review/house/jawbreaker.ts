@@ -8,9 +8,11 @@ import {
   Vector3 as V,
 } from '@babylonjs/core'
 import { type FinishId, finishes, finishParts } from '../survival/finishes'
+import { preferences } from '../tour/preferences'
 import type { Finish } from './armory'
 import { binary } from './assets'
 import { cylinder } from './cylinder'
+import { allAccess } from './inlay'
 import { muzzleBlast, smokeTrail } from './muzzle'
 import type { Bracer } from './roadie'
 import { weight } from './roadie-motion'
@@ -44,14 +46,22 @@ export function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
     coat(mat(`Jaw metal ${id}`, finishes.stock.colors[id]), true)
   const gun = { iron: metal('iron'), edge: metal('edge'), chrome: metal('chrome') }
   for (const m of meshes) {
-    if (!(m instanceof Mesh) || !m.material) continue
+    if (!(m instanceof Mesh) || !m.getTotalVertices()) continue
     const part = finishParts[m.name]
-    m.material = part ? gun[part] : (materials.get(m.material.name) ?? m.material)
+    const material = part ? gun[part] : materials.get(m.name.slice(m.name.lastIndexOf('_') + 1))
+    if (!material) throw new Error('Unpainted Jawbreaker part ' + m.name)
+    m.material = material
     m.renderingGroupId = 2
     m.isPickable = false
   }
   let current: FinishId = 'stock'
-  function paint(id: FinishId) {
+  const eyes = materials.get('fire')
+  let inlay: ReturnType<typeof allAccess> | undefined
+  function paint(id: FinishId, circuits?: Set<number>, pulse = 0) {
+    if (id === 'access') {
+      inlay ??= allAccess(meshes, eyes)
+      inlay(true, circuits, preferences.reduced ? 0 : pulse)
+    } else if (current === 'access') inlay?.(false)
     if (id === current) return
     const { colors, highlight } = finishes[id]
     for (const part of ['iron', 'edge', 'chrome'] as const) {
@@ -62,7 +72,7 @@ export function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
     }
     current = id
   }
-  return { eyes: materials.get('fire'), paint }
+  return { eyes, paint }
 }
 export function recoil(g: Game) {
   if (g.weapon === 'shotgun') return 0.89 * g.kick ** 2
@@ -82,7 +92,10 @@ export async function jawbreaker(
   right: Bracer,
   left: Bracer,
 ) {
-  const model = await ImportMeshAsync(await binary(data), scene, { pluginExtension: '.glb' })
+  const model = await ImportMeshAsync(await binary(data), scene, {
+    pluginExtension: '.glb',
+    pluginOptions: { gltf: { skipMaterials: true } },
+  })
   const root = model.meshes[0] as Mesh
   root.parent = camera
   root.rotationQuaternion = null
@@ -114,7 +127,6 @@ export async function jawbreaker(
   return (g: Game, preview = false, paint: FinishId = 'stock') => {
     root.setEnabled(g.weapon === 'jaw' && !preview)
     if (g.weapon !== 'jaw' || preview) return
-    apply(g.run ? paint : 'stock')
     const age = 0.31 - g.kick
     const t = g.reload ? jawReload - g.reload : 0
     const aim = ease(0, 1, g.aim)
@@ -204,6 +216,9 @@ export async function jawbreaker(
     action(g)
     smoke(age)
     spark(age, g.shots * 4, aim)
-    if (eyes) eyes.emissiveColor.set(1 + 0.85 * kick, 0.024 + 0.26 * kick, 0.002)
+    const scheme = g.run ? paint : 'stock'
+    apply(scheme, g.run?.circuits, kick)
+    if (eyes && scheme !== 'access')
+      eyes.emissiveColor.set(1 + 0.85 * kick, 0.024 + 0.26 * kick, 0.002)
   }
 }

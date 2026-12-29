@@ -24,6 +24,7 @@ const source = await build({
   camera.minZ=.025
   const body=await roadie(scene,data.roadie)
   const gun=await jawbreaker(scene,camera,data.gun,await armory(scene,data.material),body.right,body.left)
+  const surfaces=Object.fromEntries(scene.meshes.filter(m=>m.material?.name.startsWith('Jaw ')).map(m=>[m.name,m.material.name.split(' ').at(-1)]))
   const spark=scene.getMeshByName('blast')
   const pivot=scene.getTransformNodeByName('Grasp')
   const wrist=scene.getTransformNodeByName('Wrist R')
@@ -135,7 +136,36 @@ const source = await build({
     }
     return report
   }
-  const result={hip:trial(false),ads:trial(true),partial:cylinder(6,2),top:cylinder(4,2),fast:cylinder(3,24,true),full:cylinder(6,24)}
+  function finishTest(){
+    const g=newGame('jaw',createRun())
+    const face=scene.getMeshByName('Frame_fire')
+    const drum=scene.getMeshByName('Drum_chrome')
+    const sample=(id)=>{
+      gun(g,false,id)
+      const inlay=scene.getMeshByName('District inlay')
+      return {
+        face:face.material.emissiveColor.asArray(),
+        drum:drum.material.diffuseColor.asArray(),
+        color:inlay?.isEnabled()?Array.from(inlay.getVerticesData('color')):[],
+      }
+    }
+    const stock=sample('stock')
+    const start=sample('access')
+    const live=[]
+    for (const zone of [2,3,1,4]) {
+      g.run.circuits.add(zone)
+      live.push(sample('access').color)
+    }
+    step(g,{...neutral,fire:true},1/120,()=>{})
+    const fired=sample('access')
+    for(let i=0;i<55;i++)step(g,neutral,1/120,()=>{})
+    const ready=sample('access')
+    g.run.circuits.clear()
+    const fresh=sample('access')
+    const restored=sample('stock')
+    return {stock,start,live,fired,ready,fresh,restored}
+  }
+  const result={hip:trial(false),ads:trial(true),partial:cylinder(6,2),top:cylinder(4,2),fast:cylinder(3,24,true),full:cylinder(6,24),paint:finishTest(),surfaces}
   engine.dispose()
   return result
  }`,
@@ -150,11 +180,19 @@ try {
   await openGame(page, 'data:text/html,<canvas style="width:1280px;height:720px"></canvas>')
   await page.addScriptTag({ content: source.outputFiles[0].text })
   const read = (p) => readFileSync('outputs/' + p, 'base64')
+  const gun = readFileSync('outputs/roadie/jawbreaker.glb')
   const report = await page.evaluate((bytes) => window.rehearse(bytes), {
-    gun: read('roadie/jawbreaker.glb'),
+    gun: gun.toString('base64'),
     roadie: read('roadie/Roadie.glb'),
     material: read('concepts/house-lights/material.png'),
   })
+  const gltf = JSON.parse(gun.subarray(20, 20 + gun.readUInt32LE(12)))
+  for (const { name, mesh } of gltf.nodes) {
+    if (mesh === undefined) continue
+    for (const { material } of gltf.meshes[mesh].primitives) {
+      assert.equal(report.surfaces[name], gltf.materials[material].name, name + ' lost its finish')
+    }
+  }
   for (const [k, shots, ammo, retained] of [
     ['partial', 6, [2, 0], 0],
     ['top', 4, [4, 0], 2],
@@ -184,6 +222,19 @@ try {
     }
   }
   const { hip, ads } = report
+  const { stock, start, live, fired, ready, fresh, restored } = report.paint
+  assert.notDeepEqual(stock.drum, start.drum)
+  let prev = start.color
+  for (const color of live) {
+    assert.ok(color.length > 0 && color.length === prev.length)
+    const changed = color.filter((v, i) => v !== prev[i])
+    assert.ok(changed.length > 0 && changed.every((v) => v >= 0))
+    prev = color
+  }
+  assert.notDeepEqual(fired.face, start.face)
+  assert.deepEqual(ready.face, start.face)
+  assert.deepEqual(fresh, start)
+  assert.deepEqual(restored, stock)
   for (const result of [hip, ads]) {
     const frames = result.frames
     console.log(

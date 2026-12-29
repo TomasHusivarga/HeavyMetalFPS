@@ -95,6 +95,17 @@ function lighting(scene: Scene, coated: boolean) {
   return { key, rim, fill }
 }
 
+function ready(scene: Scene) {
+  return new Promise<void>((resolve, reject) => {
+    scene.onReadyTimeoutObservable.addOnce(() => reject(new Error('Studio timed out')))
+    const close = scene.onDisposeObservable.addOnce(() => resolve())
+    scene.executeWhenReady(() => {
+      close.remove()
+      resolve()
+    })
+  })
+}
+
 export function studio(canvas: HTMLCanvasElement) {
   const engine = new Engine(canvas, true, {
     alpha: true,
@@ -137,7 +148,11 @@ export function studio(canvas: HTMLCanvasElement) {
     reset(gun ? angles.right - 0.14 : 0.28)
     engine.resize()
     try {
-      const asset = await ImportMeshAsync(url, scene, { pluginExtension: '.glb' })
+      // Replacement finishes do not need an environment lookup that can outlive the preview.
+      const asset = await ImportMeshAsync(url, scene, {
+        pluginExtension: '.glb',
+        pluginOptions: { gltf: { skipMaterials: !!prepare } },
+      })
       if (active !== scene) return false
       for (const group of asset.animationGroups) group.stop()
       if (prepare) await prepare(scene, asset.meshes)
@@ -166,11 +181,7 @@ export function studio(canvas: HTMLCanvasElement) {
         scene.render()
       }
       draw()
-      await new Promise<void>((resolve, reject) => {
-        scene.onReadyTimeoutObservable.addOnce(() => reject(new Error('Studio timed out')))
-        scene.onDisposeObservable.addOnce(() => resolve())
-        scene.executeWhenReady(() => resolve())
-      })
+      await ready(scene)
       if (active !== scene) return false
       draw()
       return true
@@ -202,7 +213,14 @@ export function studio(canvas: HTMLCanvasElement) {
     viewer.magnify(Math.exp(-Math.sign(event.deltaY) * 0.09))
   }
   const viewer = {
-    redraw: () => draw(),
+    async redraw() {
+      const scene = active
+      if (!scene) return
+      draw()
+      if (scene.isReady()) return
+      await ready(scene)
+      if (scene === active) draw()
+    },
     load,
     reset,
     orbit(dx: number, dy: number) {

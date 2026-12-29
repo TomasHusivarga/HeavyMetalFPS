@@ -6,6 +6,7 @@ export async function armory(scene: Scene, atlas: string) {
   const patina = new Image()
   patina.src = imageURI(atlas)
   await patina.decode()
+  if (scene.isDisposed) throw new Error('Gun preview closed')
   const { paint } = workshop(scene)
   const reflection = paint('stage reflections', 512, 256, (c) => {
     const sky = c.createLinearGradient(0, 0, 0, 256)
