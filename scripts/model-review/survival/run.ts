@@ -2,11 +2,19 @@ import type { Point } from '../house/map.ts'
 import { battlefield } from './field.ts'
 import { type Choice, loadout, type Reward, type Support } from './gear.ts'
 import { stream } from './land.ts'
-import { barrels, caches, altars } from './venues.ts'
+import { altars, barrels, caches } from './venues.ts'
 export const duration = 480
 export const waveSeconds = 40
+export const encoreDuration = 3 * waveSeconds
+export const waveCount = (r: Run) => (r.endless ? encoreDuration : duration) / waveSeconds
+// Subtracting two long-running clocks can leave a completed wave a fraction of a tick short.
+const clockTolerance = 1e-8
+export const setTime = (r: Run) =>
+  r.endless ? r.elapsed - r.setStarted + clockTolerance : r.elapsed
+export const remainingSeconds = (r: Run) =>
+  Math.max(0, Math.ceil(waveCount(r) * waveSeconds - setTime(r)))
 export const formatTime = (time: number) =>
-  Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0')
+  `${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, '0')}`
 export type Difficulty = 'road' | 'loud' | 'brutal'
 export const difficulties: Record<
   Difficulty,
@@ -106,6 +114,7 @@ export function createRun(options: Partial<RunOptions> = {}) {
     boosted: false,
     revived: false,
     elapsed: 0,
+    setStarted: 0,
     wave: 0,
     spawnTimer: 1.72,
     pack: 0,
@@ -125,6 +134,7 @@ export function createRun(options: Partial<RunOptions> = {}) {
     autoDamage: 0,
     magnets: 0,
     banked: false,
+    paid: 0,
   }
 }
 export type Run = ReturnType<typeof createRun>

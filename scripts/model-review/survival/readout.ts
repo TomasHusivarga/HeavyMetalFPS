@@ -1,7 +1,7 @@
 import type { Game } from '../house/rules.ts'
 import { capacity, supports, upgradeLabel } from './gear.ts'
 import { districts } from './land.ts'
-import { duration, formatTime, type Run, waveSeconds, xpCost } from './run.ts'
+import { formatTime, type Run, remainingSeconds, waveCount, xpCost } from './run.ts'
 import { mortarTime, rushPrompt, warningSeconds } from './warning.ts'
 
 function label(node: HTMLElement, value: string) {
@@ -29,6 +29,7 @@ export function readout() {
       <span id="run-kills"></span> <span id="run-combo"></span>
     </div>
     <div id="run-time">
+      <div id="run-encore" hidden></div>
       <div id="run-clock"></div><div id="run-wave"></div>
     </div>
     <div id="run-boss">
@@ -57,6 +58,7 @@ export function readout() {
     kills = find('kills'),
     combo = find('combo')
   const time = find('time'),
+    encore = find('encore'),
     clock = find('clock'),
     wave = find('wave')
   const boss = find('boss'),
@@ -87,9 +89,10 @@ export function readout() {
       label(health, `${Math.ceil(ratio * 100)}%`)
       fill(blood, ratio)
     } else {
-      const remaining = Math.max(0, Math.ceil(duration - r.elapsed))
-      label(clock, formatTime(remaining))
-      label(wave, `Wave ${r.wave + 1} / ${Math.ceil(duration / waveSeconds)}`)
+      show(encore, r.endless)
+      if (r.endless) label(encore, `Encore ${r.loops}`)
+      label(clock, formatTime(remainingSeconds(r)))
+      label(wave, `Wave ${r.wave + 1} / ${waveCount(r)}`)
     }
   }
 

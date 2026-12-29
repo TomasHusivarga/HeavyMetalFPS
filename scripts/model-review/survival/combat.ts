@@ -1,15 +1,25 @@
 import { distance } from '../house/map.ts'
-import { burst } from './damage.ts'
-import { terrain } from './land.ts'
 import type { Emit, Input, Session } from '../house/rules.ts'
+import { burst } from './damage.ts'
 import { direct } from './director.ts'
 import { hazards } from './hazards.ts'
+import { terrain } from './land.ts'
 import { pursuit } from './pursuit.ts'
 import { collect } from './rewards.ts'
 import { quake, support } from './weapons.ts'
 
 export { hint as survivalHint } from './rewards.ts'
 export { shoot } from './weapons.ts'
+
+function dashEffects(g: Session, emit: Emit) {
+  const r = g.run
+  if (r.rank.quake === 4) quake(g, 4, emit)
+  if (!r.circuits.has(2) || r.freeze) return
+  r.freeze = 1
+  burst(g, 'frost', g.player, terrain(g.player) + 0.2, 9, 0.56)
+  for (const f of g.foes)
+    if (f.live && f.hp > 0 && f.kind !== 'press' && distance(g.player, f) < 9) f.chill = 2.2
+}
 
 export function fight(g: Session, i: Input, dt: number, emit: Emit) {
   const r = g.run
@@ -42,15 +52,7 @@ export function fight(g: Session, i: Input, dt: number, emit: Emit) {
     return
   }
   direct(g, dt, emit)
-  if (i.dodge && g.motion.dash > 0) {
-    if (r.rank.quake === 4) quake(g, 4, emit)
-    if (r.circuits.has(2) && !r.freeze) {
-      r.freeze = 1
-      burst(g, 'frost', g.player, terrain(g.player) + 0.2, 9, 0.56)
-      for (const f of g.foes)
-        if (f.live && f.hp > 0 && f.kind !== 'press' && distance(g.player, f) < 9) f.chill = 2.2
-    }
-  }
+  if (i.dodge && g.motion.dash > 0) dashEffects(g, emit)
   support(g, dt, emit)
   if (r.bossDown) return
   pursuit(g, dt, emit)

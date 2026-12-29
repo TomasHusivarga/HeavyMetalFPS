@@ -102,6 +102,12 @@ function ammo(g: Session, rounds: number) {
     g.spare.reserve + (g.weapon === 'jaw' ? 1 : 2) * rounds,
   )
 }
+export function resupply(g: Session, rounds: number) {
+  ammo(g, rounds)
+  g.loaded = g.weapon === 'jaw' ? 6 : 2
+  g.spare.loaded = g.weapon === 'jaw' ? 2 : 6
+  g.reload = 0
+}
 export function heal(g: Session, amount: number) {
   if (g.hp >= maxHealth(g.run.rank)) return
   g.hp = Math.min(maxHealth(g.run.rank), g.hp + amount)
@@ -121,10 +127,7 @@ export function pick(g: Session, index: number, emit?: Emit) {
     r.shield = shieldSeconds
   } else if (key === 'repair') {
     heal(g, 45)
-    ammo(g, 12)
-    g.loaded = g.weapon === 'jaw' ? 6 : 2
-    g.spare.loaded = g.weapon === 'jaw' ? 2 : 6
-    g.reload = 0
+    resupply(g, 12)
   } else if (key === 'cache') {
     r.bank += 25
     r.magnets = 1

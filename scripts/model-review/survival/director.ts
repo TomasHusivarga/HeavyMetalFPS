@@ -1,9 +1,9 @@
-import { clear, distance, point, type Point } from '../house/map.ts'
-import type { Emit, Session } from '../house/rules.ts'
+import { clear, distance, type Point, point } from '../house/map.ts'
+import type { Emit, Game, Session } from '../house/rules.ts'
 import { terrain } from './land.ts'
-import { tell } from './rewards.ts'
+import { heal, resupply, tell } from './rewards.ts'
 import { alternatives, cast, enemySlot, type Species, tank } from './roster.ts'
-import { difficulties, duration, waveSeconds } from './run.ts'
+import { difficulties, duration, type Run, setTime, waveCount, waveSeconds } from './run.ts'
 
 const waves: [string, Species[]][] = [
   ['First blood', ['razor', 'razorwire', 'snare', 'razorwire']],
@@ -20,6 +20,39 @@ const waves: [string, Species[]][] = [
   ['Last call', ['kiln', 'razorwire', 'jaw-heavy', 'razor', 'snare', 'reliquary', 'razorwire']],
 ]
 export const waveTitle = (index: number) => waves[index % waves.length][0]
+const waveIndex = (r: Run) => r.wave + (r.endless ? waves.length - waveCount(r) : 0)
+const escalation = (r: Run) => Math.min(r.loops, 5)
+const eliteDelay = 18
+
+function wonSet(g: Game): g is Session {
+  return g.result === 'won' && !!g.run?.boss && g.run.bossDown && g.run.finale <= 0 && g.hp > 0
+}
+
+export function beginEncore(g: Game): boolean {
+  if (!wonSet(g)) return false
+  const r = g.run
+  r.loops++
+  r.endless = true
+  r.setStarted = r.elapsed
+  r.boss = r.bossDown = r.banked = false
+  r.finale = r.wave = r.warning = r.tether.time = 0
+  r.fx.length = r.dangers.length = 0
+  r.cases = r.cases.filter((c) => !c.elite || !c.opened)
+  for (const f of g.foes) {
+    f.live = false
+    f.hp = 0
+  }
+  r.pack = 1
+  r.nextElite = r.elapsed + eliteDelay
+  r.spawnTimer = r.relief = 2
+  r.shield = Math.max(2, r.shield)
+  heal(g, 30)
+  resupply(g, 6)
+  tell(g, `Encore ${r.loops}   /   ${waveTitle(waveIndex(r))}`, 2)
+  g.result = 'playing'
+  return true
+}
+
 function place(g: Session, p: Point, kind: Species, elite = false) {
   const r = g.run
   const slot = g.foes.find((f) => f.kind === kind && !f.live)
@@ -36,11 +69,11 @@ function place(g: Session, p: Point, kind: Species, elite = false) {
     f.variant = alt[0]
   f.elite = elite
   f.spawn = kind === 'press' ? 1.39 : elite ? 1 : 0.52
-  const growth = 1 + Math.min(1.3, r.elapsed / 525) + 0.41 * r.loops
+  const growth = 1 + Math.min(1.3, r.elapsed / 525) + 0.41 * escalation(r)
   f.hp = f.max =
     cast[kind].health *
     (kind === 'press'
-      ? (1 + 0.42 * r.loops) *
+      ? (1 + 0.42 * escalation(r)) *
         (r.difficulty === 'road' ? 0.71 : r.difficulty === 'brutal' ? 1.26 : 1)
       : growth * (elite ? 2.45 : 1))
   f.recovery = 0.22
@@ -79,27 +112,37 @@ function callPress(g: Session, emit: Emit) {
   emit('alert', g.player)
   tell(g, 'The Last Press   /   Break its jaws', 2.4)
 }
-function summon(g: Session, emit: Emit) {
+const elites = ['jaw-heavy', 'reliquary', 'kiln', 'snare'] as const
+function summonElite(g: Session, dir: number, emit: Emit) {
   const r = g.run
-  const v = g.motion.velocity
-  const facing = Math.hypot(v.x, v.z) > 2 ? Math.atan2(v.x, -v.z) : g.yaw
-  const dir = facing + (r.random() - 0.5) * 2.65
-  if (r.elapsed >= r.nextElite && !r.boss) {
-    const kind = (['jaw-heavy', 'reliquary', 'kiln', 'snare'] as const)[
-      Math.floor((r.nextElite - 37) / 55) % 4
-    ]
+  if (r.boss || r.elapsed < r.nextElite) return
+  const index = r.endless ? r.loops - 1 + r.wave : Math.floor((r.nextElite - 37) / 55)
+  for (let i = 0; i < (r.endless ? elites.length : 1); i++) {
+    const kind = elites[(index + i) % elites.length]
     if (reinforcement(g, kind, dir, 18, true)) {
-      r.nextElite += 55
+      r.nextElite += r.endless ? waveSeconds : 55
       emit('alert', g.player)
-      tell(g, 'Elite   /   ' + cast[kind].name + ' carries gold', 2)
+      tell(g, `Elite   /   ${cast[kind].name} carries gold`, 2)
+      return
     }
   }
-  const wave = waves[r.wave % waves.length][1]
-  const heat = Math.min(1, r.elapsed / duration)
+}
+
+const districtEnemies: Species[] = ['razor', 'kiln', 'reliquary', 'snare', 'jaw-heavy']
+
+function packMember(r: Run, wave: Species[], i: number, holding: boolean) {
+  if (r.boss) return 'razorwire'
+  if (i === 0 && holding) return districtEnemies[r.district]
+  return wave[(i + r.pack * 3) % wave.length]
+}
+
+function packPlan(g: Session) {
+  const r = g.run
+  const heat = r.endless ? 1 + 0.1 * r.wave : Math.min(1, r.elapsed / duration)
   const active = g.foes.filter((f) => f.live && f.hp > 0).length
   const max = Math.min(
     62,
-    Math.ceil((10 + 35 * heat + 5 * r.loops) * difficulties[r.difficulty].count),
+    Math.ceil((10 + 35 * heat + 5 * escalation(r)) * difficulties[r.difficulty].count),
   )
   const holding = r.amps.some((a) => a.active && !a.done && distance(a, g.player) < 10)
   const burst = r.pack % 6 === 5
@@ -107,30 +150,32 @@ function summon(g: Session, emit: Emit) {
     (r.boss ? 3 : 2 + heat * 7 + (burst ? 6 : 0) + (holding ? 3 : 0)) *
       difficulties[r.difficulty].count,
   )
-  const native: Species = (['razor', 'kiln', 'reliquary', 'snare', 'jaw-heavy'] as const)[
-    r.district
-  ]
-  for (let i = 0; i < Math.min(count, max - active); i++) {
-    const k = (i + r.pack * 3) % wave.length
-    const kind: Species = r.boss ? 'razorwire' : !i && holding ? native : wave[k]
-    const angle = burst
-      ? dir + (i / count) * 2 * Math.PI
-      : i === 1 && r.wave > 0
-        ? facing + (r.random() - 0.5) * 0.24
-        : dir + (i % 3 === 2 && r.wave > 0 ? 2.6 : 0)
-    if (
-      !reinforcement(
-        g,
-        kind,
-        angle,
-        tank(kind) ? 19 : i === 1 && r.wave > 0 ? 13 : 18 + (i % 3) * 3,
-      )
-    )
-      reinforcement(g, 'razorwire', angle, 19)
+  const breakTime = (r.pack + 1) % 7 === 0 ? 2.85 : 0
+  const interval = r.boss ? 6.5 : (3.45 - heat * 1.72 + breakTime) * (holding ? 0.7 : 1)
+  return { count, limit: Math.min(count, max - active), holding, burst, interval }
+}
+
+function summon(g: Session, emit: Emit) {
+  const r = g.run
+  const v = g.motion.velocity
+  const facing = Math.hypot(v.x, v.z) > 2 ? Math.atan2(v.x, -v.z) : g.yaw
+  const dir = facing + (r.random() - 0.5) * 2.65
+  summonElite(g, dir, emit)
+  const { count, limit, holding, burst, interval } = packPlan(g)
+  const index = waveIndex(r)
+  const wave = waves[index][1]
+  for (let i = 0; i < limit; i++) {
+    const kind = packMember(r, wave, i, holding)
+    const front = i === 1 && index > 0
+    let angle = dir
+    if (burst) angle += (i / count) * 2 * Math.PI
+    else if (front) angle = facing + (r.random() - 0.5) * 0.24
+    else if (i % 3 === 2 && index > 0) angle += 2.6
+    const range = tank(kind) ? 19 : front ? 13 : 18 + (i % 3) * 3
+    if (!reinforcement(g, kind, angle, range)) reinforcement(g, 'razorwire', angle, 19)
   }
   r.pack++
-  const breakTime = r.pack % 7 === 0 ? 2.85 : 0
-  r.spawnTimer = r.boss ? 6.5 : (3.45 - heat * 1.72 + breakTime) * (holding ? 0.7 : 1)
+  r.spawnTimer = interval
 }
 export function direct(g: Session, dt: number, emit: Emit) {
   const r = g.run
@@ -143,15 +188,16 @@ export function direct(g: Session, dt: number, emit: Emit) {
     emit('growl', point(0, 16.5), terrain(g.player) + 1.4)
   }
   r.elapsed += dt
-  if (!r.boss && r.elapsed >= duration) {
+  const wave = Math.floor(setTime(r) / waveSeconds)
+  if (!r.boss && wave >= waveCount(r)) {
     callPress(g, emit)
     return
   }
-  const wave = Math.min(waves.length - 1, Math.floor(r.elapsed / waveSeconds))
   if (wave > r.wave && !r.boss) {
     r.wave = wave
+    if (r.endless) r.nextElite = r.setStarted + wave * waveSeconds + eliteDelay
     r.relief = Math.max(2, r.relief)
-    tell(g, 'Wave ' + (r.wave + 1) + '   /   ' + waveTitle(r.wave), 2.1)
+    tell(g, `Wave ${r.wave + 1}   /   ${waveTitle(waveIndex(r))}`, 2.1)
   }
   r.spawnTimer -= dt
   if (r.spawnTimer <= 0 && !r.relief) summon(g, emit)
