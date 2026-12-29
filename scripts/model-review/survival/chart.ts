@@ -1,8 +1,10 @@
-import type { Point } from '../house/map.ts'
-import type { Session } from '../house/rules.ts'
-import { circuits } from './gear.ts'
+import { distance, type Point } from '../house/map.ts'
+import type { Game, Session } from '../house/rules.ts'
+import { capacity, circuits, gear, isRig, maxHealth, upgradeLabel, upgrades } from './gear.ts'
 import { districtAt, districts, extent, local } from './land.ts'
+import { earnings } from './career.ts'
 import { buildings, gates, solids } from './venues.ts'
+import { available, waypoint } from './waypoint.ts'
 
 const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const translate = (p: Point) => `translate(${p.x} ${p.z})`
@@ -25,7 +27,8 @@ function grounds(g: Session) {
   const sealed = gates.filter(field.solid)
   const backWalls = sealed
     .map((gate) => {
-      const hall = buildings.find((b) => b.chapel && b.zone === gate.zone)!
+      const hall = buildings.find((b) => b.chapel && b.zone === gate.zone)
+      if (!hall) throw new Error(`Missing hall in district ${gate.zone}`)
       const side = gate.w < gate.d
       const offset = local(gate.zone, 0, 3.5)
       return box({
@@ -57,11 +60,7 @@ function markers(g: Session, heading: number) {
   const r = g.run
   const enemies = g.foes.filter((f) => f.live && f.hp > 0)
   const boss = enemies.find((f) => f.kind === 'press')
-  const cases = r.cases.filter(
-    (c) =>
-      !c.opened &&
-      (!c.hidden || gates.some((gate) => gate.zone === c.zone && !r.field.solid(gate))),
-  )
+  const cases = r.cases.filter((c) => available(r, c))
   return `
     ${enemies.map((f) => `<circle cx="${f.x}" cy="${f.z}" r="${f.elite ? 3 : 1.75}" fill="#ff4936" stroke="${f.elite ? '#ffdab9' : '#290907'}" stroke-width=".65"/>`).join('')}
     ${cases.map((c) => `<path transform="${translate(c)}" d="M0 -5L5 0 0 5 -5 0Z" fill="#ffcb4b" stroke="#201002" stroke-width="1.2"/>`).join('')}
@@ -95,21 +94,47 @@ function legend(g: Session, heading: number) {
     <div class="chart-position">▲ ${districts[zone].title} &nbsp; / &nbsp; ${bearing} ${heading}°</div>
     <h2 id="chart-title">Festival grounds</h2>
     <div class="chart-key"><span>◆ Treasure</span><span>● Threat</span>${run.boss && !run.bossDown ? '<span>♛ Last Press</span>' : ''}</div>
-    <div class="chart-stats">${run.chests} cases opened &nbsp; / &nbsp; ${run.hidden} secrets found</div>
-    <div class="chart-power"><span>ϟ &nbsp; Amp circuits</span><b>${run.circuits.size} / ${run.amps.length}</b></div>
+    <div class="chart-stats">Cases opened · ${run.chests} &nbsp; / &nbsp; Vaults · ${run.hidden} of 4</div>`
+}
+
+function ampRows(g: Session) {
+  const { run } = g
+  return `<div class="chart-power"><span>ϟ &nbsp; Amp circuits</span><b>${run.circuits.size} / ${run.amps.length}</b></div>
     ${run.amps
-      .map((amp) => {
+      .map((amp, index) => {
         const [name, effect] = circuits[amp.zone]
-        const distance = Math.round(Math.hypot(g.player.x - amp.x, g.player.z - amp.z))
-        const status = amp.done
-          ? '✓ Live'
-          : (amp.active ? `${Math.floor(amp.charge * 100)}% · ` : '') + distance + ' m'
-        return `<div class="chart-amp" style="--zone:${districts[amp.zone].accent}">
-        <div><b>${cardinal[2 * (amp.zone - 1)]} / ${districts[amp.zone].title}</b><span>${status}</span></div>
-        <p><strong>${name}</strong> · ${effect}</p>
-      </div>`
+        const charge = amp.active ? `${Math.floor(amp.charge * 100)}% · ` : ''
+        const status = amp.done ? '✓ Live' : `${charge}${Math.round(distance(g.player, amp))} m`
+        return `<button type="button" class="chart-amp" data-kind="amp" data-index="${index}" ${amp.done ? 'disabled' : ''} style="--zone:${districts[amp.zone].accent}">
+        <span><b>${cardinal[2 * (amp.zone - 1)]} / ${districts[amp.zone].title}</b><span>${status}</span></span>
+        <span class="chart-effect"><strong>${name}</strong> · ${effect}</span>
+      </button>`
       })
       .join('')}`
+}
+
+function equipment({ run, hp }: Session) {
+  const ranks = (rig: boolean) =>
+    upgrades
+      .filter((id) => isRig(id) === rig && run.rank[id])
+      .map((id) => {
+        const rank = run.rank[id]
+        return `<span>${upgradeLabel(id, rank)} <b>${rank}/${capacity(id)}</b></span>`
+      })
+      .join('')
+  const relics = Array.from(
+    run.relics,
+    (id) => `<span>${gear[id][0]}${id === 'encore' && run.revived ? ' · Used' : ''}</span>`,
+  ).join('')
+  return `<div class="chart-power"><span>Roadie · Lv ${run.level}</span><b>${earnings(run)} scrap</b></div>
+    <div class="chart-list">
+      <span>HP <b>${hp}/${maxHealth(run.rank)}</b></span><span>Kills <b>${run.kills}</b></span>
+      <span>Precision <b>${run.precision}</b></span><span>Best combo <b>${run.peak}×</b></span>
+    </div>
+    <h3>Automatic rigs</h3><div class="chart-list">${ranks(true)}</div>
+    <h3>Suit mods</h3><div class="chart-list">${ranks(false) || 'None equipped'}</div>
+    <h3>Relics</h3><div class="chart-list">${relics || 'None collected'}</div>
+    ${run.boost ? `<h3>Gain Stage · +${run.boost * 6}% damage</h3>` : ''}`
 }
 
 export function chart() {
@@ -119,23 +144,133 @@ export function chart() {
   panel.setAttribute('aria-labelledby', 'chart-title')
   const border = extent + 16
   panel.innerHTML = `<div class="chart-sheet">
-    <svg role="img" aria-label="Festival map, north up" viewBox="${-border} ${-border} ${2 * border} ${2 * border}"></svg>
-    <div class="chart-notes"><div class="chart-readout"></div>
+    <div class="chart-plan">
+      <svg role="img" aria-label="Festival map, north up" viewBox="${-border} ${-border} ${2 * border} ${2 * border}"></svg>
+      <div class="chart-targets"></div>
+    </div>
+    <div class="chart-notes">
+      <div class="chart-readout"></div>
+      <div class="chart-tools">
+        <button type="button" id="chart-amps" aria-pressed="true">Circuits</button>
+        <button type="button" id="chart-gear" aria-pressed="false">Gear &amp; stats</button>
+      </div>
+      <div id="chart-circuits"></div>
+      <div id="chart-loadout" hidden></div>
+      <div id="chart-pin" role="status"></div>
+      <small>↑ ↓ Select &nbsp; / &nbsp; Enter confirm</small>
       <button type="button" id="close-chart">Tab / Esc &nbsp; Return</button>
     </div></div>`
-  const map = panel.querySelector('svg')!
-  const notes = panel.querySelector('.chart-readout')!
+  const find = (selector: string) => {
+    const node = panel.querySelector<HTMLElement>(selector)
+    if (!node) throw new Error(`Missing chart element: ${selector}`)
+    return node
+  }
+  const map = panel.querySelector('svg')
+  if (!map) throw new Error('Missing festival map')
+  const notes = find('.chart-readout')
+  const targets = find('.chart-targets')
+  const amps = find('#chart-circuits')
+  const loadout = find('#chart-loadout')
+  const status = find('#chart-pin')
+  const pin = waypoint()
+  const cue = document.createElement('span')
+  cue.id = 'run-pin'
+  cue.hidden = true
+  const arrow = cue.appendChild(document.createElement('i'))
+  const range = cue.appendChild(document.createElement('span'))
+  const place = document.getElementById('run-place')
+  if (!place) throw new Error('Missing survival HUD')
+  place.append(cue)
   document.body.append(panel)
+  function gearView(open: boolean) {
+    amps.hidden = open
+    loadout.hidden = !open
+    find('#chart-amps').setAttribute('aria-pressed', String(!open))
+    find('#chart-gear').setAttribute('aria-pressed', String(open))
+  }
+  panel.onkeydown = (event) => {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    event.preventDefault()
+    const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button:enabled')).filter(
+      (button) => !button.closest('[hidden]'),
+    )
+    const direction = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1
+    if (!(document.activeElement instanceof HTMLElement)) return
+    const index = buttons.indexOf(document.activeElement)
+    buttons[(index + direction + buttons.length) % buttons.length].focus()
+  }
   return {
     show(g: Session) {
       const heading = ((Math.round((g.yaw * 180) / Math.PI) % 360) + 360) % 360
       map.innerHTML = grounds(g) + markers(g, heading)
+      const { run } = g
       notes.innerHTML = legend(g, heading)
+      amps.innerHTML = ampRows(g)
+      loadout.innerHTML = equipment(g)
+      gearView(false)
+      targets.replaceChildren()
+      for (const kind of ['case', 'amp'] as const) {
+        const list = kind === 'case' ? run.cases : run.amps
+        list.forEach((point, index) => {
+          if (!available(run, point)) return
+          const button = document.createElement('button')
+          button.type = 'button'
+          button.className = 'chart-marker'
+          button.dataset.kind = kind
+          button.dataset.index = String(index)
+          button.style.left = `${50 + (point.x * 50) / border}%`
+          button.style.top = `${50 + (point.z * 50) / border}%`
+          const label = `${kind} · ${districts[districtAt(point)].title} · ${Math.round(distance(g.player, point))} m`
+          button.title = label
+          button.setAttribute('aria-label', label)
+          targets.append(button)
+        })
+      }
+      const destination = (button: HTMLElement) =>
+        (button.dataset.kind === 'amp' ? run.amps : run.cases)[Number(button.dataset.index)]
+      const refresh = () => {
+        const selected = pin.current(run)
+        panel.querySelectorAll<HTMLElement>('[data-kind]:enabled').forEach((button) => {
+          button.setAttribute('aria-pressed', String(destination(button) === selected))
+        })
+        status.textContent = selected
+          ? `${'done' in selected ? 'Amp' : 'Case'} · ${districts[districtAt(selected)].title} · ${Math.round(distance(g.player, selected))} m`
+          : 'Select an amp or ◆ treasure to pin'
+        if (selected) {
+          const clear = document.createElement('button')
+          clear.type = 'button'
+          clear.id = 'chart-clear'
+          clear.textContent = 'Clear pin'
+          status.append(clear)
+        }
+      }
+      refresh()
+      panel.onclick = (event) => {
+        const button = (event.target as Element).closest('button')
+        if (!button) return
+        if (button.id === 'chart-gear' || button.id === 'chart-amps')
+          gearView(button.id === 'chart-gear')
+        else if (button.dataset.kind || button.id === 'chart-clear') {
+          pin.toggle(run, button.dataset.kind ? destination(button) : undefined)
+          refresh()
+          if (button.id === 'chart-clear') find('#close-chart').focus()
+        }
+      }
       panel.hidden = false
       panel.scrollTop = 0
     },
     hide() {
       panel.hidden = true
+      panel.onclick = null
+    },
+    update(g: Game) {
+      const aim = pin.bearing(g)
+      if (cue.hidden !== !aim) cue.hidden = !aim
+      if (!aim) return
+      const text = `${aim.kind} · ${aim.meters} m`
+      if (range.textContent !== text) range.textContent = text
+      arrow.style.transform = `rotate(${aim.angle}rad)`
+      if (arrow.hidden !== !aim.meters) arrow.hidden = !aim.meters
     },
   }
 }
