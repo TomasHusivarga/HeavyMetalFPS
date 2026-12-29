@@ -52,6 +52,13 @@ window.begin=async function(){
    const f=g.foes.find(v=>v.kind===name)
    Object.assign(f,{live:monsters,hp:150,variant:variant?alternatives[name]?.[0]??"base":"base",elite:id==="elite"&&i===1,x:lineup[i][0],z:lineup[i][1],walk:Math.abs(x),speed:4.7,age:4.4+i*.62,charge:x===1?.4:0,wind:1,angle:0})
   }
+  if (['straight','glance','glanceLow','glanceHigh','sidestep','bruteLane'].includes(id)) {
+    const boss = id!=='bruteLane' && id!=='sidestep'
+    const f = g.foes.find(v=>v.kind===(boss?'press':'jaw-heavy'))
+    const wind = boss?1.58:1.08
+    const location=id==='straight'?[0,0,0]:boss?[-32,-30,.75]:[-40,-37,5.6]
+    Object.assign(f,{live:true, x:location[0],z:location[1],angle:location[2],hp:1000,max:1000,wind,charge:wind*.68,attack:'charge',lunge:boss?18:10,speed:0})
+  }
   for(const draw of cues)draw(g)
   camera.position.set(x,g.y,z)
   camera.setTarget(new V(tx,g.y-height+dy,tz))
@@ -125,6 +132,12 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  straight: [0, 18, 0, 0, 2.4],
+  glance: [-19.7305, -16.8296, -32, -30, 2.4],
+  glanceLow: [-19.7305, -16.8296, -32, -30, -3],
+  glanceHigh: [-12, -42, -23, -24, 0, 18],
+  sidestep: [-44.529, -27.792, -40, -37, 1.9],
+  bruteLane: [-46.313, -29.244, -40, -37, 1.9],
   sunset: [0, 28, -44, 8, 27],
   mist: [-6, 9, 0, -24, 8],
   farworks: [25, -44, 31, -115, 15],

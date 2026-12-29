@@ -1,9 +1,9 @@
 import type { Scene } from '@babylonjs/core'
 import type { Point } from '../house/map'
-import { cleaver } from '../house/razor-action'
 import type { Foe, Session } from '../house/rules'
 import { stageFire } from './fire'
 import { altitude, terrain } from './land'
+import { halfWidth, laneReach } from './lane'
 import { cast, levelY } from './roster'
 import type { Danger } from './run'
 import { threatGeometry } from './threat-geometry'
@@ -116,16 +116,9 @@ export function threats(scene: Scene) {
       glow(x, y + 0.12, z, boss ? 0.86 : 0.33, orange, 0.69)
     }
   }
-  function laneReach(g: Session, f: Foe, dx: number, dz: number) {
-    if (f.attack === 'hook') return g.run.field.trace(f, dx, dz, 15, 0.054)
-    const charge = f.attack === 'charge'
-    const rush = charge ? (f.kind === 'press' ? 0.72 : 0.45) : cleaver.rush
-    const travel = Math.max(0, f.lunge - (charge ? 0 : 1.42)) * Math.min(1, f.charge / rush)
-    return g.run.field.trace(f, dx, dz, travel + cast[f.kind].r + 1.79, 0)
-  }
   function laneEdges(f: Foe, t: number, dx: number, dz: number, reach: number) {
     const hook = f.attack === 'hook'
-    const width = hook ? 0.95 : cast[f.kind].r + 0.72
+    const width = halfWidth(f)
     const taper = hook ? 0.83 : 1
     const fade = hook ? 0.1 : 0.54
     const n = Math.ceil(reach / 0.75)
@@ -156,6 +149,49 @@ export function threats(scene: Scene) {
       }
     }
   }
+  function chargeMarks(f: Foe, t: number, dx: number, dz: number, reach: number) {
+    const radius = cast[f.kind].r
+    const width = halfWidth(f)
+    for (let side = -1; side <= 1; side += 2) {
+      const tipX = f.x + dx * reach
+      const tipZ = f.z + dz * reach
+      const endX = tipX + dz * side * width
+      const endZ = tipZ - dx * side * width
+      beam(
+        endX,
+        altitude(endX, endZ) + 0.08,
+        endZ,
+        tipX,
+        altitude(tipX, tipZ) + 0.08,
+        tipZ,
+        0.043,
+        0.029,
+        red,
+        0.72,
+        0.44,
+      )
+      for (let travel = reach; travel > radius + 1; travel -= 2.45) {
+        const heat = Math.max(0, 1 - Math.abs(t * 1.65 - travel / reach) * 2.3)
+        const x = f.x + dx * travel + dz * side * (width - 0.02)
+        const z = f.z + dz * travel - dx * side * (width - 0.02)
+        const ex = x - dx * 0.82 - dz * side * 0.56
+        const ez = z - dz * 0.82 + dx * side * 0.56
+        beam(
+          x,
+          altitude(x, z) + 0.08,
+          z,
+          ex,
+          altitude(ex, ez) + 0.08,
+          ez,
+          0.05,
+          0.024,
+          orange,
+          0.54 + heat * 0.39,
+          0.13,
+        )
+      }
+    }
+  }
   function lane(g: Session, f: Foe, t: number) {
     const charge = f.attack === 'charge'
     const radius = cast[f.kind].r
@@ -163,10 +199,11 @@ export function threats(scene: Scene) {
       dz = Math.cos(f.angle)
     const reach = laneReach(g, f, dx, dz)
     laneEdges(f, t, dx, dz, reach)
+    if (charge) chargeMarks(f, t, dx, dz, reach)
     if (f.attack === 'hook' || charge) {
       const x = f.x + dx * reach,
         z = f.z + dz * reach
-      beam(f.x, levelY(f), f.z, x, altitude(x, z) + 0.16, z, 0.037, 0.018, red, 0.65, 0.25)
+      beam(f.x, levelY(f), f.z, x, altitude(x, z) + 0.08, z, 0.037, 0.018, red, 0.65, 0.25)
     }
     const front = radius + 0.24
     ember(

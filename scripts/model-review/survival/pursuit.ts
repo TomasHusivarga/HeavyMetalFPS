@@ -4,11 +4,19 @@ import type { Emit, Foe, Session } from '../house/rules.ts'
 import { burst, explode, hit, hurt } from './damage.ts'
 import { bombard, pressPhaseRange, shootFan, stomp } from './hazards.ts'
 import { local, terrain } from './land.ts'
+import { halfWidth, laneReach, reach, rushDuration, rushLength } from './lane.ts'
 import { tell } from './rewards.ts'
 import { type Attack, cast, enemyName, levelY, tank } from './roster.ts'
 import { caches } from './venues.ts'
 
 const jumpTaught = new WeakSet<Session>()
+
+function leadTime(g: Session, f: Foe, attack: Attack, duration: number) {
+  if (attack === 'hook') return 0.18
+  if (attack === 'shell' || attack === 'salvo') return 1.31
+  if (attack === 'spit') return Math.min(1.34, duration + distance(f, g.player) / 16)
+  return duration * (attack === 'charge' ? 0.77 : 0.62)
+}
 
 function wind(g: Session, f: Foe, attack: Attack, duration: number, emit: Emit) {
   f.attack = attack
@@ -18,16 +26,7 @@ function wind(g: Session, f: Foe, attack: Attack, duration: number, emit: Emit) 
     tell(g, 'Shockwave   /   Jump the ring', 1.45)
   }
   const v = g.motion.velocity
-  const lead =
-    attack === 'hook'
-      ? 0.18
-      : attack === 'shell' || attack === 'salvo'
-        ? 1.31
-        : attack === 'spit'
-          ? Math.min(1.34, duration + distance(f, g.player) / 16)
-          : attack === 'charge'
-            ? duration * 0.77
-            : duration * 0.62
+  const lead = leadTime(g, f, attack, duration)
   const mark = point(g.player.x + v.x * lead, g.player.z + v.z * lead)
   f.mark = clear(g.player, mark, true) ? mark : point(g.player.x, g.player.z)
   f.angle = Math.atan2(f.mark.x - f.x, f.mark.z - f.z)
@@ -108,11 +107,11 @@ function hook(g: Session, f: Foe, emit: Emit) {
     z = g.player.z - f.z
   const forward = x * dx + z * dz,
     side = x * dz - z * dx
-  const reach = g.run.field.trace(f, dx, dz, 15, 0.054)
+  const reach = laneReach(g, f, dx, dz)
   const caught =
     forward > 0 &&
     forward < reach &&
-    Math.abs(side) < 0.95 &&
+    Math.abs(side) < halfWidth(f) &&
     clear(g.player, f, true) &&
     !g.motion.dash &&
     !g.run.shield
@@ -133,28 +132,26 @@ function meleeDamage(f: Foe, heavy: boolean) {
 
 function rush(g: Session, f: Foe, d: number, radius: number, before: number, emit: Emit) {
   const heavy = f.attack === 'charge'
-  const duration = heavy ? (f.kind === 'press' ? 0.72 : 0.45) : cleaver.rush
+  const duration = rushDuration(f)
   if (f.charge > duration) return
   if (before > duration) emit('slash', f)
-  const length = heavy ? f.lunge : Math.max(0, f.lunge - 1.42)
+  const length = rushLength(f)
   const travel = Math.min(
     (length * (Math.min(before, duration) - f.charge)) / duration,
     Math.max(0, d - 0.5 - radius),
   )
   const dx = Math.sin(f.angle),
     dz = Math.cos(f.angle)
-  move(f, travel * dx, travel * dz, radius, true)
+  // A committed strike must stay within the lane shown during windup.
+  const advance = g.run.field.trace(f, dx, dz, travel, radius)
+  f.x += advance * dx
+  f.z += advance * dz
   if (f.charge && !heavy) return
   const x = g.player.x - f.x,
     z = g.player.z - f.z
   const front = x * dx + z * dz,
     side = x * dz - z * dx
-  if (
-    front > 0 &&
-    front < radius + 1.79 &&
-    Math.abs(side) < radius + 0.72 &&
-    clear(f, g.player, true)
-  ) {
+  if (front > 0 && front < reach(f) && Math.abs(side) < halfWidth(f) && clear(f, g.player, true)) {
     hurt(g, f, meleeDamage(f, heavy), enemyName(f), emit)
     if (heavy) f.charge = 0
   } else if (!f.charge) emit('miss', f)
