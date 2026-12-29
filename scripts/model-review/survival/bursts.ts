@@ -3,6 +3,7 @@ import { clear, distance } from '../house/map'
 import type { Session } from '../house/rules'
 import { halo, splinters } from './burst-parts'
 import { altitude, terrain } from './land'
+import { pressSparks } from './press-sparks'
 import type { Burst } from './run'
 import { bladePoint } from './weapons'
 
@@ -272,6 +273,7 @@ export function bursts(scene: Scene) {
           fragments(f, t)
       }
     }
+    pressSparks(g, reduced, light.line)
     light.sync()
     debris.sync()
   }

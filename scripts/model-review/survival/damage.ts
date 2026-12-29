@@ -3,7 +3,7 @@ import type { Emit, Foe, Session } from '../house/rules.ts'
 import { gainPercent } from './gear.ts'
 import { terrain } from './land.ts'
 import { drop, heal, tell } from './rewards.ts'
-import { cast, levelY, type Source, tank } from './roster.ts'
+import { cast, levelY, pressFall, type Source, tank } from './roster.ts'
 import { type Burst, difficulties } from './run.ts'
 import { shardLimit, spawnShrapnel } from './shrapnel.ts'
 
@@ -100,14 +100,32 @@ function dropLoot(g: Session, f: Foe) {
   else if (chance < 0.38) drop(r, f, 'gold', 5)
 }
 
+function silence(g: Session, press: Foe) {
+  const r = g.run
+  r.dangers.length = 0
+  r.tether.time = 0
+  r.fx = r.fx.filter((fx) => fx.kind !== 'hook')
+  for (const f of g.foes) {
+    if (!f.live) continue
+    f.charge = f.speed = 0
+    if (f.spawn) f.live = false
+    else if (f.hp > 0) {
+      // The escorts go down with the Press, without scoring kills or rolling drops.
+      f.hp = 0
+      f.hitAt = f.age
+      f.knock = Math.atan2(f.x - press.x, f.z - press.z) - f.angle
+    }
+  }
+}
+
 function down(g: Session, f: Foe, emit: Emit) {
   const r = g.run
   tallyKill(g, f, emit)
   if (f.kind === 'press') {
     r.bossDown = true
-    r.finale = 1.6
+    r.finale = pressFall.duration
     r.bank += 150
-    r.dangers.length = 0
+    silence(g, f)
     burst(g, 'blast', f, levelY(f), 12, 1.3)
     emit('blast', f)
     return

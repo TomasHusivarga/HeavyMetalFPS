@@ -4,7 +4,7 @@ import { burst } from './damage.ts'
 import { direct } from './director.ts'
 import { hazards } from './hazards.ts'
 import { terrain } from './land.ts'
-import { pursuit } from './pursuit.ts'
+import { collapse, pursuit } from './pursuit.ts'
 import { collect } from './rewards.ts'
 import { stepShrapnel } from './shrapnel.ts'
 import { quake, support } from './weapons.ts'
@@ -47,19 +47,15 @@ export function fight(g: Session, i: Input, startedRush: boolean, dt: number, em
     if (fx.time >= fx.life) r.fx.splice(j, 1)
   }
   if (r.bossDown) {
+    collapse(g, dt, emit)
     r.finale -= dt
-    const press = g.foes[g.foes.length - 1]
-    press.fall = Math.min(1, press.fall + dt * 0.75)
     if (r.finale <= 0) g.result = 'won'
     return
   }
   direct(g, dt, emit)
   if (startedRush) dashEffects(g, emit)
-  support(g, dt, emit)
-  if (r.bossDown) return
-  pursuit(g, dt, emit)
-  if (g.result !== 'playing' || r.bossDown) return
-  hazards(g, dt, emit)
-  if (g.result !== 'playing' || r.bossDown) return
-  collect(g, i.use, dt, emit)
+  if (!r.bossDown) support(g, dt, emit)
+  if (!r.bossDown) pursuit(g, dt, emit)
+  if (g.result === 'playing' && !r.bossDown) hazards(g, dt, emit)
+  if (g.result === 'playing' && !r.bossDown) collect(g, i.use, dt, emit)
 }

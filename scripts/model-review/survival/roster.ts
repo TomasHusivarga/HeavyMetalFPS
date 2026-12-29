@@ -20,6 +20,8 @@ export const cast = {
   },
 } as const
 export type Species = keyof typeof cast
+export const groundContact = 0.68
+export const pressFall = { rate: 0.75, rest: 0.76, duration: 1.6 } as const
 export type Variant = 'base' | 'hook' | 'fuse' | 'guard' | 'choir' | 'cluster'
 export const alternatives: Partial<Record<Species, [Variant, string, number]>> = {
   razorwire: ['fuse', 'Fusewing', 1],

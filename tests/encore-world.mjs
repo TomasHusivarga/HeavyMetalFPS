@@ -18,7 +18,8 @@ import {pursuit} from './survival/pursuit'
 import {shoot,support} from './survival/weapons'
 import {stepShrapnel} from './survival/shrapnel'
 import {spawn} from './house/razors'
-import {explode} from './survival/damage'
+import {fight} from './survival/combat'
+import {explode, hit} from './survival/damage'
 import {impacts} from './house/impact'
 import {newGame} from './house/rules'
 import {atmosphere} from './house/lighting'
@@ -96,6 +97,22 @@ window.begin=async function(withRazor){
     Object.assign(f,{live:true,x:-7.9,z:17,angle:.79,hp:600,max:1380,attack:'salvo',charge:id==='stillPress'?0:id==='salvo'?.96:.18,wind:1.25,speed:0})
   }
   fx.reset()
+  if (id.startsWith('death')) {
+    const press = g.foes.at(-1)
+    Object.assign(press,{live:true, x:0,z:10,angle:0,hp:1,max:1770,attack:'charge',age:12,charge:.2,wind:1.6,speed:8})
+    Object.assign(g.foes.find(v=>v.kind==='snare'),{live:true,x:-5.5,z:14.36,hp:93,age:4.7,angle:.39})
+    Object.assign(g.foes.find(v=>v.kind==='kiln'),{live:true,x:8,z:11,hp:323,age:9,angle:-.22})
+    g.run.boss=true
+    const original=Math.random
+    Math.random=stream(793)
+    const emit=(...e)=>fx.emit(g,...e)
+    if(time>0)hit(g,press,1,'gun',emit)
+    for(let i=0;i<Math.round(time*120);i++) {
+      fight(g,{use:false},false,1/120,emit)
+      fx.update(1/120,0)
+    }
+    Math.random=original
+  }
   const blasts={blastKill:.18,blastStart:.042,blastLate:.305,blastNear:.12,blastMiddle:.101}
   const exploding=id in blasts
   if (exploding||['stance','hitLeft','hitRight','glanceGuard','stagger','skullHit','recovery'].includes(id)) {
@@ -254,6 +271,17 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  death0: [0, 25, 0, 10, 3.8, 2.74, 0],
+  death1: [0, 25, 0, 10, 3.8, 2.74, 0.085],
+  death2: [0, 25, 0, 10, 3.8, 2.74, 0.24],
+  death3: [0, 25, 0, 10, 3.8, 2.74, 0.43],
+  death4: [0, 25, 0, 10, 3.8, 2.74, 0.65],
+  death5: [0, 25, 0, 10, 3.8, 2.74, 0.82],
+  death6: [0, 25, 0, 10, 3.8, 2.74, 0.92],
+  death7: [0, 25, 0, 10, 3.8, 2.74, 1.08],
+  death8: [0, 25, 0, 10, 3.8, 2.74, 1.27],
+  death9: [0, 25, 0, 10, 3.8, 2.74, 1.48],
+  deathSide: [11, 18, 0, 10, 2.2, 2.74, 0.94],
   skullSide: [-28, -17, 0, -24, 17],
   skullBack: [4, -48, 0, -20, 17],
   under: [0, -23, 0, -25, 18],

@@ -6,7 +6,7 @@ import { bombard, pressPhaseRange, shootFan, stomp } from './hazards.ts'
 import { local, terrain } from './land.ts'
 import { halfWidth, laneReach, reach, rushDuration, rushLength } from './lane.ts'
 import { tell } from './rewards.ts'
-import { type Attack, cast, enemyName, levelY, tank } from './roster.ts'
+import { type Attack, cast, enemyName, groundContact, levelY, pressFall, tank } from './roster.ts'
 import { caches } from './venues.ts'
 
 const jumpTaught = new WeakSet<Session>()
@@ -120,7 +120,7 @@ function hook(g: Session, f: Foe, emit: Emit) {
   emit('slash', f)
   if (!caught) return
   hurt(g, f, 12, enemyName(f), emit)
-  if (g.run.shield || g.result !== 'playing') return
+  if (g.run.shield || g.run.bossDown || g.result !== 'playing') return
   g.run.tether = { origin: point(f.x, f.z), time: 0.28 }
 }
 function meleeDamage(f: Foe, heavy: boolean) {
@@ -411,9 +411,29 @@ function fall(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
   if (f.pin && pinned(g, f, dt, emit)) return
   const was = f.fall
   f.fall = Math.min(1, f.fall + dt / (f.kind === 'press' ? 1.5 : 0.66))
-  if (was < 0.68 && f.fall >= 0.68) emit('fall', f, terrain(f))
+  if (was < groundContact && f.fall >= groundContact) emit('fall', f, terrain(f))
   if (f.fall >= 1 && f.age - f.hitAt > bodyLifetime) f.live = false
-  else if (f.fall < 0.68) body(g, f, radius, dt, emit)
+  else if (f.fall < groundContact) body(g, f, radius, dt, emit)
+}
+
+const quiet = () => {}
+export function collapse(g: Session, dt: number, emit: Emit) {
+  for (const f of g.foes) {
+    if (!f.live) continue
+    if (f.kind === 'press' && f.fall >= pressFall.rest) continue
+    f.age += dt
+    if (f.kind !== 'press') {
+      fall(g, f, cast[f.kind].r, dt, quiet)
+      continue
+    }
+    const previous = f.fall
+    f.fall = Math.min(pressFall.rest, previous + dt * pressFall.rate)
+    if (previous < groundContact && f.fall >= groundContact) {
+      const floor = terrain(f)
+      emit('fall', f, floor)
+      burst(g, 'spark', f, floor + 0.12, 4.5, 0.34)
+    }
+  }
 }
 
 function prepare(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
@@ -444,6 +464,7 @@ function engage(g: Session, f: Foe, d: number, radius: number, dt: number, emit:
 
 export function pursuit(g: Session, dt: number, emit: Emit) {
   for (const f of g.foes) {
+    if (g.run.bossDown) return
     if (!f.live) continue
     const radius = cast[f.kind].r
     if (!prepare(g, f, radius, dt, emit)) continue

@@ -9,6 +9,7 @@ const program = await build({
     contents: `
  export {FreeCamera,NullEngine,Scene,StandardMaterial,Vector3} from '@babylonjs/core'
  export {horde} from './survival/actors'
+ export {collapse} from './survival/pursuit'
  export {alternatives,kinds,enemySlot,pool} from './survival/roster'
  `,
   },
@@ -27,6 +28,7 @@ const {
   StandardMaterial,
   Vector3,
   horde,
+  collapse,
   alternatives,
   kinds,
   enemySlot,
@@ -136,4 +138,28 @@ assert.equal(shadows().length, 1)
 draw(game, true)
 assert.equal(active().length, 0)
 assert.equal(shadows().length, 0)
+const press = foes.at(-1)
+Object.assign(press, { x: 0, z: 15, age: 5, speed: 0, hp: 100, elite: false })
+draw(game)
+const furnace = active().find(
+  (part) => part.name.startsWith('press / ') && part.material.emissiveColor.r > 0.1,
+).material
+const glow = () => furnace.emissiveIntensity * furnace.emissiveColor.r
+const lit = glow()
+const mount = scene.getTransformNodeByName('Mount press')
+const size = mount.scaling.x
+Object.assign(press, { hp: 0, hitAt: press.age })
+const finale = { run: { bossDown: true, fx: [], shards: [] }, foes: [press] }
+for (let i = 0; i < 186; i++) collapse(finale, 1 / 120, () => {})
+draw(finale)
+assert.ok(
+  active().some((m) => m.name.startsWith('press / ')),
+  'Wreck disappeared before the victory screen',
+)
+assert.equal(mount.scaling.x, size, 'The chassis shrank on contact')
+assert.ok(glow() < lit * 0.1, 'The Press should power down')
+assert.ok(shadows()[0].visibility > 0.45)
+Object.assign(press, { hp: 100, hitAt: -1, fall: 0 })
+draw(game)
+assert.equal(glow(), lit, 'An Encore needs a live furnace')
 engine.dispose()

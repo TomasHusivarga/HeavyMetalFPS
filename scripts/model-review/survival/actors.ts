@@ -18,7 +18,7 @@ import type { Game } from '../house/rules'
 import { articulation } from './articulation'
 import { wreckage } from './fragments'
 import { terrain } from './land'
-import { airborne, cast, kinds, type Species } from './roster'
+import { airborne, cast, groundContact, kinds, type Species } from './roster'
 import { equipment } from './variants'
 
 function batch(scene: Scene, source: Mesh, kind: Species, lights: DirectionalLight[]) {
@@ -76,6 +76,13 @@ async function species(
       max.maximizeInPlace(bounds.maximumWorld)
       return batch(scene, m, id, lights)
     })
+  const furnace =
+    id === 'press'
+      ? asset.materials.map((m) => {
+          const skin = m as PBRMaterial
+          return { skin, power: skin.emissiveIntensity }
+        })
+      : undefined
   const pose = articulation(root, id, max.y - min.y)
   // Clear the initial quaternion change so the first invalidation reaches the children.
   root.computeWorldMatrix(true)
@@ -97,6 +104,10 @@ async function species(
       const y = terrain(f)
       bounds.centerWorld.set(f.x, y + cast[id].y, f.z)
       if (planes && !bounds.isInFrustum(planes)) continue
+      if (furnace) {
+        const heat = Math.max(0, 1 - f.fall / groundContact)
+        for (const { skin, power } of furnace) skin.emissiveIntensity = power * heat
+      }
       pose(f)
       // Multiple actors share this rig within one render. Invalidate once per pose.
       root.markAsDirty()
