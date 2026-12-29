@@ -20,9 +20,12 @@ class PagesWorkflow(unittest.TestCase):
         cache = ROOT / ".runtime" / "tmp" / "pages-check"
         cache.mkdir(parents=True, exist_ok=True)
         self.assertTrue(cache.resolve().is_relative_to(ROOT))
-        public = {
+        shared = {
             "index.html", "Dakka-Showcase.html", "showcase.js", "House-Lights.html",
-            "Pit-Razor.glb", "Black-Mass.glb", "media/iron-2.glb", "media/riff.mp3",
+            "Pit-Razor.glb", "Black-Mass.glb",
+        }
+        public = shared | {
+            "media/iron-2.glb", "media/riff.mp3",
             "game.js", "stage/model.glb", "stage/roadie.glb", "stage/cannon.glb", "stage/arch.png",
             "stage/canyon.png", "stage/crowd.png", "stage/panels.png", "stage/material.png",
             "stage/riff.mp3", "stage/boots.mp3", "stage/shot.wav", "stage/crash.wav",
@@ -33,17 +36,30 @@ class PagesWorkflow(unittest.TestCase):
             "stage/debug.glb", "stage/concept.png", "stage/boots.wav", "stage/test.js",
             "test.js", "stage/reference.mp3",
         }
-        with tempfile.TemporaryDirectory(dir=cache) as folder:
-            with ZipFile(Path(folder) / "showcase.zip", "w") as archive:
-                for path in public | private:
-                    archive.writestr(path, path)
-            unpack = step[step.index("unzip showcase.zip"):]
-            subprocess.run(
-                [bash, "--noprofile", "--norc", "-eu"], cwd=folder, input=unpack, text=True, check=True,
-                stdout=subprocess.DEVNULL,
-            )
-            site = Path(folder) / "site"
-            self.assertEqual({p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}, public)
+        unpack = step[step.index("unzip showcase.zip"):]
+        for tag, files, missing in [
+            ("showcase-ba06fac", shared, ""),
+            ("showcase-next", public, ""),
+            ("showcase-next", public, "stage/model.glb"),
+            ("showcase-next", public, "game.js"),
+        ]:
+            with self.subTest(tag=tag, missing=missing), tempfile.TemporaryDirectory(dir=cache) as folder:
+                with ZipFile(Path(folder) / "showcase.zip", "w") as archive:
+                    for path in files | private:
+                        if path != missing:
+                            archive.writestr(path, path)
+                result = subprocess.run(
+                    [bash, "--noprofile", "--norc", "-eu"], cwd=folder, input=unpack, text=True,
+                    env={**os.environ, "TAG": tag}, capture_output=True, check=False,
+                )
+                if missing:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(missing, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    site = Path(folder) / "site"
+                    actual = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
+                    self.assertEqual(actual, files)
 
 
 if __name__ == "__main__":
