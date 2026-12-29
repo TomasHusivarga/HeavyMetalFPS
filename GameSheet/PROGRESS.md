@@ -1,5 +1,15 @@
 # AI Game Lab
 
+## Dead Air Survival live · 2026-12-29
+
+[Play the game](https://tomashusivarga.github.io/HeavyMetalFPS/). The Roadie now fights twelve waves, faces the Last Press and can risk repeat two-minute encores. The Workshop carries earned finishes and a starting mod across runs. Tab opens the festival map, with pins for cases and district amps. Settings include rebinding, separate music and effects levels, reduced motion and a drag option when mouse capture fails. House Lights and the model showcase remain accessible.
+
+Source `c05da04` shipped as `showcase-c05da04` via [Pages run 52443407936](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52443407936). Archive SHA-256 `54c94dfeb43c621e94f654af72b1a91835711f2877251ed8f56cce59f7d5551b`. All 51 files on the live site matched the reviewed archive, 198,031,293 bytes in total. The local copy is `outputs/releases/showcase-c05da04.zip`.
+
+Live, Loud, Stud Driver, seed 123. The 120 Hz scripted route beat the Last Press after 495 seconds with 1,182 kills, 370 by hand, and 131 HP. A separate Lite route opened four vaults and powered all four districts in 159 seconds. The older link, loadout, Armory, House Lights exit, northern detour and showcase passed. The local package cleared two extra encores and finished with 2,480 kills. Evidence is under `outputs/qa/encore`.
+
+In a separate 15-second real-time stationary sample on the live site at 1920 × 1080, the RTX 5070 averaged 59.67 FPS. The 95th percentile frame took 18.2 ms and two frames exceeded 50 ms. Investigate those spikes. All browser checks ran muted with a virtual pointer. Listening, physical mouse feel, fullscreen and lower-end hardware remain unverified. Campaign work stays paused. No new toolkit revision was adopted.
+
 ## Survival integration · 2026-12-29
 
 The local game opens on Survival. The Roadie can run the whole 320 m field, pick a starter and difficulty, use guns and five automatic rigs, collect gear, breach four vaults, hold district amps, read the map and fight the Last Press. The Armory and House Lights are available from the same menu. Old House Lights bookmarks return to that track at the canonical game address. Draft campaign levels remain out of the build.
