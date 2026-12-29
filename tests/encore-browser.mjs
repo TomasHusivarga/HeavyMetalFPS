@@ -9,6 +9,7 @@ import { explore } from './encore-explore.mjs'
 import { tour as circuitTour } from './encore-tour.mjs'
 
 const lite = process.argv.includes('--lite')
+const double = process.argv.includes('--double')
 const circuits = process.argv.includes('--circuits')
 const overtime = process.argv.includes('--overtime')
 const full = overtime || process.argv.includes('--full')
@@ -20,6 +21,7 @@ const out =
   'outputs/qa/encore/' +
   (live ? 'live-' : packed ? 'package-' : '') +
   (lite ? 'lite' : 'play') +
+  (double ? '-double' : '') +
   (overtime ? '-encore' : '') +
   (circuits ? '-circuits' : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
@@ -203,6 +205,61 @@ async function tour() {
   console.log(stats)
 }
 
+async function breakAction() {
+  const check = async (label, loaded) => {
+    assert.equal(await text('count'), String(loaded), label)
+    await snap(label)
+  }
+  await frame(1, { equip: 'shotgun' })
+  await frame(19)
+  assert.equal(await text('current'), 'Shotgun')
+  await check('ready', 2)
+  await frame(1, { fire: true })
+  await check('first', 1)
+  await frame(3)
+  await check('kick', 1)
+  await frame(18)
+  await check('recover', 1)
+  await frame(1, { fire: true })
+  await check('second', 0)
+  await frame(20)
+  assert.equal(await text('cue'), 'Reloading')
+  await frame(15)
+  await check('break', 0)
+  await frame(6)
+  await check('eject', 0)
+  await frame(5)
+  await check('clear', 0)
+  await frame(11)
+  await check('insert', 0)
+  await frame(7)
+  await check('seated', 1)
+  await frame(6)
+  await check('both', 2)
+  assert.equal(await text('cue'), 'Reloading')
+  await frame(19)
+  assert.notEqual(await text('cue'), 'Reloading')
+  await check('shut', 2)
+  await frame(1, { fire: true })
+  await frame(20)
+  await page.keyboard.press('r')
+  await frame(21)
+  await check('topoff', 1)
+  await frame(48)
+  await check('latched', 2)
+  await frame(1, { dy: 700 })
+  await frame(4)
+  await check('down', 2)
+  await page.keyboard.down('c')
+  await frame(14)
+  await check('crouch', 2)
+  await page.keyboard.up('c')
+  await frame(1, { equip: 'jaw', dy: -700 })
+  await frame(19)
+  assert.equal(await text('current'), 'Jawbreaker')
+  await check('swap', 6)
+}
+
 async function detour() {
   const { frames, marks, stats } = circuits ? circuitTour() : explore()
   await page.keyboard.press('Tab')
@@ -304,7 +361,7 @@ try {
   assert.equal(await page.locator('#rigs button').count(), 5)
   assert.equal(await page.locator('#difficulty button').count(), 3)
   await page.locator('#back').click()
-  await page.evaluate(controlledClock, ticks)
+  await page.evaluate(controlledClock, double ? 2 : ticks)
   await page.waitForTimeout(160)
   await page.evaluate(() => {
     const saved = Date.now
@@ -313,7 +370,8 @@ try {
     Date.now = saved
   })
   await lock(true)
-  if (circuits || process.argv.includes('--explore')) await detour()
+  if (double) await breakAction()
+  else if (circuits || process.argv.includes('--explore')) await detour()
   else if (full) await tour()
   else {
     await frame(12)

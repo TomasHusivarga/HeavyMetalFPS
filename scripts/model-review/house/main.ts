@@ -17,7 +17,7 @@ import { type Mode, navigation } from '../tour/menu'
 import { optionsMenu, preferences, viewAngle } from '../tour/preferences'
 import { armory } from './armory'
 import { binary } from './assets'
-import { weapon } from './gun'
+import { barrels, weapon } from './gun'
 import { hall } from './hall'
 import { instruments, showBindings } from './hud'
 import { inputState } from './input'
@@ -349,7 +349,7 @@ async function start() {
     if (!scene.isDisposed) meter.value++
     return result
   }
-  const [room, bytes, monsters, finish, hero] = await Promise.all([
+  const [room, bytes, monsters, finish, hero, double] = await Promise.all([
     completed(
       arena
         ? festival(scene, canyon, material, panels, arch)
@@ -359,10 +359,11 @@ async function start() {
     completed(arena ? horde(scene, window.rack) : Promise.resolve(undefined)),
     completed(armory(scene, material)),
     completed(roadie(scene, roadieBody)),
+    completed(barrels(scene, window.rack.double)),
     completed(Promise.all([sound.ready, sound.prepare(arena ? 'survival' : 0, window.rack)])),
   ])
   status.textContent = 'Fitting the Roadie'
-  const gun = weapon(scene, camera, finish, hero.left)
+  const gun = weapon(scene, camera, finish, hero.left, hero.right, double)
   const [jaw, razors] = await Promise.all([
     jawbreaker(scene, camera, cannon, finish, hero.right, hero.left),
     spawn(scene, bytes, arena ? cast.razor.count : undefined),
