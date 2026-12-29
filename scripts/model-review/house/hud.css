@@ -30,6 +30,19 @@ canvas, #hud, #veil, #damage, #echo {
 }
 [hidden] { display: none !important }
 body > canvas { background: #100e10 }
+#standby {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 72% 50%;
+  pointer-events: none;
+}
+body:has(#loading[hidden], #veil[data-mode=house]) #standby { display: none }
+@media (min-aspect-ratio: 19/10) {
+  #standby { object-position: 50% 50% }
+}
 #hud[hidden][inert] { display: block !important; z-index: -1 }
 #hud[inert] #damage { opacity: .5 !important }
 #hud {

@@ -12,6 +12,13 @@ def versioned(name, raw):
     return f'{name}?v={sha256(raw).hexdigest()[:12]}'
 
 
+def standby(path):
+    still = path.read_bytes()
+    if not still.startswith(b'RIFF') or still[8:12] != b'WEBP':
+        raise ValueError(f'Capture a fresh Roadie opening frame for {path.name}')
+    return b'data:image/webp;base64,' + b64encode(still)
+
+
 outputs = Path(__file__).resolve().parents[2] / 'outputs'
 site = outputs / 'showcase-pages'
 house = outputs / 'browser-demo/House-Lights.html'
@@ -96,6 +103,11 @@ preload = (b'<link rel="preload" as="script" href="' + engine + b'">' +
            b''.join(b'<link rel="preload" as="image" href="' + stage[key].encode() + b'">'
                     for key in ('material', 'panels', 'arch', 'canyon')))
 entry = entry.replace(b'<title>', preload + b'<title>', 1)
+poster = (b'<picture><source media="(min-aspect-ratio: 19/10)" srcset="' +
+          standby(outputs / 'roadie/standby-wide.webp') + b'">' +
+          b'<img id="standby" alt="" src="' + standby(outputs / 'roadie/standby.webp') +
+          b'"></picture>')
+entry = entry.replace(b'</canvas>', b'</canvas>' + poster, 1)
 archive = outputs / 'showcase.zip'
 with ZipFile(archive, 'w', compression=ZIP_DEFLATED, compresslevel=2) as package:
     package.writestr('index.html', entry)

@@ -32,7 +32,30 @@ try {
   await retry.waitFor({ timeout: 30000 })
   assert.equal(await page.locator('#load-status').textContent(), 'Download interrupted')
   assert.ok(await page.locator('#options').isDisabled())
+  const standby = page.locator('#standby')
+  assert.ok(await standby.isVisible(), 'Show the Roadie before the game script is available')
+  await standby.evaluate((image) => image.decode())
+  assert.deepEqual(
+    await standby.evaluate((image) => [
+      image.naturalWidth,
+      image.naturalHeight,
+      image.clientWidth,
+      image.clientHeight,
+    ]),
+    [1600, 900, 1280, 720],
+  )
   await snap('retry-script')
+  await page.setViewportSize({ width: 1920, height: 540 })
+  await page.waitForFunction(
+    () => {
+      const img = document.getElementById('standby')
+      return img.naturalWidth / img.naturalHeight >= img.width / img.height
+    },
+    null,
+    { timeout: 3000 },
+  )
+  await snap('wide')
+  await page.setViewportSize({ width: 1280, height: 720 })
   await Promise.all([page.waitForNavigation({ waitUntil: 'domcontentloaded' }), retry.click()])
   await retry.waitFor({ timeout: 45000 })
   assert.deepEqual([...interrupted], ['stage/shot.wav'])
@@ -68,6 +91,7 @@ try {
   await page.locator('#back').click()
   assert.ok(await button.isDisabled())
   assert.ok(await page.locator('#loading').isVisible())
+  assert.ok(await standby.isVisible())
   await snap('early-rig')
   release()
   await retry.waitFor({ timeout: 45000 })
@@ -87,9 +111,12 @@ try {
   }
   assert.ok(!events.some((p) => p.endsWith('crowd.png')), 'Skip the House Lights apparition')
   assert.ok(await page.locator('#loading').isHidden())
+  assert.ok(await standby.isHidden(), 'Reveal the real scene as soon as it is ready')
+  await snap('ready')
   assert.ok(await page.locator('#options').isEnabled())
   await button.click()
   await page.locator('#run-hud').waitFor()
+  assert.ok(await standby.isHidden())
   await page.locator('#run-rigs > div:visible').getByText('Live Wire').waitFor({ timeout: 2000 })
   assert.ok(await page.locator('#hud').evaluate((hud) => !hud.inert && !hud.hidden))
   assert.equal(await page.locator('#damage').evaluate((el) => getComputedStyle(el).opacity), '0')

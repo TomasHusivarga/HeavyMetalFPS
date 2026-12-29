@@ -9,8 +9,9 @@ Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the
 ### Reproduce a release
 
 1. Install the root and model-review dependencies from their lockfiles. Use the approved local assets. After changing the lossless HD Razor export in `outputs/pit-razor-hd`, run `python -B scripts/model-review/compact.py --hd --combat` to make the smaller combat copy. The showcase still uses the separate `--hd` web export.
-2. Run `node scripts/model-review/house/build.mjs`, `node scripts/model-review/build-showcase.mjs` and `python -B scripts/model-review/package_pages.py`. Check the package with `python -B tests/encore-package.py`, `python -B tests/encore-textures.py` and `python -B tests/pages_workflow.py`.
-3. Run each browser check separately, in a muted background shell. Use `node tests/encore-browser.mjs --package` for first shot, support, map, pause and restart. Add one of the following options per run. Repeat with `--lite`. Replace `--package` with the canonical HTTPS root for a live check, or omit it to use the standalone game.
+2. Run `node scripts/model-review/house/build.mjs`, then `node scripts/model-review/house/standby.mjs` in the muted background browser. Inspect both captures under `outputs/roadie/standby*.webp` for the whole Roadie, stage and clear menu area. Rebuild the legacy viewer with `node scripts/model-review/build-showcase.mjs`. Package the site with `python -B scripts/model-review/package_pages.py`.
+3. Check the package with `python -B tests/encore-package.py`, `python -B tests/encore-textures.py`, `python -B tests/encore-skinpack.py` and `python -B tests/pages_workflow.py`. Use `node tests/encore-download.mjs` to check that the six enemy models share the same twelve downloaded finishes and that the Armory reuses them.
+4. Run each browser check separately, in a muted background shell. Use `node tests/encore-browser.mjs --package` for first shot, support, map, pause and restart. Add one of the following options per run. Repeat with `--lite`. Replace `--package` with the canonical HTTPS root for a live check, or omit it to use the standalone game.
 
 | Option | Route |
 | --- | --- |
@@ -25,7 +26,7 @@ These routes use seed 123 with controlled frames. For real-time measurements run
 
 To measure an entire set in real time, rebuild the archive, then run `node tests/encore-concert.mjs --draws`. Use `--seconds 20` for the opening or `--lite` for the lighter renderer. This check bundles the current game source with a pilot that reads the game state and sends ordinary input events to the windowless game. The archive supplies the media and page. Record per-wave frame intervals, stalls, hardware, seed and outcome. The pilot runs on the browser clock, so two plays of the same seed may diverge. Run the separate package routes to verify the exact release.
 
-Run `node tests/encore-startup.mjs` for interrupted downloads, `node tests/encore-workshop.mjs --package` for progression and repeated preview rotation, `node tests/encore-options.mjs` and `node tests/encore-controls.mjs` for settings and key bindings, and `node tests/encore-capture.mjs` for mouse capture failure. Use `node tests/house-package.mjs` for the legacy bookmark, switching tracks, Armory and shared combat model. Confirm both House Lights routes and the model showcase separately.
+Run `node tests/encore-startup.mjs` for wide and standard loading screens, selecting a rig while downloading, interrupted transfers and retries. Run `node tests/encore-workshop.mjs --package` for progression and repeated preview rotation, `node tests/encore-options.mjs` and `node tests/encore-controls.mjs` for settings and key bindings, and `node tests/encore-capture.mjs` for mouse capture failure. Use `node tests/house-package.mjs` for the legacy bookmark, switching tracks, Armory and shared combat model. Confirm both House Lights routes and the model showcase separately.
 
 ## Roadie
 
@@ -55,7 +56,7 @@ Open the game in desktop Chrome, select House Lights and choose Enter the pit. A
 
 Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers health. Rigging on the right offers ammunition. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
 
-Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The standalone build embeds the combat Pit Razor, five existing foley clips, the venue art listed above, the Roadie models, the HUD art and audio. For Pages, build the showcase as well, run `python -B scripts/model-review/package_pages.py` and verify the actual archive with `node tests/house-package.mjs`. The web level preloads the shared Razor once. The offline build stays self-contained. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
+Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The standalone build embeds the combat Pit Razor, five existing foley clips, the venue art listed above, the Roadie models, the HUD art and audio. For Pages, follow the Survival release steps above and verify the actual archive with `node tests/house-package.mjs`. The web level preloads the shared Razor once. The offline build stays self-contained. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
 
 ## First-person showcase
 
@@ -71,7 +72,7 @@ Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` wi
 
 Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
 
-At a substantial playable milestone, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should open Survival with House Lights available from its menu. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
+At a substantial playable milestone, follow the Survival release steps above for both pages and verify the resulting archive. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should open Survival with House Lights available from its menu. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 
