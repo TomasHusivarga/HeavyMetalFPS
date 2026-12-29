@@ -341,13 +341,15 @@ function speedStrip({ body, lamp, shop, batch }: Batches) {
     pipe(body, [x, 0.204, 0], [x, 0.223, 0], 0.071, 0.063, brass, 8, false)
     pipe(body, [x, 0.223, 0], [x, 0.257, 0], 0.063, 0.055, '#ba572d', 8, false)
     pipe(body, [x, 0.257, 0], [x, 0.326, 0], 0.055, 0.014, '#ff8953')
-    box(lamp, i * 0.11, -0.07, 0, 0.09, 0.042, 0.278, '#bcff58')
+    box(lamp, i * 0.11, -0.07, 0, 0.087, 0.042, 0.268, '#bcff58')
   }
   box(body, 0, -0.07, 0, 0.63, 0.14, 0.208, rubber, 0.75)
+  box(body, 0, -0.07, 0, 0.37, 0.092, 0.254, rubber)
   for (const side of sides) {
-    box(body, 0, -0.07, side * 0.108, 0.57, 0.098, 0.022, steel, 0.8)
-    box(body, 0, -0.07, side * 0.122, 0.37, 0.076, 0.018, rubber)
-    box(body, side * 0.239, -0.07, 0, 0.054, 0.157, 0.254, brass, 0.7)
+    const x = side * 0.236
+    box(body, 0, -0.07, side * 0.108, 0.57, 0.126, 0.03, steel, 0.8)
+    box(body, x, -0.07, 0, 0.074, 0.157, 0.26, brass, 0.7)
+    pipe(body, [x, -0.07, -0.139], [x, -0.07, 0.139], 0.032, 0.032, rubber, 4)
   }
   return batch('Speed strip', 32)
 }
@@ -357,13 +359,15 @@ function drops(batches: Batches) {
   const { box, pipe } = shop
   const shard = crystal(batches)
   const rounds = speedStrip(batches)
-  box(body, 0, 0, 0, 0.71, 0.54, 0.39, '#ff2735', 1)
-  box(body, 0, 0.32, 0, 0.32, 0.064, 0.105, steel)
-  box(body, 0, 0.32, 0, 0.216, 0.083, 0.117, rubber, 0.6)
+  box(body, 0, 0, 0, 0.71, 0.48, 0.39, '#ff2735', 1)
+  box(body, 0, 0.33, 0, 0.32, 0.048, 0.105, steel)
+  box(body, 0, 0.33, 0, 0.216, 0.063, 0.117, rubber, 0.6)
   box(body, 0, -0.23, 0, 0.74, 0.08, 0.42, rubber)
-  box(body, 0, 0.235, 0, 0.74, 0.05, 0.42, steel)
+  box(body, 0, 0.235, 0, 0.74, 0.05, 0.42, '#dbad78')
+  box(body, 0, 0, 0, 0.738, 0.335, 0.334, '#7e1926')
   for (const side of sides) {
-    box(body, side * 0.135, 0.28, 0, 0.054, 0.074, 0.09, rubber)
+    box(body, side * 0.135, 0.283, 0, 0.054, 0.091, 0.09, steel)
+    box(body, 0, 0, side * 0.199, 0.143, 0.415, 0.026, '#721124')
     box(lamp, 0, 0, side * 0.21, 0.115, 0.39, 0.04, '#fff6d8')
     box(lamp, 0, 0, side * 0.205, 0.39, 0.115, 0.04, '#fff6d8')
     box(body, side * 0.31, 0, 0, 0.11, 0.565, 0.44, '#be4643')
@@ -371,31 +375,40 @@ function drops(batches: Batches) {
     box(body, side * 0.228, 0.2, 0, 0.075, 0.155, 0.452, steel)
     box(body, side * 0.228, 0.173, 0, 0.05, 0.068, 0.471, brass)
     box(lamp, side * 0.32, 0, 0, 0.043, 0.45, 0.45, '#ff2533')
-    box(lamp, side * 0.367, 0, 0, 0.02, 0.087, 0.31, '#ff3344')
+    pipe(body, [side * 0.31, -0.229, -0.235], [side * 0.31, -0.229, 0.235], 0.034, 0.034, steel, 4)
+    box(lamp, side * 0.37, 0, 0, 0.014, 0.087, 0.29, '#fff6d8')
+    box(lamp, side * 0.369, 0, 0, 0.012, 0.29, 0.087, '#fff6d8')
   }
   const kit = batch('Repair pack', 16)
-  pipe(body, [0, 0, -0.074], [0, 0, 0.074], 0.32, 0.32, brass, 12)
+  pipe(body, [0, 0, -0.052], [0, 0, 0.052], 0.32, 0.32, '#9e5724', 12)
   pipe(lamp, [0, 0, -0.016], [0, 0, 0.016], 0.328, 0.328, gold, 12, false)
+  pipe(body, [0, 0, -0.14], [0, 0, 0.14], 0.063, 0.063, brass, 6)
   for (const side of sides) {
-    pipe(body, [0, 0, side * 0.074], [0, 0, side * 0.094], 0.265, 0.25, rubber, 12)
+    pipe(body, [0, 0, side * 0.052], [0, 0, side * 0.079], 0.32, 0.297, '#ffda83', 12, false)
+    pipe(body, [0, 0, side * 0.079], [0, 0, side * 0.094], 0.297, 0.25, '#513018', 12)
     pipe(lamp, [0, 0, side * 0.094], [0, 0, side * 0.11], 0.202, 0.19, '#ffce43', 6)
-    pipe(body, [0, 0, side * 0.11], [0, 0, side * 0.124], 0.099, 0.107, '#542c14', 6)
-    pipe(body, [0, 0, side * 0.124], [0, 0, side * 0.14], 0.069, 0.057, brass, 6)
-    for (const y of [-0.281, 0.281]) box(body, 0, y, side * 0.075, 0.066, 0.04, 0.02, '#754123')
+    pipe(body, [0, 0, side * 0.11], [0, 0, side * 0.124], 0.115, 0.101, '#542c14', 6)
+    for (const y of [-0.167, 0.167]) {
+      const x = side * 0.167
+      pipe(body, [x, y, -0.105], [x, y, 0.105], 0.03, 0.03, brass, 4)
+    }
   }
   const coin = batch('Scrap token', 16)
   for (const side of sides) {
     const x = side * 0.245
     box(body, x, 0.02, 0, 0.18, 0.51, 0.18, '#8e4ba7')
-    box(body, x, 0.31, 0, 0.19, 0.19, 0.19, steel)
-    box(body, x, 0.337, 0, 0.202, 0.06, 0.202, rubber)
-    box(lamp, x, 0.406, 0, 0.13, 0.014, 0.13, '#f4aaff')
+    box(body, x, 0.28, 0, 0.19, 0.135, 0.19, steel)
+    box(body, x, 0.337, 0, 0.202, 0.047, 0.202, rubber)
+    pipe(body, [x, 0.36, 0], [x, 0.406, 0], 0.106, 0.086, steel, 6)
+    pipe(lamp, [x, 0.406, 0], [x, 0.413, 0], 0.067, 0.061, '#f4aaff', 4)
     box(body, x, -0.164, 0, 0.212, 0.08, 0.212, brass)
     box(body, x, 0.19, 0, 0.209, 0.07, 0.209, brass)
     for (const y of [-0.08, 0.025, 0.13]) box(lamp, x, y, 0, 0.194, 0.044, 0.194, '#d675ff')
+    box(body, side * 0.331, 0.015, 0, 0.031, 0.306, 0.065, '#cf8546')
     pipe(body, [x, -0.18, 0], [side * 0.11, -0.36, 0], 0.104, 0.104, '#a97ac5')
   }
   box(body, 0, -0.36, 0, 0.32, 0.159, 0.18, steel)
+  box(body, 0, -0.36, 0, 0.254, 0.116, 0.19, rubber)
   box(lamp, 0, -0.36, 0, 0.22, 0.074, 0.194, '#cf64ff')
   const magnet = batch('Grave magnet', 8)
   return { xp: shard, med: kit, ammo: rounds, gold: coin, magnet }

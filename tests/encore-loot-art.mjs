@@ -6,7 +6,7 @@ const program = await build({
   stdin: {
     resolveDir: resolve('scripts/model-review'),
     contents: `
-      export { NullEngine, Scene } from '@babylonjs/core'
+      export { NullEngine, Scene, Ray, Vector3 } from '@babylonjs/core'
       export { salvage } from './survival/salvage'
     `,
   },
@@ -18,7 +18,7 @@ const program = await build({
 })
 const mod = {}
 new Function('module', 'exports', program.outputFiles[0].text)(mod, {})
-const { NullEngine, Scene, salvage } = mod.exports
+const { NullEngine, Scene, Ray, Vector3, salvage } = mod.exports
 const engine = new NullEngine()
 const scene = new Scene(engine)
 scene.useRightHandedSystem = true
@@ -61,7 +61,30 @@ for (const x of [-0.197, 0, 0.197]) {
   }
   assert.ok(Math.max(...lit) > 0.05 && Math.min(...lit) < -0.05, `Missing luminous round at ${x}`)
 }
-pickup('Repair pack', 400)
+const cross = pickup('Repair pack', 400)
+const casing = scene.meshes.find((m) => m.name.startsWith('Repair pack') && m !== cross)
+cross.refreshBoundingInfo()
+casing.refreshBoundingInfo()
+for (const side of [-1, 1]) {
+  for (const [x, z] of [
+    [side, 0],
+    [0, side],
+  ]) {
+    for (const [offset, y] of [
+      [0, 0],
+      [0, 0.105],
+      [0, -0.105],
+      [0.105, 0],
+      [-0.105, 0],
+    ]) {
+      const origin = new Vector3(x + offset * z, y, z + offset * x)
+      const ray = new Ray(origin, new Vector3(-x, 0, -z))
+      const light = ray.intersectsMesh(cross)
+      const shell = ray.intersectsMesh(casing)
+      assert.ok(light.hit && light.distance < shell.distance, `Hidden repair cross from ${origin}`)
+    }
+  }
+}
 pickup('Scrap token', 400)
 pickup('Grave magnet', 400)
 engine.dispose()
