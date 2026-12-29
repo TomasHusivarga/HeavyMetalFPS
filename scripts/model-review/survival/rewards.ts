@@ -187,6 +187,7 @@ function openCases(g: Session, emit: Emit) {
   for (const box of r.cases) {
     if (box.opened || distance(g.player, box) > 2.35 || !clear(g.player, box, true)) continue
     box.opened = true
+    box.openedAt = g.time
     r.chests++
     r.bank += box.hidden ? 24 : 12
     if (box.hidden) r.hidden++

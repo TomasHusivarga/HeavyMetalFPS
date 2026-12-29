@@ -2,6 +2,7 @@ import { Frustum, Matrix, type Scene, StandardMaterial } from '@babylonjs/core'
 import type { Point } from '../house/map'
 import type { Session } from '../house/rules'
 import { workshop } from '../house/steel'
+import { caseLids, caseOpeningSeconds } from './case-lid'
 import { ironworks, type Vec } from './castings'
 import { glints } from './glints'
 import { altitude, terrain } from './land'
@@ -342,6 +343,7 @@ function drops(batches: Batches) {
 export function salvage(scene: Scene) {
   const batches = salvageBatches(scene)
   const { chest, horns, vault } = flightCases(batches)
+  const lids = caseLids(scene, batches)
   const drum = pyroDrum(batches)
   const { consoleBase, ready, radius, meter } = backline(batches)
   const pickups = drops(batches)
@@ -361,16 +363,19 @@ export function salvage(scene: Scene) {
       if (visible(b, y + 0.8, 1.3)) drum(b, y, 0, 1, true)
     }
   }
-  function cases(r: Session['run']) {
-    for (const b of r.cases) {
-      if (b.opened) continue
-      const y = terrain(b)
-      if (!visible(b, y + 1, 2.1)) continue
-      const yaw = b.zone ? -(b.zone - 1) * Math.PI * 0.5 : 0
-      chest(b, y, yaw, 1, true)
-      if (b.elite) horns(b, y, yaw, 1, true)
-      if (b.hidden) vault(b, y, yaw, 1, true)
+  function flightCase(b: Session['run']['cases'][number], time: number) {
+    if (b.opened) {
+      if (b.openedAt === undefined) return
+      const age = time - b.openedAt
+      if (age < caseOpeningSeconds && visible(b, terrain(b) + 1, 2.4)) lids.render(b, age)
+      return
     }
+    const y = terrain(b)
+    if (!visible(b, y + 1, 2.1)) return
+    const yaw = b.zone ? -(b.zone - 1) * Math.PI * 0.5 : 0
+    chest(b, y, yaw, 1, true)
+    if (b.elite) horns(b, y, yaw, 1, true)
+    if (b.hidden) vault(b, y, yaw, 1, true)
   }
   function amplifier(a: Session['run']['amps'][number], player: Point) {
     const y = terrain(a),
@@ -410,7 +415,8 @@ export function salvage(scene: Scene) {
     )
     const { run, player } = pending
     fuel(run)
-    cases(run)
+    for (const b of run.cases) flightCase(b, pending.time)
+    lids.sync()
     for (const a of run.amps) amplifier(a, player)
     for (const item of run.drops) loot(item, player)
     pending = undefined

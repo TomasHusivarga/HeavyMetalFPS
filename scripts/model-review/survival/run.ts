@@ -65,6 +65,7 @@ export type Danger = Point & {
   owner: number
 }
 export type Offer = { type: Reward; cards: Choice[]; next: boolean }
+type FlightCase = (typeof caches)[number] & { opened: boolean; openedAt?: number; elite: boolean }
 export type RunOptions = { seed: number; starter: Support; difficulty: Difficulty; rerolls: number }
 export const xpCost = (lv: number) => Math.min(560, 5 + lv * 3 + Math.floor(lv * lv * 0.81))
 export function createRun(options: Partial<RunOptions> = {}) {
@@ -77,7 +78,7 @@ export function createRun(options: Partial<RunOptions> = {}) {
     random: stream(seed),
     drops: [] as Scrap[],
     barrels: barrels.map((p) => ({ ...p, lit: true })),
-    cases: caches.map((p) => ({ ...p, opened: false, elite: false })),
+    cases: caches.map<FlightCase>((p) => ({ ...p, opened: false, elite: false })),
     amps: altars.map((a) => ({ ...a, active: false, charge: 0, done: false })),
     fx: [] as Burst[],
     shards: [] as Shard[],

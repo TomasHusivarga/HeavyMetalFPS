@@ -9,6 +9,7 @@ const program = await build({
  export {FreeCamera,NullEngine,Scene,Vector3} from '@babylonjs/core'
  export {salvage} from './survival/salvage'
  export {createRun} from './survival/run'
+ export {collect, pick} from './survival/rewards'
  export {newGame} from './house/rules'
  `,
   },
@@ -20,7 +21,8 @@ const program = await build({
 })
 const mod = {}
 new Function('module', 'exports', program.outputFiles[0].text)(mod, {})
-const { FreeCamera, NullEngine, Scene, Vector3, salvage, newGame, createRun } = mod.exports
+const { FreeCamera, NullEngine, Scene, Vector3, salvage, newGame, createRun, collect, pick } =
+  mod.exports
 const engine = new NullEngine({ renderWidth: 1920, renderHeight: 1080 })
 const scene = new Scene(engine)
 scene.useRightHandedSystem = true
@@ -74,8 +76,22 @@ check('Flight case', 0)
 check('Speed strip', 0)
 assert.equal(drops.length, 187)
 drops.length = 0
-cases[0].opened = true
 amps[0].done = true
-sample(-10)
+g.time = 19.5
+g.player.z = camera.position.z = -15
+collect(g, false, 1 / 120, () => {})
+assert.equal(g.run.offer.type, 'vault')
+sample(-25)
+for (const part of ['Flight case', 'Elite trophy', 'Vault bullion']) check(part, 0)
+for (const part of ['Spent case', 'Case lid', 'Case clasps', 'Case lining']) check(part, 1)
+assert.ok(pick(g, 0))
+g.time += 0.39
+sample(-25)
+check('Case lid', 1)
+g.time += 1.3
+collect(g, false, 1 / 120, () => {})
+assert.equal(g.run.chests, 1)
+assert.equal(g.run.offer, null)
+sample(-25)
 for (const part of scene.meshes) assert.equal(part.isEnabled(), false, part.name)
 engine.dispose()

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { build } from 'esbuild'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { build } from 'esbuild'
 import { backgroundPage, openGame } from './background-page.mjs'
+
 const contents = `
 import {Engine, FreeCamera, Scene,Vector3 as V} from '@babylonjs/core'
 import {horde} from './survival/actors'
@@ -44,6 +45,7 @@ window.begin=async function(withRazor){
   const variant=['variants','elite','back','choir','guard','hook','cluster','fuse'].includes(id)
   g.run.cases=g.run.cases.filter(c=>!c.elite)
   if(id.startsWith('gold'))g.run.cases.push({x:0,z:-5,zone:0,opened:false,hidden:false,elite:true})
+  if(id.startsWith('lid'))g.run.cases.push({x:0,z:18,zone:0,opened:true,openedAt:0,hidden:false,elite:true})
   g.run.dangers.length=0
   if(id.startsWith('loot')) {
     for (const [i,kind] of ['med','ammo','xp','gold','magnet'].entries())
@@ -110,14 +112,21 @@ window.begin=async function(withRazor){
   }
   if (id.startsWith('pin') || id.startsWith('broken')) {
     const blast = id.startsWith('broken')
-    const kind = id==='pinRazor'?'razor':id==='pinWing'?'razorwire':'snare'
+    const pit = {
+       pinCrate: ['razor',11,8.2,11,17.2,0,2.74,'crate'],
+       pinTrailer: ['razorwire',29,-5,20,-5,Math.PI/2,1.72,'trailer'],
+       pinAmp: ['razor',12.68,-22.5,11.87,-12.86,0,2.74,'amp']
+    }
+    const [kind,px,pz,sx,sz,aim,eye,wall] = pit[id]??[
+      id==='pinRazor'?'razor':id==='pinWing'?'razorwire':'snare',-31,-119,-31,blast?-115:-114,0,1.72,'door'
+    ]
     const f = g.foes.find(v=>v.kind===kind)
-    Object.assign(f,{live:true,x:-31,z:-119,hp:32,max:93,age:1.55,walk:0,speed:0,angle:0})
+    Object.assign(f,{live:true,x:px,z:pz,hp:32,max:93,age:1.55,walk:0,speed:0,angle:-aim})
     const original=Math.random
     Math.random=stream(793)
     const emit=(...e)=>fx.emit(g,...e)
-    Object.assign(g.player,{x:-31,z:blast?-115:-114})
-    g.yaw=0
+    Object.assign(g.player,{x:sx,z:sz})
+    g.yaw=aim
     g.run.cooldown.driver=0
     if(blast){
       g.y=terrain(g.player)+2.74
@@ -126,19 +135,22 @@ window.begin=async function(withRazor){
       shoot(g,false,emit)
       if(!f.shattered)throw Error('Missing close-range shatter')
     }else{
-      g.y=terrain(g.player)+1.72
+      g.y=terrain(g.player)+eye
       support(g,1/120,emit)
-      if(!f.pin)throw Error('Missed door '+id)
+      if(f.pin?.wall.kind!==wall)throw Error('Missed '+wall+' at '+id)
     }
     for(let i=0;i<Math.round(time*120);i++){
       if (id==='pinBreach' && i===19) g.run.field.breach(0)
       const dt=1/120
+      g.time=(i+1)*dt
       pursuit(g,dt,emit)
+      if(!blast && i===18) play(g)
       stepShrapnel(g.run.shards,g.run.field,dt)
       fx.update(dt,0)
       for(const v of g.run.fx)v.time+=dt
     }
     g.run.fx=g.run.fx.filter(v=>v.time<v.life)
+    g.time=time
     Object.assign(g.player,{x,z})
     g.y=terrain(g.player)+height
     g.yaw=Math.atan2(tx-x,z-tz)
@@ -224,6 +236,13 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  lidStart: [0.8, 20.1, 0, 18, 1, 2.74, 0.001],
+  lidLever: [0.8, 20.1, 0, 18, 1, 2.74, 0.145],
+  lidOpen: [0.8, 20.1, 0, 18, 1, 2.74, 0.39],
+  lidClose: [0.8, 20.1, 0, 18, 1, 2.74, 0.78],
+  lidSpent: [0.8, 20.1, 0, 18, 1, 2.74, 1.24],
+  lidBelow: [0.46, 18.84, 0, 17.26, 0.67, 1.72, 0.32],
+  lidBehind: [-0.95, 16, 0, 18, 1.14, 2.74, 0.42],
   loot: [0, 21.3, 0, 18, 1, 1.64, 0.026],
   lootSpin: [0, 21.3, 0, 18, 1, 1.64, 0.34],
   pinFront: [-29.04, -118.55, -31, -120.3, 1.25, 1.63, 0.72],
@@ -235,6 +254,9 @@ const shots = {
   pinRazor: [-32.85, -117.53, -31, -120.3, 1.08, 1.72, 0.66],
   pinWing: [-29, -117, -31, -120.3, 1.91, 1.72, 0.59],
   pinBreach: [-31, -115.9, -31, -120.3, 1.38, 1.72, 0.51],
+  pinCrate: [13.35, 8.35, 11, 6.78, 1.08, 1.65, 0.64],
+  pinTrailer: [28.7, -3.4, 30.75, -5, 2.15, 2.41, 0.61],
+  pinAmp: [14.86, -22.66, 12.68, -24, 1.07, 1.37, 1.83],
   brokenToward: [-31, -115, -31, -119, 1.38, 2.74, 0.142],
   brokenSide: [-32.73, -117.1, -31, -119, 1.78, 1.74, 0.234],
   brokenDown: [-32.91, -119.2, -31, -119, 0.25, 1.31, 1.49],
@@ -365,7 +387,10 @@ const stop = setTimeout(() => browser.close(), 135000)
 try {
   await openGame(page, front + (process.env.LITE ? '#lite' : ''))
   console.log(
-    await page.evaluate((razor) => window.begin(razor), !args.length || args.includes('pinRazor')),
+    await page.evaluate(
+      (razor) => window.begin(razor),
+      !args.length || args.some((s) => ['pinRazor', 'pinCrate', 'pinAmp'].includes(s)),
+    ),
   )
   for (const s of args.length ? args : Object.keys(shots)) {
     assert.ok(Object.hasOwn(shots, s))
