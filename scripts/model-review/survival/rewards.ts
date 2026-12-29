@@ -177,7 +177,7 @@ export function hint(g: Session, use = 'E', rush = 'Q') {
   for (const amp of r.amps)
     if (!amp.done && distance(g.player, amp) <= ampRange) {
       return amp.active
-        ? `Hold the amp   /   ${Math.floor(amp.charge * 100)}%`
+        ? `Stay in the ring   /   ${Math.floor(amp.charge * 100)}%`
         : `[ ${use} ]   Crank the amp`
     }
   return ''

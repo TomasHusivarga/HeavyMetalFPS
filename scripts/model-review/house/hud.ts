@@ -1,7 +1,7 @@
-import { suit } from './roadie-motion'
-import { type Game, objective, prompt, jawReload, doubleReload } from './rules'
 import { maxHealth } from '../survival/gear.ts'
 import { type Action, bindingLabel } from '../tour/bindings.ts'
+import { suit } from './roadie-motion.ts'
+import { doubleReload, type Game, jawReload, objective, prompt } from './rules.ts'
 
 export function showBindings() {
   for (const node of document.querySelectorAll<HTMLElement>('[data-keys]')) {
@@ -14,12 +14,16 @@ export function showBindings() {
 }
 
 const reloading = 'Reloading'
+const weaponNames = { jaw: 'Jawbreaker', shotgun: 'Shotgun' }
 function cue(g: Game) {
   if (g.exit) return ''
   const task = prompt(g, bindingLabel('use'), bindingLabel('rush'))
   if (task) return task
   if (g.reload) return reloading
-  return !g.loaded && !g.reserve ? bindingLabel('bash') + '  /  Bash' : ''
+  if (g.loaded || g.reserve) return ''
+  if (!g.spare.loaded && !g.spare.reserve) return `${bindingLabel('bash')}  /  Bash`
+  const spare = g.weapon === 'jaw' ? 'shotgun' : 'jaw'
+  return `${bindingLabel(spare)}  /  ${weaponNames[spare]}`
 }
 
 export function instruments() {
@@ -49,7 +53,7 @@ export function instruments() {
     })
     find('marker').style.opacity = String(Math.min(1, g.hit * 10))
     find('marker').classList.toggle('lethal', g.kill)
-    setText('current', double ? 'Shotgun' : 'Jawbreaker')
+    setText('current', weaponNames[g.weapon])
     setText('hp', String(g.hp))
     setText('count', String(g.loaded))
     setText('reserve', g.run?.relics.has('feed') ? '/ ∞' : `/ ${g.reserve}`)

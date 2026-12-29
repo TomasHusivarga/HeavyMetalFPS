@@ -39,6 +39,7 @@ export function readout() {
     <div id="run-progress">
       <span id="run-level"></span> <span id="run-xp"></span>
       <div class="run-track"><i id="run-gain"></i></div>
+      <div id="run-collect" hidden>Collect XP crystals</div>
     </div>
     <div id="run-rigs"></div>
     <div id="run-status"></div>
@@ -66,6 +67,7 @@ export function readout() {
     blood = find('blood')
   const level = find('level'),
     xp = find('xp'),
+    collect = find('collect'),
     gain = find('gain')
   const bearing = find('bearing'),
     status = find('status')
@@ -101,6 +103,10 @@ export function readout() {
     label(level, `Lv ${r.level}`)
     label(xp, `${Math.floor(r.xp)} / ${cost} XP`)
     fill(gain, r.xp / cost)
+    show(
+      collect,
+      r.level === 1 && !r.xp && r.drops.some((d) => d.kind === 'xp' && !d.pull && d.age > 0.65),
+    )
     for (const rig of rigs) {
       const rank = r.rank[rig.id]
       if (rank === rig.rank) continue

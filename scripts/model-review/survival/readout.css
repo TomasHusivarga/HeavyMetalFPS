@@ -63,6 +63,17 @@
 #run-progress { right: 0; width: 12.6em; text-align: right }
 #run-level { float: left; font-size: 1.26em }
 #run-xp { line-height: 1.48; color: #adefff }
+#run-collect { margin-top: .51em; font-size: .87em; color: #b8f7ff }
+#run-collect:before {
+  content: "";
+  display: inline-block;
+  width: .68em;
+  height: 1.12em;
+  margin-right: .4em;
+  vertical-align: -.1em;
+  clip-path: polygon(50% 0, 100% 41%, 50% 100%, 0 41%);
+  background: linear-gradient(115deg, #e1fbff 35%, #4fe9ff 36% 58%, #1290d9 59%);
+}
 .run-track {
   height: .58em;
   margin-top: .36em;
