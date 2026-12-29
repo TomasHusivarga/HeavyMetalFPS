@@ -3,10 +3,11 @@ import {
   BloomEffect,
   Constants,
   DirectionalLight,
-  Frustum,
   Effect,
   type Engine,
   type FreeCamera,
+  Frustum,
+  FxaaPostProcess,
   HemisphericLight,
   PostProcess,
   PostProcessRenderPipeline,
@@ -147,6 +148,7 @@ function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
     const manager = scene.postProcessRenderPipelineManager
     manager.addPipeline(pipeline)
     manager.attachCamerasToRenderPipeline(pipeline.name, camera)
+    new FxaaPostProcess('Final antialiasing', 1, camera)
   }
   let clock = 0,
     power = 0

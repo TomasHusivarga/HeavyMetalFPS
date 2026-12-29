@@ -34,6 +34,7 @@ function batch(scene: Scene, source: Mesh, kind: Species, lights: DirectionalLig
   rendered.useVertexColors = true
   const skin = source.material as PBRMaterial
   skin.maxSimultaneousLights = 7
+  skin.enableSpecularAntiAliasing = true
   for (const l of lights) l.includedOnlyMeshes.push(rendered)
   for (const l of scene.lights) if (l.name === 'Stage') l.excludedMeshes.push(rendered)
   const data = new Float32Array(16 * cast[kind].count)

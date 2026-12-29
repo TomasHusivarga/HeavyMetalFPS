@@ -140,7 +140,9 @@ void main(){
   float cool=1.-smoothstep(.07,.49,grey);
   color=mix(vec3(grey),color,1.08);
   color+=vec3(-.012,.003,.026)*cool*(.4+color);
-  color=clamp(.015+color*(.86+.44*smoothstep(.04,.68,grey)),0.,1.);
+  color=.015+color*(.86+.44*smoothstep(.04,.68,grey));
+  vec3 shoulder=max(color-.68,vec3(0.));
+  color=max(vec3(0.),min(color,vec3(.68))+shoulder/(1.+shoulder*1.72));
 #else
   color=clamp((color-.24)*1.07+.24,0.,1.);
 #endif

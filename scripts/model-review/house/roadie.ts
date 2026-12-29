@@ -10,8 +10,8 @@ import {
   TransformNode,
   Vector3 as V,
 } from '@babylonjs/core'
-import { binary } from './assets'
 import { joint, rotated, rotation } from '../joints'
+import { binary } from './assets'
 import { groundShade } from './ground-shade'
 import { elevation, liftDrop, move, onLift } from './map'
 import { stepLength, suit } from './roadie-motion'
@@ -231,6 +231,7 @@ export async function roadie(scene: Scene, data: string) {
     p.isPickable = false
     const mat = p.material as PBRMaterial
     mat.maxSimultaneousLights = 9
+    mat.enableSpecularAntiAliasing = true
     mat.metallicF0Factor = 0.68
     if (mat.name === 'Arc') mat.emissiveColor.set(2.8, 0.018, 0.002)
     p.alwaysSelectAsActiveMesh = true
