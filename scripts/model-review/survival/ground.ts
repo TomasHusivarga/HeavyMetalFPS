@@ -52,14 +52,19 @@ vec3 stone=(.4*grit+.78*cracks+.24*old)*tint*chips;
 float silt=smoothstep(.17,.225,basin)*(1.-smoothstep(.225,.27,basin));
 stone+=silt*grit.g*(zones.z*vec3(.125,.16,.046)+zones.w*vec3(.25,.095,.044));
 stone=mix(stone,vec3(.52,.67,.81)*(.72+.68*grit.g),frost);
-vec3 deck=baseColor.rgb*vec3(.91,.83,.76)*(.64+.55*dirt-.24*rubber);
-deck+=vec3(.15,.061,.019)*smoothstep(.38,.57,cracks.r)*deposit;
+float plates=smoothstep(.15,.43,old.g*1.14+.09*cracks.b);
+float oil=smoothstep(.305,.438,old.g+.17*grit.b-.13*cracks.r+.16*cracks.b);
+float wear=.44+.26*grit.g+.22*old.b+.13*cracks.r+.18*plates;
+float contact=smoothstep(.41,.89,masks.r);
+vec3 deck=baseColor.rgb*mix(vec3(.91,.8,.73),vec3(.69,.76,.83),plates)*(wear-.27*rubber-.12*oil);
+deck+=vec3(.12,.052,.025)*(1.-contact)*(.38+cracks.r);
+deck+=vec3(.045,.018,.009)*smoothstep(.4,.65,cracks.r)*deposit;
 float neck=smoothstep(78.,87.,border)*(1.-smoothstep(91.,99.,border));
 float seam=abs(width-(3.1-1.08*neck));
 float stripe=(1.-smoothstep(.055,.105,seam))*step(1.65,mod(border,3.85))*smoothstep(.12,.29,grit.r);
 deck=mix(deck,vec3(.8,.42,.056)*(.5+old.r),stripe*.7);
 float rust=smoothstep(.23,.52,dirt);
-float mixMetal=clamp(pavement*(.49+.54*rust)+(1.-cross)*.13+.2*rubber,0.,1.);
+float mixMetal=clamp(pavement*(.54+.49*rust)+(1.-cross)*.27+.2*rubber,0.,1.);
 vec3 grime=mix(stone,deck,mixMetal);
 grime=mix(grime,grime*.36+vec3(.043,.056,.065),flooded*.78);
 vec3 reflectionGround=vec3(.23,.19,.175)+vec3(-.06,.07,.17)*zones.y+vec3(-.055,.052,-.08)*zones.z;
@@ -78,8 +83,14 @@ float lacquer=(.16+.39*mixMetal+.77*flooded+.23*frost)*(.78+.46*cracks.r);
 float directGloss=clamp(lacquer*(.38+.62*masks.r)*(1.-.41*masks.g-.24*rubber),.06,1.);
 color.rgb-=finalSpecular*(1.-directGloss/(1.+0.83*max(max(finalSpecular.r,finalSpecular.g),finalSpecular.b)));
 color.rgb*=masks.r*(1.-occluded*smoothstep(.55,.95,masks.r)*vec3(.55,.42,.29));
-color.rgb+=rimGround*(.17+flooded*1.63+.21*frost+.12*rubber)*reflectionGround*clamp(masks.r*1.2,0.,1.);
+vec3 grazing=reflectionGround+vec3(-.06,.02,.12)*plates*mixMetal;
+color.rgb+=rimGround*(.12+flooded*1.6+.21*frost+.09*rubber+.18*oil*mixMetal)*grazing*clamp(masks.r*1.2,0.,1.);
 color.rgb+=vec3(.99,.16,.012)*fissure;
+#ifdef SHADOWS
+// The opaque deck leaves its wetness in the scene alpha for the atmosphere pass.
+float varnish=mixMetal*oil*contact*(.7+.3*grit.b);
+color.a=1.-clamp(flooded+.7*varnish+.18*frost,.0,.93);
+#endif
 vec3 lampSpill=vec3(.33,.096,.036)+zones.y*vec3(-.29,.135,.29)+zones.z*vec3(-.2,.12,.02)+zones.w*vec3(-.04,-.048,.078);
 color.rgb+=masks.b*lampSpill*(.22+.78*masks.r)*(.42+.75*grit.b+.22*flooded);
 `

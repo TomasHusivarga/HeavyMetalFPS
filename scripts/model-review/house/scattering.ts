@@ -48,6 +48,50 @@ float outsideFloor(vec2 p){
   vec4 ramps=clamp((vec4(p.x,-p.x,-p.y,p.y)-44.)/24.,0.,1.);
   return dot(ramps,vec4(5.,-3.,6.,-4.));
 }
+vec3 sheen(vec3 color,vec3 ray,float z,float film){
+  vec3 p=eye+ray*z;
+  if(abs(p.y-outsideFloor(p.xz))>.022)return color;
+  vec2 stepXZ=vec2(.18,0.);
+  vec3 n=normalize(vec3(outsideFloor(p.xz-stepXZ)-outsideFloor(p.xz+stepXZ),.36,
+    outsideFloor(p.xz-stepXZ.yx)-outsideFloor(p.xz+stepXZ.yx)));
+  float incidence=dot(ray,n);
+  if(incidence>-.025)return color;
+  vec3 view=vec3((vUV*2.-1.)*frustum,-1.);
+  vec3 bounce=view-2.*incidence*vec3(dot(rotation[0].xyz,n),dot(rotation[1].xyz,n),dot(rotation[2].xyz,n));
+  vec2 slope=.5*(bounce.xy+bounce.z*view.xy)/frustum;
+  float edge=1.+incidence/length(ray);
+  float amount=(.24+.54*edge*edge)*film*(1.-smoothstep(17.,41.,z));
+  vec3 sky=mix(color,weather,.12+.37*edge);
+  vec3 glint=sky;
+  if(bounce.z>-.06)return mix(color,sky,amount);
+  // Trace only into the world. The gun and suit occupy the nearest depth range.
+  float t=.05;
+  for(int i=0;i<13;i++){
+    float stride=.27+t*.328;
+    t+=stride;
+    float w=z-bounce.z*t;
+    vec2 uv=vUV+slope*t/w;
+    vec2 border=min(uv,1.-uv);
+    float gate=min(border.x,border.y);
+    if(gate<.001)break;
+    float hit=depthAt(uv);
+    float delta=w-hit;
+    if(delta<0.)continue;
+    if(hit<.85||delta>stride*1.25+.3)break;
+    float d=clamp(t-delta/(-bounce.z),t-stride,t);
+    vec2 at=vUV+slope*d/(z-bounce.z*d);
+    float dz=depthAt(at);
+    if(dz<.85)break;
+    float confidence=1.-smoothstep(.15,.55+.4*stride,abs(hit-dz));
+    vec2 blur=vec2(.0007,.0025)*min(1.7,t*.18);
+    vec3 surface=.48*texture2D(textureSampler,at).rgb+
+      .26*(texture2D(textureSampler,at+blur).rgb+texture2D(textureSampler,at-blur).rgb);
+    confidence*=smoothstep(.06,.27,-bounce.z)*smoothstep(0.,.04,gate);
+    glint=mix(sky,surface,confidence*(1.-smoothstep(13.,30.,t)));
+    break;
+  }
+  return mix(color,glint,amount);
+}
 float beam(vec3 ray,float distanceToSurface,vec3 start,vec2 tilt){
   float base=outsideFloor(start.xz);
   float ht=start.y-eye.y;
@@ -126,11 +170,15 @@ vec3 scatter(vec3 ray,float distanceToSurface,float jitter){
 
 #endif
 void main(){
-  vec3 color=texture2D(textureSampler,vUV).rgb;
+  vec4 source=texture2D(textureSampler,vUV);
+  vec3 color=source.rgb;
   float z=depthAt(vUV);
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   vec3 ray=mat3(rotation)*vec3((vUV*2.-1.)*frustum,-1.);
   if(z>.85){
+#ifdef TOUR_GROUNDS
+    if(z<41.&&source.a<.975)color=sheen(color,ray,z,1.-source.a);
+#endif
     if(z<58.) color*=mix(1.,occlusion(z,jitter*3.14),smoothstep(.85,1.35,z));
     vec3 haze=scatter(normalize(ray),z*length(ray),jitter);
     color+=haze*(1.-color)*smoothstep(.85,1.35,z);
