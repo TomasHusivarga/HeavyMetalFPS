@@ -7,6 +7,7 @@ export const suit = {
   loweredEye: 1.94,
   radius: 0.54,
   burst: 0.2,
+  dashSpeed: 14.8,
   recharge: 1.15,
   slide: 0.44,
   walk: 5.9,
@@ -82,6 +83,25 @@ function boost(g: Game, i: Input, dir: { x: number; z: number }, dt: number, emi
   m.sliding = i.crouch
 }
 
+function pullHook(g: Game, dt: number) {
+  const tether = g.run?.tether
+  if (!tether || tether.time <= 0) return
+  const d = distance(tether.origin, g.player)
+  if (g.motion.dash || d < 2) {
+    tether.time = 0
+    return
+  }
+  const k = Math.min(d - 2, Math.min(dt, tether.time) * 12) / d
+  move(
+    g.player,
+    (tether.origin.x - g.player.x) * k,
+    (tether.origin.z - g.player.z) * k,
+    suit.radius,
+    g.power,
+  )
+  tether.time = Math.max(0, tether.time - dt)
+}
+
 export function travel(g: Game, i: Input, dt: number, emit: Emit) {
   const m = g.motion
   const s = Math.sin(g.yaw),
@@ -97,24 +117,9 @@ export function travel(g: Game, i: Input, dt: number, emit: Emit) {
   const before = { ...g.player }
   const drive = m.dash || m.slide ? m.drive : dir
   m.dashed = m.dash > 0
-  const speed = m.dash ? 14.8 : m.slide ? 4 + (7 * m.slide) / suit.slide : v
+  const speed = m.dash ? suit.dashSpeed : m.slide ? 4 + (7 * m.slide) / suit.slide : v
   move(g.player, drive.x * dt * speed, drive.z * dt * speed, suit.radius, g.power)
-  const tether = g.run?.tether
-  if (tether && tether.time > 0) {
-    const d = distance(tether.origin, g.player)
-    if (m.dash || d < 2) tether.time = 0
-    else {
-      const k = Math.min(d - 2, Math.min(dt, tether.time) * 12) / d
-      move(
-        g.player,
-        (tether.origin.x - g.player.x) * k,
-        (tether.origin.z - g.player.z) * k,
-        suit.radius,
-        g.power,
-      )
-      tether.time = Math.max(0, tether.time - dt)
-    }
-  }
+  pullHook(g, dt)
   m.velocity.x = (g.player.x - before.x) / dt
   m.velocity.z = (g.player.z - before.z) / dt
   const moved = distance(before, g.player)

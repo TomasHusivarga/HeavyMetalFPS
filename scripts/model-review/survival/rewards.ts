@@ -1,38 +1,50 @@
 import { clear, distance, type Point } from '../house/map.ts'
 import { suit } from '../house/roadie-motion.ts'
-import type { Emit, Session } from '../house/rules.ts'
+import type { Emit, Game, Session } from '../house/rules.ts'
 import {
-  capacity,
   type Choice,
+  capacity,
   gear,
   isRelic,
   isRig,
   maxHealth,
-  relics,
   type Reward,
+  relics,
   supports,
-  upgrades,
   upgradeLabel,
+  upgrades,
 } from './gear.ts'
 import { districtAt, districts, terrain } from './land.ts'
 import { type Run, xpCost } from './run.ts'
-import { gates } from './venues.ts'
+import { gates, type Solid } from './venues.ts'
 
 const contactTolerance = 1e-8
+const rushMargin = 0.15
+const ampRange = 8
+const shieldSeconds = 10
+const jawReserve = 96
+const shotgunReserve = 36
 
 export function tell(g: Session, message: string, time = 1.6) {
   g.notice = message
   g.message = time
 }
 
-function choices(r: Run, type: Reward, omit: Choice[] = []) {
+function needsRepair(g: Game, r: Run) {
+  const jaw = g.weapon === 'jaw' ? g : g.spare
+  const shotgun = g.weapon === 'shotgun' ? g : g.spare
+  if (g.hp < maxHealth(r.rank) || jaw.loaded < 6 || shotgun.loaded < 2) return true
+  return !r.relics.has('feed') && (jaw.reserve < jawReserve || shotgun.reserve < shotgunReserve)
+}
+
+function choices(r: Run, type: Reward, g?: Game, omit: Choice[] = []) {
   const owned = supports.filter((k) => r.rank[k] > 0)
+  const mods = upgrades.filter((k) => !isRig(k) && r.rank[k]).length
   const pool: Choice[] = upgrades.filter((k) => {
     if (isRig(k)) {
       if (!r.rank[k] && owned.length >= 3) return false
       if (r.rank[k] === 3 && type === 'level') return false
-    } else if (!r.rank[k] && upgrades.filter((key) => !isRig(key) && r.rank[key]).length >= 5)
-      return false
+    } else if (!r.rank[k] && mods >= 5) return false
     return r.rank[k] < capacity(k)
   })
   const gold = type !== 'level'
@@ -42,36 +54,39 @@ function choices(r: Run, type: Reward, omit: Choice[] = []) {
     if (selected.length >= 3) return
     const legal = options.filter((k) => pool.includes(k) && !selected.includes(k))
     const fresh = legal.filter((k) => !omit.includes(k))
-    const set = fresh.length ? fresh : legal
-    if (set.length) selected.push(set[Math.floor(r.random() * set.length)])
+    if (fresh.length) selected.push(fresh[Math.floor(r.random() * fresh.length)])
+    else if (legal.length) selected.push(legal[0])
   }
   if (gold) {
     draw(owned.filter((k) => r.rank[k] === 3))
     draw([...relics])
     if (type === 'amp' || type === 'vault') draw([...relics])
   }
-  draw(supports.filter((k) => !r.rank[k]))
-  draw(owned)
+  draw(supports.filter((k) => !r.rank[k] && !omit.includes(k)))
+  draw(owned.filter((k) => !omit.includes(k)))
   for (let i = 0; i < 3; i++) draw(pool)
   if (selected.length < 3) {
-    pool.push('gain', 'repair', 'cache', 'aegis')
-    draw(['gain'])
+    pool.push('gain')
+    if (!g || needsRepair(g, r)) pool.push('repair')
+    pool.push('cache')
+    if (r.shield < shieldSeconds) pool.push('aegis')
+    if (selected.length < 2 || !omit.includes('gain')) draw(['gain'])
     draw(['aegis', 'repair', 'cache'])
     draw(pool)
   }
   return selected
 }
-export function draft(r: Run) {
+export function draft(r: Run, g?: Game) {
   const type = r.queue.shift()
-  if (type) r.offer = { type, cards: choices(r, type), next: r.queue.length > 0 }
+  if (type) r.offer = { type, cards: choices(r, type, g), next: r.queue.length > 0 }
 }
 function present(g: Session, emit?: Emit) {
-  draft(g.run)
+  draft(g.run, g)
   if (g.run.offer?.type === 'level') emit?.('rank', g.player)
 }
-export function reroll(r: Run) {
+export function reroll(r: Run, g?: Game) {
   if (!r.offer || r.rerolls < 1) return false
-  const cards = choices(r, r.offer.type, r.offer.cards)
+  const cards = choices(r, r.offer.type, g, r.offer.cards)
   if (cards.every((k) => r.offer?.cards.includes(k))) return false
   r.offer = { ...r.offer, cards }
   r.rerolls--
@@ -79,11 +94,11 @@ export function reroll(r: Run) {
 }
 function ammo(g: Session, rounds: number) {
   g.reserve = Math.min(
-    g.weapon === 'jaw' ? 96 : 36,
+    g.weapon === 'jaw' ? jawReserve : shotgunReserve,
     g.reserve + (g.weapon === 'jaw' ? 2 : 1) * rounds,
   )
   g.spare.reserve = Math.min(
-    g.weapon === 'jaw' ? 36 : 96,
+    g.weapon === 'jaw' ? shotgunReserve : jawReserve,
     g.spare.reserve + (g.weapon === 'jaw' ? 1 : 2) * rounds,
   )
 }
@@ -103,7 +118,7 @@ export function pick(g: Session, index: number, emit?: Emit) {
   } else if (key === 'gain') {
     r.boost++
   } else if (key === 'aegis') {
-    r.shield = 10
+    r.shield = shieldSeconds
   } else if (key === 'repair') {
     heal(g, 45)
     ammo(g, 12)
@@ -119,7 +134,7 @@ export function pick(g: Session, index: number, emit?: Emit) {
     if (isRig(key)) r.cooldown[key] = 0
   }
   const title = !isRig(key) ? gear[key][0] : upgradeLabel(key, r.rank[key])
-  tell(g, title + '   /   Equipped', 1.25)
+  tell(g, `${title}   /   Equipped`, 1.25)
   r.shield = Math.max(0.46, r.shield)
   present(g, emit)
   return true
@@ -139,19 +154,31 @@ export function drop(r: Run, p: Point, kind: Run['drops'][number]['kind'], value
   }
   r.drops.push({ x: p.x, z: p.z, kind, value, age: 0, pull: false })
 }
+function gateContact(gate: Solid) {
+  return Math.min(gate.w, gate.d) / 2 + suit.radius
+}
+function gateDepth(player: Point, gate: Solid) {
+  const normal = gate.w < gate.d ? 'x' : 'z'
+  const across = normal === 'x' ? 'z' : 'x'
+  if (Math.abs(gate[across] - player[across]) > Math.max(gate.w, gate.d) / 2) return Infinity
+  return gate[normal] - player[normal]
+}
 export function hint(g: Session) {
   const r = g.run
-  for (const gate of gates)
-    if (r.field.solid(gate) && distance(g.player, gate) < 5) return '[ Q ]   Rush the cracked steel'
+  for (const gate of gates) {
+    const reach = gateContact(gate) + suit.dashSpeed * suit.burst - rushMargin
+    if (r.field.solid(gate) && Math.abs(gateDepth(g.player, gate)) <= reach)
+      return '[ Q ]   Rush the cracked steel'
+  }
   for (const amp of r.amps)
-    if (!amp.done && distance(g.player, amp) < 8) {
+    if (!amp.done && distance(g.player, amp) <= ampRange) {
       return amp.active
-        ? 'Hold the amp   /   ' + Math.floor(amp.charge * 100) + '%'
+        ? `Hold the amp   /   ${Math.floor(amp.charge * 100)}%`
         : '[ E ]   Crank the amp'
     }
   return ''
 }
-function treasures(g: Session, dt: number, emit: Emit) {
+function openCases(g: Session, emit: Emit) {
   const r = g.run
   for (const box of r.cases) {
     if (box.opened || distance(g.player, box) > 2.35 || !clear(g.player, box, true)) continue
@@ -164,12 +191,15 @@ function treasures(g: Session, dt: number, emit: Emit) {
     heal(g, 18)
     emit('reward', box)
   }
+}
+function collectDrops(g: Session, dt: number, emit: Emit) {
+  const r = g.run
+  const range = 6 + 3 * r.rank.magnet + (r.redline > 0 ? 6 : 0)
   for (let i = r.drops.length - 1; i >= 0; i--) {
     const item = r.drops[i]
     item.age += dt
     const d = distance(g.player, item)
     if (!item.pull) {
-      const range = 6 + 3 * r.rank.magnet + (r.redline > 0 ? 6 : 0)
       if (!r.magnets && (d > range || !clear(item, g.player, true))) continue
       item.pull = true
     }
@@ -180,51 +210,43 @@ function treasures(g: Session, dt: number, emit: Emit) {
       continue
     }
     r.drops.splice(i, 1)
-    if (item.kind === 'xp') {
-      addXP(r, item.value)
-      if (!r.flashes) emit('xp', g.player)
-      r.flashes = 0.077
-      continue
-    }
-    if (item.kind === 'ammo') ammo(g, 4)
-    else if (item.kind === 'med') heal(g, 15)
-    else if (item.kind === 'magnet') {
-      r.magnets = 1
-      tell(g, 'Magnet   /   All loot pulled in')
-    } else r.bank += item.value
-    emit('pickup', item)
+    takeDrop(g, item, emit)
   }
 }
-export function collect(g: Session, use: boolean, dt: number, emit: Emit) {
+function takeDrop(g: Session, item: Run['drops'][number], emit: Emit) {
   const r = g.run
-  const zone = districtAt(g.player)
-  if (zone !== r.district) {
-    if (!(r.visited & (1 << zone))) {
-      r.location = 2.8
-      r.bank += 5
-    }
-    r.district = zone
-    r.visited |= 1 << zone
+  if (item.kind === 'xp') {
+    addXP(r, item.value)
+    if (!r.flashes) emit('xp', g.player)
+    r.flashes = 0.077
+    return
   }
-  if (g.motion.dashed) {
-    for (const gate of gates) {
-      const normal = gate.w < gate.d ? 'x' : 'z'
-      const across = normal === 'x' ? 'z' : 'x'
-      const depth = gate[normal] - g.player[normal]
-      const contact = Math.min(gate.w, gate.d) / 2 + suit.radius
-      if (
-        Math.abs(Math.abs(depth) - contact) > contactTolerance ||
-        depth * g.motion.drive[normal] <= contactTolerance
-      )
-        continue
-      if (Math.abs(gate[across] - g.player[across]) > Math.max(gate.w, gate.d) / 2) continue
-      if (!r.field.breach(gate.secret ?? -1)) continue
-      emit('slam', gate, terrain(gate) + 1.4)
-      tell(g, 'Secret   /   ' + districts[gate.zone].relic)
-    }
+  if (item.kind === 'ammo') ammo(g, 4)
+  else if (item.kind === 'med') heal(g, 15)
+  else if (item.kind === 'magnet') {
+    r.magnets = 1
+    tell(g, 'Magnet   /   All loot pulled in')
+  } else r.bank += item.value
+  emit('pickup', item)
+}
+function breach(g: Session, emit: Emit) {
+  for (const gate of gates) {
+    const normal = gate.w < gate.d ? 'x' : 'z'
+    const depth = gateDepth(g.player, gate)
+    if (
+      Math.abs(Math.abs(depth) - gateContact(gate)) > contactTolerance ||
+      depth * g.motion.drive[normal] <= contactTolerance
+    )
+      continue
+    if (!g.run.field.breach(gate.secret ?? -1)) continue
+    emit('slam', gate, terrain(gate) + 1.4)
+    tell(g, `Secret   /   ${districts[gate.zone].relic}`)
   }
+}
+function chargeAmps(g: Session, use: boolean, dt: number, emit: Emit) {
+  const r = g.run
   for (const amp of r.amps) {
-    if (amp.done || distance(g.player, amp) > 8) continue
+    if (amp.done || distance(g.player, amp) > ampRange) continue
     if (use && !amp.active) {
       amp.active = true
       emit('amp', amp)
@@ -241,6 +263,21 @@ export function collect(g: Session, use: boolean, dt: number, emit: Emit) {
       emit('reward', amp)
     }
   }
-  treasures(g, dt, emit)
+}
+export function collect(g: Session, use: boolean, dt: number, emit: Emit) {
+  const r = g.run
+  const zone = districtAt(g.player)
+  if (zone !== r.district) {
+    if (!(r.visited & (1 << zone))) {
+      r.location = 2.8
+      r.bank += 5
+    }
+    r.district = zone
+    r.visited |= 1 << zone
+  }
+  if (g.motion.dashed) breach(g, emit)
+  chargeAmps(g, use, dt, emit)
+  openCases(g, emit)
+  collectDrops(g, dt, emit)
   if (r.queue.length && !r.offer) present(g, emit)
 }
