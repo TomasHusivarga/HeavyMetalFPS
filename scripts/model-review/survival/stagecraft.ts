@@ -1,11 +1,11 @@
-import { TransformNode, type Scene } from '@babylonjs/core'
+import { type Scene, TransformNode } from '@babylonjs/core'
 import type { Session } from '../house/rules'
 import { stageFront } from '../house/stage'
 import { crest, type Shop } from '../house/steel'
 import { set as shredder } from '../tour/chain/set'
 import { set as record } from '../tour/disc/set'
 import { set as signal } from '../tour/tower/set'
-import type { Ironworks, Vec } from './castings'
+import { type Ironworks, ironworks, type Vec } from './castings'
 import type { Finishes } from './forges'
 import { horizon } from './horizon'
 import { local, stream, terrain } from './land'
@@ -51,7 +51,43 @@ function pennant(
     }
 }
 
-function boneyard(k: Ironworks, s: Finishes) {
+function flywheel(scene: Scene, s: Finishes, center: Vec, heading: number) {
+  const { pipe, ring, finish } = ironworks(scene)
+  const metal = s.steel
+  pipe(metal, [0, 0, -0.85], [0, 0, 0.85], 2.43, 2.43, '#734639', 24)
+  ring(metal, 0, 0, 0, 5, 0.34, '#bd8b69', 32)
+  for (let i = 0; i < 5; i++) {
+    const angle = (i * 2 * Math.PI) / 5
+    const point = (r: number, turn: number, z: number): Vec => [
+      r * Math.cos(angle + turn),
+      r * Math.sin(angle + turn),
+      z,
+    ]
+    const joint = point(3.75, 0.19, 0.25)
+    pipe(metal, point(2.1, 0, -0.18), joint, 0.68, 0.47, '#ecd0a4')
+    pipe(metal, joint, point(5, 0.55, 0), 0.48, 0.25, '#ecd0a4')
+    pipe(metal, point(3.75, 0.19, -0.42), point(3.75, 0.19, 0.8), 0.37, 0.37, '#794431')
+    pipe(metal, point(3.75, 0.19, 0.78), point(3.75, 0.19, 0.93), 0.21, 0.21, '#d6baa1', 6)
+  }
+  const [rotor] = finish('Ossuary flywheel', false)
+  rotor.position.set(...center)
+  rotor.rotation.y = heading
+  const reduced =
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduced) rotor.freezeWorldMatrix()
+  const coast = 1.8
+  let cut: number | undefined
+  return ({ time, power }: Pick<Session, 'time' | 'power'>) => {
+    if (reduced) return
+    if (!power) cut = undefined
+    else if (cut === undefined || time < cut) cut = time
+    const elapsed = Math.min(coast, time - (cut ?? time))
+    const travel = (cut ?? time) + elapsed * (1 - elapsed / (2 * coast))
+    rotor.rotation.z = -0.47 * travel
+  }
+}
+
+function boneyard(scene: Scene, k: Ironworks, s: Finishes, heading: number) {
   const { pipe, ring, cable } = k,
     roll = stream(123)
   for (const a of [-1, 1]) {
@@ -92,34 +128,42 @@ function boneyard(k: Ironworks, s: Finishes) {
       y = Math.sin(a)
     pipe(s.cargo, [x * 7, 17 + y * 7, 0], [x * 10, 17 + y * 10, 0], 0.88, 0.032, '#ffecce')
     pipe(s.steel, [x * 7, 17 + y * 7, -0.8], [x * 7, 17 + y * 7, 0.8], 0.48)
-    pipe(s.steel, [x * 7, 17 + y * 7, 0], [x * 5, 17 + y * 5, 0], 0.51, 0.012)
-    if (j % 3 === 0) pipe(s.chain, [x * 7, 17 + y * 7, 0], [0, 17, 0], 0.28)
+    pipe(s.steel, [x * 7, 17 + y * 7, 0], [x * 5.87, 17 + y * 5.87, 0], 0.51, 0.22)
+    if (j % 3 === 0) pipe(s.chain, [x * 7, 17 + y * 7, -0.94], [0, 17, -2.35], 0.32, 0.62)
   }
   ring(s.lamp, 0, 17, 0, 5.87, 0.22, '#ff4e70', 32)
-  pipe(s.lamp, [0, 17, -2], [0, 17, 2], 2.14, 2.14, '#fe213d', 16)
+  pipe(s.chain, [0, 17, -2.85], [0, 17, 1.78], 2.16, 1.98, '#fff1db', 16)
+  ring(s.steel, 0, 17, 1.76, 2.14, 0.24, '#b68061', 24)
+  pipe(s.lamp, [0, 17, 1.77], [0, 17, 2], 2.02, 2.02, '#fe213d', 16)
   for (let i = -1; i <= 1; i++) pipe(s.chain, [i, 15, 2], [i, 19, 2], 0.25)
   for (const offset of [-1, 1]) {
     const q = k.project([offset * 15, 0, -1])
     const last = k.project([0, 0, 0])
     k.at(...q)
     antlers({ k, s, w: 4, h: 23, d: 4, accent: '#ff416e', zone: 4, roll })
-    k.at(...last, -Math.PI * 1.5)
+    k.at(...last, heading)
+  }
+  return flywheel(scene, s, k.project([0, 17, 0]), heading)
+}
+
+function truss(k: Ironworks, s: Finishes, x: number) {
+  for (const z of [-28, -25]) {
+    for (const side of [-1, 1]) k.pipe(s.chain, [x + side * 2, 13, z], [x + side * 2, 25, z], 0.31)
+    for (let i = 0; i < 5; i++) {
+      const y = 14 + i * 2,
+        dx = i % 2 === 0 ? 2 : -2
+      k.pipe(s.steel, [x + dx, y, z], [x - dx, y + 2, z], 0.21)
+    }
   }
 }
-export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
+
+function mainStage(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
   const { box, pipe, cable } = k
   k.at(0, 0, 0)
   stageFront(scene, shop, s, arch, false)
   for (const a of [-1, 1]) {
     const x = a * 13
-    for (const z of [-28, -25]) {
-      for (const side of [-1, 1]) pipe(s.chain, [x + side * 2, 13, z], [x + side * 2, 25, z], 0.31)
-      for (let i = 0; i < 5; i++) {
-        const y = 14 + i * 2,
-          dx = i % 2 === 0 ? 2 : -2
-        pipe(s.steel, [x + dx, y, z], [x - dx, y + 2, z], 0.21)
-      }
-    }
+    truss(k, s, x)
     for (const side of [-1, 1]) box(s.chain, x + side * 2, 22, -26.5, 0.57, 5.6, 3.4)
     box(s.steel, x, 22.9, -27, 1.1, 4.4, 1.1)
     for (let j = 0; j < 3; j++) {
@@ -159,15 +203,16 @@ export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, a
     const x = i * 1.65
     pipe(s.steel, [x, 22, -28], [x, 20, -28], 0.5, 0.12)
   }
+}
+
+export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
+  mainStage(scene, shop, s, k, arch)
   const shows = [record, signal, shredder]
   const updates = monuments.map(({ x, z, zone, heading }, i) => {
     const height = terrain({ x, z }) + 3.95
     k.at(x, height, z, heading)
-    if (i === 3) {
-      boneyard(k, s)
-      return
-    }
-    const root = new TransformNode('Headliner ' + zone, scene)
+    if (zone === 4) return boneyard(scene, k, s, heading)
+    const root = new TransformNode(`Headliner ${zone}`, scene)
     const prior = new Set(scene.rootNodes)
     const tick = shows[i](scene, shop)
     for (const n of [...scene.rootNodes])
@@ -177,8 +222,13 @@ export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, a
     root.rotation.y = heading
     return tick
   })
+  const cue = { time: 0, power: false }
   return (g: Session) => {
-    for (const [i, tick] of updates.entries()) tick?.({ time: g.time, power: g.run.amps[i].done })
+    cue.time = g.time
+    for (let i = 0; i < updates.length; i++) {
+      cue.power = g.run.amps[i].done
+      updates[i](cue)
+    }
   }
 }
 

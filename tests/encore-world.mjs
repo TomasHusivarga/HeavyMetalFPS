@@ -30,7 +30,7 @@ window.begin=async function(){
  const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
  const cues=[salvage(scene),threats(scene),bursts(scene)]
  const air=atmosphere(scene,camera,true)
- window.at=async function(id,x,z,tx,tz,dy=2.74,height=2.74){
+ window.at=async function(id,x,z,tx,tz,dy=2.74,height=2.74,time=4.5,stopped=false){
   if(height<10&&!g.run.field.open({x,z},.52))throw new Error('Review camera inside a solid at '+id)
   const monsters=['group','attack','reverseCast','sideCast','snare','kiln','press','brute','variants','elite','back','choir','guard','hook','cluster','fuse','blaze','boss'].includes(id)
   const variant=['variants','elite','back','choir','guard','hook','cluster','fuse'].includes(id)
@@ -42,7 +42,8 @@ window.begin=async function(){
   g.yaw=Math.atan2(tx-x,z-tz)
   g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
   g.y=terrain(g.player)+height
-  g.time=4.5
+  g.time=time
+  g.run.amps[3].done=stopped
   const head=[ 'snare','jaw-heavy','kiln','razorwire','reliquary','press' ]
   const lineup=[[-3,18],[.5,17],[4.4,18],[1.55,21],[-6.3,15],[.4,7]]
   for(const [i,name] of head.entries()){
@@ -175,6 +176,19 @@ const shots = {
   north: [-9, -64, -9, -81, 7],
   barn: [118, 29, 113, 26, 6],
   valley: [89, 77, 115, 130, 13],
+  cutting: [-31, -99, -31, -113, 8],
+  pumps: [26, 99, 26, 113, 8],
+  chapel: [99, 30, 113, 30, 8],
+  ossuary: [-99, -29, -113, -29, 8],
+  wheel: [-93, 29, -124, 29, 20.95, 2.74, 0],
+  spinning: [-93, 29, -124, 29, 20.95, 2.74, 1],
+  cutoff: [-93, 29, -124, 29, 20.95, 2.74, 2, true],
+  coast: [-93, 29, -124, 29, 20.95, 2.74, 4, true],
+  still: [-93, 29, -124, 29, 20.95, 2.74, 5, true],
+  sleet: [74, 30, 118, 30, 12, 2.74, 7],
+  flakes: [74, 30, 118, 30, 12, 2.74, 9.4],
+  crossing: [98, -108, 132, -98, 6],
+  annex: [-98, 108, -132, 98, 6],
 }
 const args = process.argv.slice(2)
 const stop = setTimeout(() => browser.close(), 135000)

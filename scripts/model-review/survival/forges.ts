@@ -1,7 +1,7 @@
 import type { Scene } from '@babylonjs/core'
 import type { Shop } from '../house/steel'
 import type { Surfaces } from '../house/vista'
-import { ironworks, type Ironworks, type Vec } from './castings'
+import { type Ironworks, ironworks, type Vec } from './castings'
 import { weatherRock } from './geology'
 import { districts, terrain } from './land'
 import { buildings, gates, type House, type Solid } from './venues'
@@ -9,6 +9,8 @@ import { buildings, gates, type House, type Solid } from './venues'
 export const faceOf = (n: number) => -(n - 1) * Math.PI * 0.5
 export const zoneLight = (zone: number) => districts[zone].accent
 export function patina(shop: Shop, s: Surfaces) {
+  const { slag } = s
+  if (!slag) throw new Error('Survival requires the industrial landscape')
   const coal = shop.mat('Cast shadow', '#100e10')
   coal.specularColor.set(0.12, 0.12, 0.12)
   const lamp = shop.mat('Lamp filament', '#ffffff', 1.26)
@@ -17,13 +19,13 @@ export function patina(shop: Shop, s: Surfaces) {
   s.steel.diffuseColor.set(0.96, 0.95, 0.94)
   s.chain.diffuseColor.set(0.65, 0.61, 0.6)
   s.grate.specularColor.set(0.24, 0.23, 0.26)
-  s.slag!.specularColor.set(0.14, 0.125, 0.11)
-  for (const m of [s.steel, s.cargo, s.chain, s.caseSkin, s.slag!, s.bronze]) {
+  slag.specularColor.set(0.14, 0.125, 0.11)
+  for (const m of [s.steel, s.cargo, s.chain, s.caseSkin, slag, s.bronze]) {
     if (m.bumpTexture) m.bumpTexture.level = 0.54
     m.specularColor.set(0.38, 0.34, 0.31)
     m.specularPower = 63
   }
-  return { ...s, slag: s.slag!, coal, lamp, pale }
+  return { ...s, slag, coal, lamp, pale }
 }
 export type Finishes = ReturnType<typeof patina>
 
@@ -187,6 +189,152 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
   }
 }
 
+function cutter(k: Ironworks, s: Finishes, x: number, y: number, z: number, lamp: string) {
+  const { pipe } = k
+  for (let i = 0; i < 14; i++) {
+    const angle = (i * Math.PI) / 7
+    const tooth = (r: number, a: number): Vec => [x + r * Math.cos(a), y + r * Math.sin(a), z]
+    pipe(s.steel, tooth(2.46, angle), tooth(3.43, angle + 0.21), 0.55, 0.025, '#fee1c2', 4, false)
+  }
+  pipe(s.chain, [x, y, z - 0.45], [x, y, z + 0.45], 2.76, 2.76, '#e2cdc2', 14)
+  pipe(s.bronze, [x, y, z - 0.51], [x, y, z + 0.51], 2.28, 2.28, '#ffd6ac', 14)
+  pipe(s.lamp, [x, y, z - 0.53], [x, y, z + 0.53], 1.86, 1.86, lamp, 14)
+  pipe(s.chain, [x, y, z - 0.66], [x, y, z + 0.66], 1.74, 1.74, '#b99989', 14)
+  pipe(s.bronze, [x, y, z - 0.86], [x, y, z + 0.86], 0.76, 0.76, '#ffdeaf', 6)
+}
+
+function machinery(k: Ironworks, s: Finishes, zone: number, x: number, y: number, z: number) {
+  const { box, pipe } = k
+  const lamp = zoneLight(zone)
+  if (zone === 1) {
+    cutter(k, s, x, y, z, lamp)
+  } else if (zone === 2) {
+    box(s.steel, x, y, z, 0.68, 7.6, 1.02, '#b1c7d7')
+    for (let i = -2; i <= 2; i++) {
+      const level = y + i * 1.34
+      const span = 3.2 - Math.abs(i) * 0.82
+      box(s.pale, x, level, z, 2 * span, 0.32, 0.68)
+      box(s.bronze, x, level, z, 1.04, 0.71, 1.18)
+      for (const a of [-1, 1]) box(s.lamp, x + a * span, level, z, 0.21, 0.78, 0.76, lamp)
+    }
+  } else if (zone === 3) {
+    pipe(s.cargo, [x, y - 2.9, z], [x, y + 2.9, z], 1.63, 1.63, '#97bc95', 10, false)
+    for (const a of [-1, 1]) {
+      const end = y + a * 2.88
+      pipe(s.bronze, [x, end, z], [x, end + a * 0.86, z], 1.64, 0.67, '#e2cd9e')
+      pipe(s.chain, [x, end + a * 0.03, z], [x, end - a * 0.44, z], 1.77, 1.77)
+      pipe(s.lamp, [x, end - a * 0.45, z], [x, end - a * 0.56, z], 1.7, 1.7, lamp, 10)
+      const elbow = x + a * 2.56
+      pipe(s.bronze, [x, y, z], [elbow, y, z], 0.43)
+      pipe(s.chain, [elbow, y - 0.43, z], [elbow, y + 3.2, z], 0.49)
+    }
+  } else {
+    for (const a of [-1, 1]) {
+      const joint: Vec = [x + a * 2.36, y + 0.32, z]
+      pipe(s.pale, [x + a * 0.64, y - 2.71, z], joint, 0.98, 0.55, '#ffe4be', 7)
+      pipe(s.pale, joint, [x + a * 1.56, y + 3.77, z], 0.58, 0.025, '#ffe4be', 7)
+    }
+    pipe(s.chain, [x, y - 3.18, z], [x, y - 1.72, z], 1.45, 1.67)
+    pipe(s.lamp, [x, y - 2.14, z], [x, y - 1.99, z], 1.69, 1.69, lamp)
+    pipe(s.pale, [x, y - 1.82, z], [x, y + 1.9, z], 0.77, 0.02, '#ffdfbe', 6)
+  }
+}
+
+function feedBank(k: Ironworks, s: Finishes, zone: number, x: number, z: number) {
+  const { box, pipe } = k
+  const skin = [s.steel, s.bronze, s.pale, s.cargo, s.pale][zone]
+  const hand = Math.sign(x)
+  const lamp = zoneLight(zone)
+  box(s.chain, x, 7.62, z, 6.76, 7.92, 1.47, '#695b57')
+  for (const level of [3.89, 11.4]) box(s.bronze, x, level, z, 7.09, 0.24, 1.68)
+  const rear = z - 0.91
+  box(s.chain, x, 3.97, rear, 5.35, 0.49, 1.22)
+  for (let i = -1; i <= 1; i++) {
+    const inlet = x + hand * i * 1.68
+    const high = 8.53 + 1.3 * i
+    pipe(skin, [inlet, 3.9, rear], [inlet, high, rear], 0.58, 0.54, '#d6c6b8', 6, false)
+    box(s.chain, inlet, high - 0.31, rear, 1.25, 0.62, 1.24)
+    box(s.lamp, inlet, high - 0.29, rear - 0.63, 0.88, 0.11, 0.07, lamp)
+  }
+}
+
+function works(k: Ironworks, s: Finishes, b: House, w: number, front: number) {
+  const { box, pipe } = k
+  const vault = -front + 7.5
+  const gantry = b.h - 1.12
+  const lamp = zoneLight(b.zone)
+  for (const a of [-1, 1]) {
+    const flank = a * (w * 0.25 + 2)
+    feedBank(k, s, b.zone, flank, front - 0.5)
+    machinery(k, s, b.zone, flank, 7.64, front + 0.46)
+    feedBank(k, s, b.zone, a * 6.7, vault)
+    box(s.chain, a * 2.52, b.h / 2, vault, 1.02, b.h, 1.26)
+    for (let i = 0; i < 3; i++) {
+      const x = a * (3.74 + i * 1.37)
+      const end: Vec = [x, 6.2 + i * 1.46, vault + 0.8]
+      pipe(s.bronze, [x, 0, vault + 0.42], end, 0.26, 0.35, '#f4d0a6', 7, false)
+      pipe(
+        s.bronze,
+        end,
+        [a * (6.2 + i * 1.8), end[1] + 1.08, vault + 0.6],
+        0.35,
+        0.27,
+        '#f4d0a6',
+        7,
+      )
+      box(s.chain, x, 3.89, vault + 0.72, 0.94, 0.73, 0.94)
+      box(s.lamp, x, 3.92, vault + 1.2, 0.53, 0.1, 0.08, lamp)
+    }
+    const rail = a * 3.26
+    box(s.chain, rail, gantry, 0, 0.74, 0.72, 2 * front - 1)
+    box(s.bronze, rail, gantry - 0.36, 0, 0.92, 0.13, 2 * front - 1)
+    k.cable(s.coal, [rail, gantry, 0], [a * 5.2, 7.04, front - 1.42], 2.64, 0.13)
+    box(s.steel, a * 4.65, 7.2, front - 1.37, 1.44, 2.68, 1.02)
+    pipe(s.bronze, [a * 3.27, 7.3, front - 1.49], [a * 4.15, 7.3, front - 1.49], 1.13)
+    box(s.lamp, a * 4.65, 6.49, front - 1.89, 0.9, 0.12, 0.09, lamp)
+  }
+  pipe(s.chain, [-3.5, 7.3, front - 1.49], [3.5, 7.3, front - 1.49], 0.93, 0.93, '#d6c6b8', 10)
+  box(s.chain, 0, 11.36, 0, 8.44, 0.72, 2.2)
+  machinery(k, s, b.zone, 0, 9.26, 0)
+  if (b.zone === 4) {
+    for (const a of [-1, 1]) pipe(s.bronze, [a * 2.2, 9.48, 0], [a * 2.2, 11.28, 0], 0.68, 0.79)
+  }
+}
+
+function gable(k: Ironworks, s: Finishes, b: House, front: number) {
+  const { box, pipe } = k
+  const y = b.h + 0.1
+  const lamp = zoneLight(b.zone)
+  for (const a of [-1, 1]) {
+    const root: Vec = [a * 1.63, y, front + 0.19]
+    if (b.zone === 1) {
+      for (let i = 0; i < 3; i++)
+        box(s.chain, a * 4.84, y + 0.48 + i * 0.64, front, 6.7 - 1.39 * i, 0.42, 0.74)
+    } else if (b.zone === 2) {
+      for (let i = 0; i < 3; i++) {
+        const x = a * (2.78 + i * 1.43)
+        const tip = y + 6.36 - i * 1.44
+        pipe(s.pale, [x, y, front], [x, tip, front], 0.68, 0.11, '#effaff', 6)
+      }
+    } else if (b.zone === 3) {
+      const joint: Vec = [a * 5.84, y + 1.34, front + 0.21]
+      pipe(s.cargo, root, joint, 0.72, 0.72, '#9fbea8')
+      pipe(s.bronze, joint, [a * 5.84, y - 1.59, front + 0.21], 0.79, 0.84)
+      box(s.chain, a * 5.84, y - 1.61, front, 2.26, 0.55, 2.25)
+    } else {
+      const joint: Vec = [a * 4.51, y + 2.1, front + 0.58]
+      pipe(s.pale, root, joint, 1.16, 0.85, '#ffe4be', 7)
+      pipe(s.pale, joint, [a * 5.64, y + 8.29, front], 0.88, 0.025, '#ffe4be', 7)
+    }
+  }
+  pipe(s.chain, [0, y, front - 0.23], [0, y, front + 0.54], 2.42, 2.14, '#fff5ed', 12)
+  pipe(s.bronze, [0, y, front + 0.53], [0, y, front + 0.71], 1.86, 1.71, '#fff4d5', 12)
+  pipe(s.lamp, [0, y, front + 0.7], [0, y, front + 0.75], 1.57, 1.57, lamp, 12)
+  pipe(s.steel, [0, y, front + 0.74], [0, y, front + 0.9], 1.39, 1.23, '#dfd2c3', 12)
+  for (let i = -2; i <= 2; i++)
+    box(s.lamp, i * 0.34, y, front + 0.905, 0.15, 1.88 - 0.49 * Math.abs(i), 0.08, lamp)
+}
+
 function portal(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
   const { box, pipe } = k,
     lamp = zoneLight(b.zone),
@@ -229,51 +377,12 @@ function portal(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       5,
     )
     if (!b.chapel) continue
-    for (let i = 0; i < 3; i++) {
-      const outer = a * (w * 0.5 - 2.25 - i * 1.6)
-      const level = h - 0.77 - i * 1.32
-      pipe(
-        s.chain,
-        [x, level - 2.9, front + 0.06],
-        [outer, level, front + 0.06],
-        0.38,
-        0.22,
-        '#f3e8cd',
-        5,
-      )
-      pipe(
-        s.bronze,
-        [x, level - 2.9, front + 0.36],
-        [outer, level, front + 0.22],
-        0.105,
-        0.075,
-        '#fff9e7',
-        5,
-      )
-    }
     for (const z of [front - 0.5, -front + 0.5])
       box(s.steel, a * (w * 0.5 - 1.39), h - 0.71, z, 2.67, 1.62, 1.53)
   }
   if (b.chapel) {
-    const center = h + 0.1
-    pipe(s.chain, [0, center, front - 0.23], [0, center, front + 0.54], 2.42, 2.14, '#fff5ed', 12)
-    pipe(s.bronze, [0, center, front + 0.53], [0, center, front + 0.71], 1.86, 1.71, '#fff4d5', 12)
-    pipe(s.lamp, [0, center, front + 0.7], [0, center, front + 0.75], 1.57, 1.57, lamp, 12)
-    pipe(s.steel, [0, center, front + 0.74], [0, center, front + 0.9], 1.39, 1.23, '#dfd2c3', 12)
-    for (let i = -2; i <= 2; i++)
-      box(s.lamp, i * 0.34, center, front + 0.905, 0.15, 1.88 - 0.49 * Math.abs(i), 0.08, lamp)
-    for (const a of [-1, 1]) {
-      const z = -front + 7.5
-      box(s.chain, a * 2.52, h * 0.5, z, 1.02, h, 1.26)
-      for (let j = 0; j < 4; j++) {
-        const x = a * (3.46 + j * 0.78),
-          top = h * (0.84 - j * 0.12)
-        pipe(s.bronze, [x, 0, z + 0.42], [x, top, z + 0.42], 0.32, 0.27, '#f8e6d1', 7)
-        for (const level of [1.12, top - 0.46])
-          pipe(s.chain, [x, level, z + 0.42], [x, level + 0.3, z + 0.42], 0.36, 0.36, '#fee6d7', 7)
-        pipe(s.lamp, [x, top - 0.16, z + 0.42], [x, top, z + 0.42], 0.28, 0.28, lamp, 7)
-      }
-    }
+    gable(k, s, b, front)
+    works(k, s, b, w, front)
   } else {
     box(s.steel, 0, (h + lintel) * 0.5, -front + 0.5, 5, h - lintel, 1)
     box(s.chain, 0, lintel + 0.21, -front + 0.5, 5.86, 0.42, 1.24)
