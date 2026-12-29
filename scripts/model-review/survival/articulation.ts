@@ -265,6 +265,10 @@ function sampleMotion(motion: Motion, f: Foe, scale: number, reach: number) {
   motion.swing = Math.sin(motion.phase) * motion.strength
   motion.lean = Math.cos(motion.phase) * motion.strength
   motion.strike = clamp((progress - 0.58) * 3.1)
+  if (!f.charge && f.struckAt >= 0 && f.age - f.struckAt < 0.36 && f.hp) {
+    const rest = clamp((f.age - f.struckAt - 0.028) / 0.33)
+    motion.strike = 1 - rest * rest * (3 - 2 * rest)
+  }
   motion.prep = Math.sin(Math.PI * clamp(progress / 0.87))
   motion.fall = fold * fold * (3 - 2 * fold)
 }
@@ -274,7 +278,7 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
     turn(
       'Rib cage',
       0.19 * strength + 0.34 * strike - 0.24 * prep - 0.32 * hurt,
-      0.2 * lean + 0.49 * prep - 0.54 * strike,
+      0.2 * lean - 0.56 * prep + 0.36 * strike,
       0.088 * swing - 0.82 * fall,
     )
     turn(
@@ -286,11 +290,14 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
     turn('Mandible', 0.083 * Math.sin(t) + 0.52 * prep - 0.28 * strike + 0.22 * hurt)
     turn(
       'Cast shoulder',
-      0.32 * swing - 0.79 * prep + 1.26 * strike,
+      0.19 * swing + 0.61 * prep - 0.962 * strike,
       0,
-      0.24 + 0.34 * prep + 0.58 * fall,
+      0.036 - 0.45 * prep + 0.14 * strike + 0.78 * fall - 0.16 * strength,
     )
-    turn('Cast elbow', 0.29 + 0.17 * Math.cos(phase) * strength + 0.16 * prep)
+    turn(
+      'Cast elbow',
+      -0.09 + 0.09 * Math.cos(phase) * strength - 0.3 * strength + 0.19 * prep - 0.415 * strike,
+    )
     turn(
       'Raking shoulder',
       -0.51 * swing + 0.46 * prep - 0.31 * strike,
@@ -302,21 +309,24 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
       const wave = Math.sin(t * 1.47 - 0.43 * j)
       turn(
         `Cable 0${j}`,
-        0.058 * wave - 0.086 * swing + 0.18 * prep + 0.095 * strike,
+        0.045 * wave - 0.042 * swing - 0.09 * prep - 0.052 * strike,
         0.061 * Math.sin(t + j),
-        0.065 * Math.cos(t * 0.74 - j * 0.39),
+        0.046 * Math.cos(t * 0.74 - j * 0.39) - 0.035 * strength - 0.019 * strike,
       )
     }
     turn(
       'Reaping hook',
       0.067 * Math.sin(t * 2.7),
-      0.26 * Math.sin(t) + 0.84 * strike,
+      0.26 * Math.sin(t) - 0.54 * strike,
       -0.26 * prep,
     )
   },
   'jaw-heavy'(turn, { t, hurt, swing, lean, strike, prep, fall }) {
+    const gape =
+      0.016 * Math.sin(t * 1.4) + 0.236 * prep - 0.035 * strike + 0.078 * hurt + 0.14 * fall
     for (const i of [-1, 1]) {
       const a = ` ${i}`
+      turn(`Fangs${a}`, 0, i * gape)
       turn(
         `Deltoid${a}`,
         i * swing * 0.29 + 1.1 * prep + 0.68 * strike - 0.26 * hurt,

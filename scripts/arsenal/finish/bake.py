@@ -123,7 +123,7 @@ def occlusion(p, norm, bvh, span):
     return 1 - 0.81 * hit / total
 
 
-def shade(obj, mats, bvh, span):
+def shade(obj, mats, bvh, span, shaped):
     me = obj.data
     slots = [slot.material.name for slot in obj.material_slots]
     if not slots or not me.vertices:
@@ -133,7 +133,8 @@ def shade(obj, mats, bvh, span):
     by_index = base and base.domain == "POINT"
     for old in list(me.color_attributes):
         me.color_attributes.remove(old)
-    source_uv = [item.uv.copy() for item in me.uv_layers.active.data] if "Liquid pig iron" in slots else []
+    keep_uv = shaped or "Liquid pig iron" in slots
+    source_uv = [item.uv.copy() for item in me.uv_layers.active.data] if keep_uv else []
     for old in list(me.uv_layers):
         me.uv_layers.remove(old)
     uv = me.uv_layers.new(name="Grain")
@@ -164,7 +165,10 @@ def shade(obj, mats, bvh, span):
         for corner in face.loop_indices:
             i = me.loops[corner].vertex_index
             p = xyz[i]
-            uv.data[corner].uv = p[u] * scale, p[v] * scale
+            if shaped and kind in ("hide", "sinew") and original != "Horn":
+                uv.data[corner].uv = source_uv[corner]
+            else:
+                uv.data[corner].uv = p[u] * scale, p[v] * scale
             r, g, b = colors[i if by_index else corner][:3] if colors else (1, 1, 1)
             dark = ao[i]
             if kind == "slag":
@@ -208,7 +212,7 @@ def sculpt(name):
     bvh = make_tree(objs)
     span = {"jaw-heavy": 0.58, "press": 1.06, "razorwire": 0.24}.get(name, 0.355)
     for obj in objs:
-        shade(obj, mats, bvh, span)
+        shade(obj, mats, bvh, span, name == "snare" and obj.name.endswith(" shell"))
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "stage.blend"))
     bpy.ops.export_scene.gltf(
         filepath=str(out / "stage.glb"), export_format="GLB",

@@ -77,7 +77,7 @@ def pivot(name, p, parent=None):
     batches[obj] = ([],[],[],[])
     return obj
 
-centers, batches = {}, {}
+centers, batches, flow = {}, {}, {}
 base = pivot('Snare', (0,0,0))
 hip = pivot('Pelvis', (0,0,125),base)
 chest = pivot('Rib cage', (0,0,155),hip)
@@ -101,6 +101,18 @@ def surface(owner,k,rings,closed=False,smooth=True):
         for p,g in row:
             verts.append(p*.01-centers[owner])
             colors.append(tint(k,p,g))
+    if k in (skin,meat,tendon,raw,blood,dark) and not closed:
+        widest = max(sum((row[j][0]-row[j-1][0]).length for j in range(n)) for row in rings)
+        repeats = max(1,round(widest/68))
+        distance = 0
+        center = None
+        for i,row in enumerate(rings):
+            mid = sum((p for p,g in row),V())/n
+            if center is not None:
+                distance += (mid-center).length
+            center = mid
+            for j in range(n):
+                flow[owner,offset+i*n+j] = (j,n,repeats,distance/68)
     def face(indices):
         faces.append(indices)
         slots.append((k,smooth))
@@ -153,8 +165,82 @@ def ring(o,k,p,u,v,a,b,r):
 def strap(o,path,w,axis):
     sweep(o,leather,[(*p,w,.83) for p in path],8,axis,True)
 
+def limb(owner,material,start,end,profile,planes,s,n=24):
+    axis = (end-start).normalized()
+    across = axis.cross(Y).normalized()
+    depth = across.cross(axis)
+    rows = []
+    for t,w,d,side,back in profile:
+        p = start.lerp(end,t)+X*(s*side)+Y*back
+        row = []
+        tension = sin(pi*max(0,min(1,t)))**.68
+        for j in range(n):
+            angle = tau*j/n
+            relief = sum(power*max(0,cos(angle-position-twist*t))**shape
+                         for position,twist,shape,power in planes)
+            mass = 1+relief*(.35+.65*tension)
+            point = p+(across*(s*w*cos(angle))+depth*(d*sin(angle)))*mass
+            shade = (.84+.56*relief)*(.85+.15*tension)
+            row.append((point,shade))
+        rows.append(row)
+    surface(owner,material,rows)
+
+def trunk():
+    rows = []
+    for z,w,d,y in [
+        (136,18,12,0),(144,19,14,0),(150,18,14,0),(155,18.5,14.4,0),
+        (161,20,15,0),(166,22,17,0),(172,26,18,0),(179,30,20,-1),
+        (184,33,21,-1),(191,36,22,-2),(198,37,22,-2),(204,34,20,-3),
+        (210,28,18,-4),(215,22,17,-6),(221,13,13,-7)
+    ]:
+        ring = []
+        for j in range(32):
+            a = tau*j/32
+            x,front = cos(a),-sin(a)
+            side = abs(x)
+            groove = max(0,1-side*5)*max(0,front)
+            oblique = max(0,1-abs(side-.72)*4)
+            fold = max(0,1-abs(z-164)/23)
+            wall = 1+.08*oblique*fold
+            sternum = min(1,max(0,(z-169)/15)) * min(1,(221-z)/22)
+            bulge = (1-groove)*max(0,front)**2*(fold*2.7+sternum*3.1)
+            p = V((w*x*wall,y-d*front-bulge,z+.85*x*oblique))
+            ring.append((p,.92-.39*groove+.13*oblique))
+        rows.append(ring)
+    surface(chest,skin,rows)
+    for s in (-1,1):
+        # The lower bands meet at the waist and broaden toward the false ribs.
+        rows = []
+        for z,outer,y,d in [
+            (143,4.2,-13,1.8),(147,6.8,-14.5,2.4),(153,8.2,-16,3.8),
+            (155,8.6,-15.7,3.4),(156,8.8,-15.9,3.1),(159,9.3,-17,4.4),
+            (163,9.4,-17.5,4.2),(164.5,9.8,-17.4,3.0),(166,10,-17.9,4.0),
+            (170,10.5,-19.2,4.5),(173,10.8,-19.7,3.8),(175,11.4,-19.8,3.4),
+            (179,13,-20,4.1),(184,14.6,-20.3,3.6),(188,12,-19,1.9)
+        ]:
+            ring = []
+            for j in range(16):
+                a = tau*j/16
+                u = (1+cos(a))*.5
+                dx = .42+outer*u
+                dy = y+sin(a)*d+u*u*1.6
+                dz = z+(u-.4)*(1.6+.7*s)+.58*s*sin(z*.44)
+                shade = .86+.17*sin(a)*-1-.18*abs(cos(a))+.065*s
+                ring.append((V((s*dx,dy,dz)),shade))
+            rows.append(ring)
+        surface(chest,skin,rows)
+        for i in range(4):
+            z = 155+i*7
+            sweep(chest,tendon,[
+                (s*(8+i),-14-i*1.7,z-5,1.4,1),
+                (s*(13+i*1.6),-13.1-i*1.82,z,2.5,1.8),
+                (s*(17+i*2.3),-10.4-i*1.55,z+5,3.2,1.68),
+                (s*(21+i*2.8),-5.8-i,z+9,2.1,1.2),
+                (s*(20+i*3),-2,z+12,.92,.72)
+            ],10,Z,rough=.035)
+
 sweep(hip,skin,[(0,1,101,9,8),(0,1,108,20,13),(0,1,120,26,17),(0,0,134,23,15),(0,0,150,17,13),(0,0,158,17,12)],20)
-sweep(chest,skin,[(0,0,136,18,12),(0,0,151,17,14),(0,0,162,20,15),(0,0,173,27,19),(0,-1,185,34,22),(0,-2,196,36,22),(0,-3,205,32,19),(0,-5,214,21,17),(0,-7,221,13,13)],24)
+trunk()
 sweep(chest,meat,[(0,5,196,19,13),(0,1,211,21,17),(0,-9,220,19,16),(0,-21,224,17,15),(0,-34,225,17,13)],16,Z)
 for s in (-1,1):
     knob(hip,skin,(s*12,10,117),12,10,14)
@@ -164,10 +250,6 @@ for s in (-1,1):
     muscle(chest,skin,(s*6,11,140),(s*6,16,206),5,5)
     muscle(chest,skin,(s*2,-20,183),(s*32,-10,201),10,7,(0,-4,0))
     muscle(chest,meat,(s*2,-20,189),(s*15,-22,222),5,5)
-    for i in range(5):
-        z = 153+i*6
-        muscle(chest,skin,(s*2,-13-i*1.35,z-4),(s*10,-10-i*1.45,z+1),4.4,3,(0,-2,0),8)
-        muscle(chest,tendon,(s*10,-12-i*1.32,z-3),(s*(19+i*2.6),-3,z+9),2.6,2.4,(s*2,-3,0),8)
     for i in range(4):
         muscle(chest,raw if i%2 else skin,(s*(6+i*4),-12,203),(s*14,-33,225-i*4),3,3,(s*2,0,3))
     for i in range(3):
@@ -221,19 +303,37 @@ for s in (-1,1):
     heel = pivot(name+' hock',hock,shin)
     hoof = pivot(name+' hoof',foot,heel)
     hipjoint = V((s*16,0,122))
-    muscle(thigh,skin,hipjoint+Z*8,knee-Z*5,13,14,(s*1,0,0),14)
-    muscle(thigh,skin,hipjoint+X*s*5,knee+X*s*2,8,10,(s*4,-4,1))
-    muscle(thigh,tendon,hipjoint-Y*8,knee-Y*4,5,5,(0,-4,1))
-    muscle(thigh,skin,hipjoint+Y*8,knee+Y*2,7,9,(0,3,0))
-    knob(shin,skin,knee,8.5,9,10)
-    knob(shin,tendon,knee-Y*6,5,4,6)
-    sweep(shin,skin,[(*knee,8),(*knee.lerp(hock,.25),7),(*knee.lerp(hock,.46),8),(*knee.lerp(hock,.78),5),(*hock,5.5)],12)
-    muscle(shin,skin,knee+Y*4,hock+Z*5,7.8,9,(s*2,5,3))
-    muscle(shin,tendon,knee-Y*5,hock-Y*3,2,2,(0,0,0),8)
-    knob(heel,skin,hock,6.1,6.5,6.5)
-    sweep(heel,skin,[(*hock,5.4),(*hock.lerp(foot,.25),4.7),(*hock.lerp(foot,.7),5.4),(*foot,9,8),(*(foot-Z*6),9,7)],12)
+    limb(thigh,skin,hipjoint,knee,[
+        (-.17,6,6,-1,0),(-.09,12,10,0,0),(.05,14,13,0,0),
+        (.22,13.3,13.6,0,0),(.34,14.4,14.4,1,-1),(.48,14,14.3,1.3,-1.7),
+        (.60,13.2,13.7,1.3,-1.6),(.73,12.4,12.1,.9,-1.4),
+        (.84,10.6,10.7,.45,-1),(.92,9.3,9.8,0,-.8),
+        (1.02,8.7,8.4,0,0),(1.11,5.1,5.6,0,0),(1.15,2.1,2.4,0,0)
+    ],[(-1.88,.54,9,.12),(-.43,-.28,7,.14),(-1.12,-.08,31,-.06),
+       (1.06,.53,5,.13),(2.62,.73,8,.08)],s)
+    sweep(thigh,tendon,[(*(hipjoint-Y*7),2),(*(hipjoint.lerp(knee,.34)-Y*13+X*s*5),2.7),
+                        (*(hipjoint.lerp(knee,.7)-Y*11+X*s*6),2),(*(knee-Y*5+X*s*4),1.2)],8)
+    limb(shin,skin,knee,hock,[
+        (-.13,5.4,6.6,0,-1),(-.07,8.9,9.7,0,-1.3),(.03,9.4,9.6,0,-1),
+        (.12,9.1,9.3,0,-.9),(.19,9.7,10.8,.4,.4),(.28,10.6,12,.87,1.4),
+        (.39,10.4,11.8,1,1.9),(.5,9.5,10.5,1.1,2.2),(.63,8.35,9.6,.6,2.1),
+        (.77,7.2,8,.2,1.7),(.86,6.55,7.5,0,1.1),(.93,6.95,7.45,0,1.2),
+        (1.01,6.35,6.5,0,1),(1.08,4.1,4.8,0,0),(1.12,2,2,0,0)
+    ],[(1.13,.14,9,.17),(2.39,-.21,10,.1),(-1.56,.31,18,.1),
+       (-.99,.53,15,-.065),(-.41,.63,7,.117)],s)
+    sweep(shin,tendon,[(*(knee+Z*6-Y*4),3.6,2.3),(*(knee+Z*1.6-Y*7),5.4,3.8),
+                       (*(knee-Z*3-Y*7),4.4,2.4),(*(knee-Z*8-Y*4),2.1,1.1)],12)
+    limb(heel,skin,hock,foot,[
+        (-.19,3.8,3.8,0,.7),(-.12,6.3,6.6,0,1.1),(-.02,7.6,8.2,0,1.4),
+        (.087,7.34,7.98,0,1.15),(.18,6.8,7.5,.1,.76),(.31,6.3,6.8,.18,.55),
+        (.46,6.25,6.8,.3,.2),(.63,6.7,7.2,.4,-.3),(.79,7.75,8.2,.2,-.8),
+        (.92,9.6,9.5,.05,-1),(1,10.4,9.5,0,-1),(1.07,8.8,7.3,0,-1.5),
+        (1.11,7,5.1,0,-2)
+    ],[(-1.31,-.36,8,.13),(.44,.07,10,.15),(2.47,.05,12,.12),
+       (-.43,-.31,26,-.091)],s,20)
     for j in (-1,1):
-        muscle(heel,tendon,hock+X*j*4,foot+X*j*6,1.4,1.6,n=7)
+        sweep(heel,tendon,[(*(hock+X*j*5+Z*2),1.35),(*(hock.lerp(foot,.34)+X*j*5.7-Y*1.5),1.5),
+                           (*(hock.lerp(foot,.69)+X*j*6.2-Y*2.7),1.3),(*(foot+X*j*7-Y*4),2.1)],7)
         p = foot+X*j*5-Y*5
         sweep(hoof,leather,[(*(p+Y*4+Z*4),3.7,6),(*(p+Y*2),4.7,8),(*(p-Z*6),5.1,10),(*(p-Z*11),5.2,11),(*(p-Z*12),4.7,10.4)],12,rough=0)
         sweep(hoof,skin,[(*(p+Y*6+Z*7),3.4,4),(*(p+Y*4+Z*3),4.7,6),(*(p+Y*2-Z*2),4.8,8.4)],10)
@@ -242,6 +342,11 @@ for s in (-1,1):
     across = (knee-hipjoint).normalized().cross(X).normalized()
     along = across.cross((knee-hipjoint).normalized())
     ring(thigh,leather,cuff,along,across,13.2,13.7,1.8)
+
+def arm_shape(owner,start,end,side,scale,profile,planes):
+    rings = [(t,w*scale,d*scale,dx*scale,dy*scale) for t,w,d,dx,dy in profile]
+    limb(owner,meat if side<0 else skin,start,end,rings,planes,side)
+
 
 for s in (-1,1):
     big = s<0
@@ -252,27 +357,32 @@ for s in (-1,1):
     fore = pivot('Cast elbow' if big else 'Raking elbow',b,arm)
     hand = pivot('Grip' if big else 'Claw',c,fore)
     f = 1 if big else .6
-    flesh = meat if big else skin
-    knob(arm,flesh,a,18*f,15*f,15*f)
-    muscle(arm,flesh,a+Z*6,b-Z*8,13*f,14*f,n=14)
-    muscle(arm,flesh,a+Y*6,b+Y*3,11*f,10*f,(0,6*f,0))
-    muscle(arm,flesh,a-Y*6,b-Y*3,9*f,10*f,(0,-4*f,0))
-    knob(fore,flesh,b,11*f,11*f,12*f)
-    sweep(fore,flesh,[(*b,10*f),(*b.lerp(c,.22),13*f),(*b.lerp(c,.47),11*f),(*b.lerp(c,.78),8*f),(*c,7*f)],14)
-    if big:
-        for i in range(5):
-            muscle(arm,raw,(-18,-10+i*3,209),(-49,-9+i*3,182),2.1,2.4,(-6,-4+i,8),8)
-            muscle(fore,meat,(-68-i*1.6,-7,163+i),(-85-i*1.6,-39,127),1.6,2,(-2,-6,2),8)
-    for j in range(9):
-        t = tau*j/9
-        d = V((s*.67*cos(t),sin(t),-.72*cos(t)))*f
-        e = V((cos(t),-.65*sin(t),.72*sin(t)))*f
-        col = (raw if big else tendon) if j%3==0 else flesh
-        muscle(arm,col,a+d*8,b+d*7,3.8*f,3.5*f,d*6,8)
-        muscle(arm,col,a.lerp(b,-.29)+d*7,a.lerp(b,.55)+d*10,3.9*f,4*f,d*7,8)
-        muscle(fore,col,b+e*7,c+e*5,3.6*f,3.5*f,e*4,8)
-        if big:
-            muscle(fore,raw,b+e*11,c+e*6,1.05,1,e*3,6)
+    arm_shape(arm,a,b,s,f,[
+        (-.29,5.3,5.2,0,0),(-.21,11.3,11.7,.3,0),(-.1,15.4,14.4,.7,-.5),
+        (.025,17.4,16.3,1,-1),(.15,17.8,16.5,1.8,-1.25),(.23,16.5,15.2,2,-1),
+        (.33,14.15,14.8,1.4,-.23),(.42,13.4,15.7,.75,0),(.56,13.1,15,.5,.5),
+        (.7,12.6,14.6,.3,.28),(.81,11.4,13.3,0,.1),(.93,10.6,10.8,0,.1),
+        (1.04,9.3,10.2,0,.6),(1.15,5,5,0,.6)
+    ],[(-1.6,.06,6,.12),(.45,.31,5,.11),(-.61,.12,23,-.09),
+       (2.12,-.12,8,.13),(-2.87,.42,7,.13)])
+    arm_shape(fore,b,c,s,f,[
+        (-.17,5.3,5.5,.4,1),(-.1,9.1,9.4,.8,1),(.02,11.4,11.5,.6,.35),
+        (.13,12.8,13.2,1.1,0),(.25,13.4,13.7,1.3,-.4),(.38,13.4,13.2,1.5,-.4),
+        (.51,12.6,12.2,1.2,-.5),(.63,11.5,11.2,.92,-.65),(.76,10.2,9.65,.3,-.7),
+        (.87,8.35,8.41,.2,-.34),(.96,8.3,8.3,0,0),(1.07,8.1,7.3,0,0),(1.14,4,4,0,0)
+    ],[(-1.21,-.57,9,.16),(-.48,-.46,34,-.065),(.26,-.37,7,.12),
+       (1.1,-.28,13,.1),(2.47,.07,6,.13),(-2.4,-.16,10,.12)])
+    u = (c-b).normalized().cross(Y).normalized()
+    v = u.cross((c-b).normalized())
+    for i in range(5 if big else 3):
+        angle = -2.35+i*.61
+        strand = []
+        for t,r,size in [(.04,8,.7),(.21,13,2.1),(.37,13.8,2.32),
+                         (.54,12.45,1.8),(.74,9.8,1.65),(.93,7.65,1.1),(1.05,5,.6)]:
+            theta = angle-.49*t
+            p = b.lerp(c,t)+(u*(s*cos(theta))+v*sin(theta))*(r*f)
+            strand.append((*p,size*f))
+        sweep(fore,raw if big else tendon,strand,8)
     if big:
         knob(hand,meat,(-86,-37,125),11,10,13)
         for i in range(4):
@@ -373,10 +483,18 @@ for owner,(verts,faces,colors,slots) in batches.items():
     mesh.update()
     uv = mesh.uv_layers.new(name='Surface')
     for face in mesh.polygons:
+        fiber = len(face.vertices)==4 and (owner,face.vertices[0]) in flow
+        if fiber:
+            wrap = any(flow[owner,i][0]>1 for i in face.vertices)
         axis = max(range(3),key=lambda j:abs(face.normal[j]))
         for idx in face.loop_indices:
-            p = mesh.vertices[mesh.loops[idx].vertex_index].co + centers[owner]
-            uv.data[idx].uv = p[(axis+1)%3]*3.6,p[(axis+2)%3]*3.6
+            i = mesh.loops[idx].vertex_index
+            if fiber:
+                j,n,repeats,v = flow[owner,i]
+                uv.data[idx].uv = (1 if wrap and j==0 else j/n)*repeats,v
+            else:
+                p = mesh.vertices[i].co + centers[owner]
+                uv.data[idx].uv = p[(axis+1)%3]*3.6,p[(axis+2)%3]*3.6
     assert not mesh.validate(),owner.name
     obj = bpy.data.objects.new(owner.name+' shell',mesh)
     scene.collection.objects.link(obj)

@@ -117,10 +117,22 @@ def snare(h):
         h.tube("Pelvis", [(a * 0.18, 1.38, 0.167), (a * 0.3, 1.264, 0.15), (a * 0.372, 1.12, 0.111)],
                [0.069, 0.084, 0.02], [BLOOD, IRON, SILVER], 7)
         side = "Left" if a == 1 else "Right"
-        for j in range(2):
-            x = a * (0.376 + 0.032 * j)
-            z = (0.081 if a > 0 else 0.292) - 0.07 * j
-            h.collar(side + " shank", (x, 0.944 - j * 0.073, z), (x + a * 0.021, 0.903 - j * 0.073, z - 0.029), 0.114 - j * 0.01)
+        shin = side + " shank"
+        knee = V((a * 0.38, 0.89, 0.06 if a > 0 else 0.27))
+        heel = V((a * 0.58, 0.42, -0.34 if a > 0 else -0.06))
+        axis = (heel - knee).normalized()
+        out = V((a, 0, 0))
+        out = (out - axis * axis.dot(out)).normalized()
+        front = out.cross(axis) * -a
+        for t, radius in [(0.064, 0.125), (0.194, 0.134)]:
+            mid = knee.lerp(heel, t)
+            h.collar(shin, mid - axis * 0.029, mid + axis * 0.029, radius, IRON, 18)
+            h.collar(shin, mid + out * (radius - 0.01), mid + out * (radius + 0.02), 0.041, BRASS, 8)
+        points = [knee.lerp(heel, t) + front * r for t, r in (
+            (-0.069, 0.085), (-0.026, 0.11), (0.099, 0.128), (0.237, 0.127), (0.39, 0.119)
+        )]
+        h.tube(shin, points, [0.049, 0.09, 0.102, 0.076, 0.01], [EDGE, SILVER, IRON, IRON, EDGE], 8, 0.39)
+        h.collar(shin, points[2] + front * 0.014, points[2] + front * 0.049, 0.029, BRASS, 6)
         z = -0.11 if a > 0 else 0.189
         for t in (-1, 1):
             x = 0.652 * a + t * 0.035
