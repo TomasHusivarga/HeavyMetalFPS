@@ -1,5 +1,6 @@
 import type { Point } from '../house/map.ts'
 import { terrain } from './land.ts'
+import type { StudImpact } from './stud.ts'
 
 export const cast = {
   razor: { name: 'Pit Razor', health: 100, speed: 5.25, r: 0.55, y: 1.04, h: 2.08, count: 5 },
@@ -33,6 +34,7 @@ export function enemyName(f: Actor) {
 export type Attack =
   'hook' | 'fuse' | 'heal' | 'claw' | 'spit' | 'charge' | 'shell' | 'smash' | 'salvo'
 export type Source = 'gun' | 'support' | 'rush' | 'bash' | 'blast'
+export type Pin = StudImpact & { age: number; duration: number; start: Point; height: number }
 export const kinds = Object.keys(cast) as Species[]
 export const pool = kinds.flatMap((k) => Array.from({ length: cast[k].count }, () => k))
 export const airborne = (kind: Species) => kind === 'razorwire' || kind === 'reliquary'
@@ -55,6 +57,8 @@ export function enemySlot(p: Point, id: number, kind: Species = 'razor') {
     rammed: false,
     hitAt: -1,
     fall: 0,
+    pin: undefined as Pin | undefined,
+    shattered: false,
     wound: 1.4,
     reaction: 1,
     twist: 0,
