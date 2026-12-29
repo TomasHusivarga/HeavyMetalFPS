@@ -12,7 +12,11 @@ import {bursts} from './survival/bursts'
 import {alternatives,kinds} from './survival/roster'
 import {festival} from './survival/environment'
 import {createRun} from './survival/run'
-import {terrain} from './survival/land'
+import {stream, terrain} from './survival/land'
+import {pursuit} from './survival/pursuit'
+import {shoot} from './survival/weapons'
+import {explode} from './survival/damage'
+import {impacts} from './house/impact'
 import {newGame} from './house/rules'
 import {atmosphere} from './house/lighting'
 window.begin=async function(){
@@ -24,13 +28,14 @@ window.begin=async function(){
  camera.minZ=.025
  camera.maxZ=512
  camera.fov=1.12
- const g=newGame('jaw',createRun())
+ const fx=impacts(scene)
  const images=await(await fetch('assets')).json()
  const env=await festival(scene,...images)
  const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
  const cues=[salvage(scene),threats(scene),bursts(scene)]
  const air=atmosphere(scene,camera,true)
  window.at=async function(disableShadows,id,x,z,tx,tz,dy=2.74,height=2.74,time=4.5,stopped=false){
+  const g=newGame('jaw',createRun())
   if(height<10&&!g.run.field.open({x,z},.52))throw new Error('Review camera inside a solid at '+id)
   const monsters=['group','attack','reverseCast','sideCast','snare','kiln','press','brute','variants','elite','back','choir','guard','hook','cluster','fuse','blaze','boss'].includes(id)
   const variant=['variants','elite','back','choir','guard','hook','cluster','fuse'].includes(id)
@@ -58,6 +63,37 @@ window.begin=async function(){
     const wind = boss?1.58:1.08
     const location=id==='straight'?[0,0,0]:boss?[-32,-30,.75]:[-40,-37,5.6]
     Object.assign(f,{live:true, x:location[0],z:location[1],angle:location[2],hp:1000,max:1000,wind,charge:wind*.68,attack:'charge',lunge:boss?18:10,speed:0})
+  }
+  fx.reset()
+  if (['stance','hitLeft','hitRight','glanceGuard','stagger','skullHit','recovery','blastKill'].includes(id)) {
+    const f = g.foes.find(v=>v.kind==='jaw-heavy')
+    const guard = id==='glanceGuard'
+    Object.assign(f,{live:true,x:0,z:18,hp:256,max:256,speed:0,walk:0,recovery:guard?0:.62,age:4.7,angle:0,variant:guard?'guard':'base'})
+    if (id !== 'stance') {
+      const age = id==='stagger'?.135:id==='recovery'?.31:id==='blastKill'?.18:.054
+      const events=[]
+      const emit=(...e)=>{events.push(e[0]);fx.emit(g,...e)}
+      const original=Math.random
+      Math.random=stream(793)
+      if(id==='blastKill') explode(g,{x:-1.6,z:18},7,430,'blast',emit)
+      else {
+        const offset=id==='skullHit'?0:id==='hitLeft'?-.74:.74
+        g.yaw=Math.atan2(offset,z-18)
+        g.pitch=Math.atan2((id==='skullHit'?2.54:1.55)-g.y,Math.hypot(offset,z-18))
+        shoot(g,false,emit)
+      }
+      if(!events.includes(guard?'steel':id==='blastKill'?'gib':'blood'))throw new Error('Review shot missed '+id+': '+events)
+      for(let elapsed=0;elapsed<age;elapsed+=1/120){
+        const dt=Math.min(1/120,age-elapsed)
+        pursuit(g,dt,emit)
+        fx.update(dt,0)
+        for(const v of g.run.fx)v.time+=dt
+      }
+      g.run.fx=g.run.fx.filter(v=>v.time<v.life)
+      Math.random=original
+      g.yaw=Math.atan2(tx-x,z-tz)
+      g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
+    }
   }
   for(const draw of cues)draw(g)
   camera.position.set(x,g.y,z)
@@ -132,6 +168,14 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  stance: [0, 23, 0, 18, 1.66],
+  hitLeft: [0, 23, 0, 18, 1.66],
+  hitRight: [0, 23, 0, 18, 1.66],
+  glanceGuard: [0, 23, 0, 18, 1.66],
+  stagger: [0, 23, 0, 18, 1.66],
+  skullHit: [0, 23, 0, 18, 1.66],
+  recovery: [0, 23, 0, 18, 1.66],
+  blastKill: [0, 23, 0, 18, 1.66],
   straight: [0, 18, 0, 0, 2.4],
   glance: [-19.7305, -16.8296, -32, -30, 2.4],
   glanceLow: [-19.7305, -16.8296, -32, -30, -3],

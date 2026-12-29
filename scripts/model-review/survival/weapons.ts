@@ -103,6 +103,7 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
       headshot,
       g.y + slope * range,
       force,
+      { x: shot.x, z: shot.z, slope, range, edge: target.edge },
     )
     factor *= falloff
     if (!--left) break

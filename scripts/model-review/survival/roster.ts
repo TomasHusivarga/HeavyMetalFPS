@@ -56,6 +56,7 @@ export function enemySlot(p: Point, id: number, kind: Species = 'razor') {
     hitAt: -1,
     fall: 0,
     wound: 1.4,
+    reaction: 1,
     twist: 0,
     knock: 0,
     recovery: 0,

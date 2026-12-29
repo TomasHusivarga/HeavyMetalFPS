@@ -2,7 +2,7 @@ import { clear, distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
 import { terrain } from './land.ts'
 import { drop, heal, tell } from './rewards.ts'
-import { levelY, type Source, tank } from './roster.ts'
+import { cast, levelY, type Source, tank } from './roster.ts'
 import { type Burst, difficulties } from './run.ts'
 
 export function burst(
@@ -128,19 +128,47 @@ function guarded(f: Foe, from: Point, source: Source, precision: boolean) {
   )
 }
 
-function recoil(f: Foe, from: Point, direct: boolean, force: number) {
-  const d = distance(f, from) || 1
-  const dx = (f.x - from.x) / d,
-    dz = (f.z - from.z) / d
-  f.knock = Math.atan2(dx, dz) - f.angle
-  f.twist = Math.sin(f.knock + f.id) * 0.8
+type Trajectory = Point & { range: number; edge: number; slope: number }
+export type Contact = Point & { dx: number; dz: number; slope: number; side: number }
+
+function contact(f: Foe, from: Point, y: number, precision: boolean, shot?: Trajectory) {
+  const { r, h } = cast[f.kind]
+  const radius = precision && f.kind === 'razor' ? 0.318 : r
+  const range = shot?.range ?? distance(f, from)
+  const dx = shot?.x ?? (range ? (f.x - from.x) / range : -Math.sin(f.angle))
+  const dz = shot?.z ?? (range ? (f.z - from.z) / range : -Math.cos(f.angle))
+  const edge = shot?.edge ?? 0
+  const side = Math.max(-1, Math.min(1, -edge / radius))
+  const depth = Math.min(range, radius * Math.sqrt(1 - side * side))
+  const slope = shot?.slope ?? 0
+  const center = levelY(f)
+  const height = Math.max(center - h * 0.48, Math.min(center + h * 0.48, y - depth * slope))
+  // Razor head depth and lateral offset are measured from its moving skull.
+  const lateral = edge + side * radius
+  const p: Contact = {
+    x: from.x + dx * (range - depth) - dz * lateral,
+    z: from.z + dz * (range - depth) + dx * lateral,
+    dx,
+    dz,
+    slope,
+    side,
+  }
+  return { p, height, center }
+}
+
+function recoil(f: Foe, from: Point, direct: boolean, force: number, p: Contact) {
+  f.knock = Math.atan2(p.dx, p.dz) - f.angle
+  f.twist = p.side
   if (!tank(f.kind) && !f.elite && (direct || force >= 8 || !f.hp)) {
     f.stun = f.killer === 'rush' ? 0.62 : direct ? 0.26 : 0.15
     f.charge = f.recovery = f.delay = f.speed = 0
   }
   const shove =
     (f.hp <= 0 ? 13 : force) * (f.kind === 'press' ? 0 : tank(f.kind) || f.elite ? 0.18 : 1)
-  if (shove > 0) f.push = point(dx * shove, dz * shove)
+  if (shove > 0) {
+    const d = distance(f, from) || 1
+    f.push = point(((f.x - from.x) / d) * shove, ((f.z - from.z) / d) * shove)
+  }
 }
 
 export function hit(
@@ -153,6 +181,7 @@ export function hit(
   precision = false,
   y = levelY(f),
   force = 4,
+  shot?: Trajectory,
 ) {
   if (f.hp <= 0 || !f.live || f.spawn > 0 || g.run.bossDown) return
   const armor = guarded(f, from, source, precision)
@@ -164,19 +193,21 @@ export function hit(
   if (source === 'support') r.autoDamage += dmg
   f.hitAt = f.age
   f.awake = true
-  f.wound = y - terrain(f)
+  const { p, height, center } = contact(f, from, y, precision, shot)
+  f.wound = height - terrain(f)
+  f.reaction = armor && f.hp ? 0.32 : precision ? 1.22 : 0.8 + (height - center) / cast[f.kind].h
   f.killer = source
   f.precision = precision
-  recoil(f, from, direct, force)
+  recoil(f, from, direct, force, p)
   if (direct) {
     g.hit = 0.19
     g.kill = f.hp === 0
   }
   if (armor && f.hp > 0) {
-    burst(g, 'spark', f, y, 0.85, 0.23)
-    if (direct) emit('steel', f, y)
-  } else if (direct || !f.hp) emit(f.hp ? 'blood' : 'gib', f, y)
-  else burst(g, 'spark', f, y, 0.34, 0.12)
+    burst(g, 'spark', p, height, 0.85, 0.23)
+    if (direct) emit('steel', p, height)
+  } else if (direct || !f.hp) emit(f.hp ? 'blood' : 'gib', p, height)
+  else burst(g, 'spark', p, height, 0.34, 0.12)
   if (!f.hp) down(g, f, emit)
 }
 export function explode(

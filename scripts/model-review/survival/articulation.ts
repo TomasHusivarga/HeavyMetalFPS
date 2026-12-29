@@ -1,8 +1,8 @@
 import { Quaternion as Q, type TransformNode, Vector3 as V } from '@babylonjs/core'
 import type { Foe } from '../house/rules'
-import { hinge, tread } from './gait'
-import { altitude, terrain } from './land'
-import { airborne, cast, levelY, type Species } from './roster'
+import { hinge, tread } from './gait.ts'
+import { altitude, terrain } from './land.ts'
+import { airborne, cast, levelY, type Species } from './roster.ts'
 
 type Part = ReturnType<typeof joint>
 function joint(node: TransformNode) {
@@ -150,12 +150,16 @@ export function articulation(root: TransformNode, kind: Species, height: number)
       y - (y - terrain(f)) * down + scale * (bob + 0.08 * twitch) - drop * cast[kind].h * 0.34,
       f.z,
     )
-    const pitch = -hurt * pull * Math.cos(f.knock) - rotation * fall * Math.cos(f.knock)
+    const tilt = hurt * pull + rotation * fall
+    const forward = Math.cos(f.knock)
+    const pitch = tilt * forward
+    motion.snap = -forward * hurt * (f.precision ? 1.24 : 0.51)
     const roll =
       (flight ? 0.104 * Math.sin(t * 1.6) : 0) +
-      f.twist * hurt * 0.29 +
-      fall * (0.34 * f.twist + Math.sin(f.knock) * 1.07)
-    Q.RotationYawPitchRollToRef(f.angle + f.twist * fall * 0.78, pitch, roll, spin)
+      f.twist * (hurt * 0.13 + fall * 0.24) -
+      tilt * Math.sin(f.knock)
+    const yaw = f.angle + f.twist * (hurt * pull * 0.83 + fall * 0.78)
+    Q.RotationYawPitchRollToRef(yaw, pitch, roll, spin)
     spin.multiplyToRef(baseQ, orientation)
     if (body) turn(body, 0, 0, 0, -down * height * 0.43)
     for (const leg of feet) leg(f, scale, strength, bob)
@@ -169,6 +173,7 @@ function initialMotion() {
     t: 0,
     age: 0,
     hurt: 0,
+    snap: 0,
     strength: 0,
     phase: 0,
     swing: 0,
@@ -184,7 +189,7 @@ function sampleMotion(motion: Motion, f: Foe, scale: number, reach: number) {
   const fold = clamp(f.fall * 1.35)
   motion.age = f.age
   motion.t = f.age * 2.7 + f.id * 2.14
-  motion.hurt = f.hitAt < 0 ? 0 : Math.max(0, 1 - (f.age - f.hitAt) / 0.28) ** 2
+  motion.hurt = f.hitAt < 0 ? 0 : f.reaction * Math.max(0, 1 - (f.age - f.hitAt) / 0.28) ** 2
   motion.strength = clamp(f.speed / 3.2)
   motion.phase = (f.walk / scale / reach) * Math.PI * 2
   motion.swing = Math.sin(motion.phase) * motion.strength
@@ -195,7 +200,7 @@ function sampleMotion(motion: Motion, f: Foe, scale: number, reach: number) {
 }
 const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined> = {
   razor: undefined,
-  snare(turn, { t, hurt, strength, phase, swing, lean, strike, prep, fall }) {
+  snare(turn, { t, hurt, snap, strength, phase, swing, lean, strike, prep, fall }) {
     turn(
       'Rib cage',
       0.19 * strength + 0.34 * strike - 0.24 * prep - 0.32 * hurt,
@@ -204,7 +209,7 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
     )
     turn(
       'Trap',
-      0.046 * Math.sin(t) - 0.158 * prep + 0.4 * strike - 0.31 * hurt,
+      0.046 * Math.sin(t) - 0.158 * prep + 0.4 * strike - 0.31 * snap,
       0.14 * Math.cos(t * 0.74),
       0.17 * prep,
     )
@@ -253,10 +258,10 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
     }
     turn('Broken restraint', 0.32 * swing + 0.1 * Math.sin(t * 2.3), 0, 0.22 * Math.sin(t))
   },
-  kiln(turn, { t, hurt, strength, swing, lean, strike, prep }) {
+  kiln(turn, { t, snap, strength, swing, lean, strike, prep }) {
     turn(
       'Breech • Skull',
-      -0.08 * Math.cos(t) + 0.08 * swing - 0.38 * prep + 0.19 * strike - 0.52 * hurt,
+      -0.08 * Math.cos(t) + 0.08 * swing - 0.38 * prep + 0.19 * strike - 0.52 * snap,
       0.19 * lean,
     )
     turn('Breech • Lower jaw', 0.14 + 0.095 * Math.sin(t * 1.4) + 0.52 * prep - 0.158 * strike)
@@ -268,8 +273,8 @@ const poses: Record<Species, ((turn: Turn, motion: Motion) => void) | undefined>
       0.12 * prep - 0.17 * strike,
     )
   },
-  razorwire(turn, { t, hurt, strike, prep, fall }) {
-    turn('Blind skull', 0.13 * Math.sin(t * 1.5) - 0.28 * prep + 0.38 * strike)
+  razorwire(turn, { t, hurt, snap, strike, prep, fall }) {
+    turn('Blind skull', 0.13 * Math.sin(t * 1.5) - 0.28 * prep + 0.38 * strike - 0.27 * snap)
     turn('Hooked spine', 0.25 * Math.cos(t * 2.2), 0.34 * Math.sin(t * 1.4), 0.15 * hurt)
     for (const i of [1, -1])
       turn(

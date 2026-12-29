@@ -1,7 +1,12 @@
 import { MeshBuilder as B, type Scene, Vector3 as V } from '@babylonjs/core'
-import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map'
+import type { Contact } from '../survival/damage'
+import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map.ts'
 import type { Emit, Game } from './rules'
-import { workshop } from './steel'
+import { workshop } from './steel.ts'
+
+function directed(p: Point): p is Contact {
+  return 'dx' in p && 'dz' in p && 'side' in p && 'slope' in p
+}
 export function impacts(scene: Scene) {
   const { mat } = workshop(scene)
   const red = mat('blood', '#630306'),
@@ -57,8 +62,15 @@ export function impacts(scene: Scene) {
       case 'steel':
       case 'slam': {
         const count = name === 'slam' ? 30 : 16
-        for (let j = 0; j < count; j++)
-          shard(p, y, true, false, j, -4 * Math.sin(g.yaw), 4 * Math.cos(g.yaw))
+        let x = -4 * Math.sin(g.yaw),
+          z = 4 * Math.cos(g.yaw)
+        if (directed(p)) {
+          const bounce = 2 * p.side * p.side - 1
+          const skim = 2 * p.side * Math.sqrt(1 - p.side * p.side)
+          x = 6 * (bounce * p.dx - skim * p.dz)
+          z = 6 * (bounce * p.dz + skim * p.dx)
+        }
+        for (let j = 0; j < count; j++) shard(p, y, true, false, j, x, z)
         return
       }
       case 'blood':
@@ -66,17 +78,31 @@ export function impacts(scene: Scene) {
         spray(g, p, y, name === 'gib')
     }
   }
+  function sprayOrigin(p: Point, yaw: number, y: number) {
+    if (directed(p))
+      return {
+        contact: p,
+        dx: p.dx,
+        dz: p.dz,
+        slope: Math.max(-1, Math.min(1, p.slope)),
+        angle: Math.atan2(p.dx, -p.dz),
+        height: y,
+      }
+    const dx = Math.sin(yaw),
+      dz = -Math.cos(yaw)
+    const contact = { x: p.x - 0.34 * dx, z: p.z - 0.34 * dz }
+    return { contact, dx, dz, slope: 0, angle: yaw, height: undefined }
+  }
   function spray(g: Game, p: Point, y: number, kill: boolean) {
-    const dx = Math.sin(g.yaw),
-      dz = -Math.cos(g.yaw)
+    const { contact, dx, dz, slope, angle, height } = sprayOrigin(p, g.yaw, y)
     const kick = kill ? 6.7 : 3.8
     const count = kill ? 48 : 16
-    const contact = { x: p.x - 0.34 * dx, z: p.z - 0.34 * dz }
     for (let j = 0; j < count; j++) {
       const force = j % 4 ? kick : -0.43 * kick
-      shard(contact, y, false, kill, j, dx * force, dz * force)
+      shard(contact, y, false, kill, j, dx * force, dz * force, slope * force)
     }
-    for (let j = 0; j < (kill ? 7 : 2); j++) stain(g, p, kill)
+    const countStains = kill ? 7 : 2
+    for (let j = 0; j < countStains; j++) stain(g, p, kill, angle, height, slope)
   }
   function shard(
     p: Point,
@@ -86,6 +112,7 @@ export function impacts(scene: Scene) {
     j: number,
     dx: number,
     dz: number,
+    dy = 0,
   ) {
     const s = sparks[index++ % sparks.length],
       size = metal ? 0.014 : Math.random() ** 1.5 * (kill ? 0.125 : 0.074) + 0.018
@@ -95,7 +122,7 @@ export function impacts(scene: Scene) {
     const width = metal ? size : size * 0.68
     s.m.scaling.set(width, width * 0.82, size * (metal ? 9 : 2.45))
 
-    s.v.set(dx + Math.random() * 9 - 4.5, Math.random() * 7 - 1, dz + Math.random() * 9 - 4.5)
+    s.v.set(dx + Math.random() * 9 - 4.5, dy + Math.random() * 7 - 1, dz + Math.random() * 9 - 4.5)
     s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
     s.m.rotation.y = Math.atan2(s.v.x, s.v.z)
     s.life = metal ? 0.14 + Math.random() * 0.18 : 1
@@ -129,50 +156,64 @@ export function impacts(scene: Scene) {
     m.scaling.set(0.01, 0.012, 0.01)
     m.isVisible = true
   }
-  function stainHeight(height: number, size: number) {
-    return size + Math.random() * (Math.min(height, 2) - 2 * size)
+  function stainHeight(height: number, size: number, impact: number | undefined, range: number) {
+    if (impact === undefined) return size + Math.random() * (Math.min(height, 2) - 2 * size)
+    return Math.max(size, Math.min(height - size, impact + (Math.random() - 0.5) * 0.18 * range))
   }
-  function stain(g: Game, p: Point, kill: boolean) {
-    const a = g.yaw + Math.random() - 0.5,
+  function face(wall: NonNullable<ReturnType<typeof receiver>>, x: number, z: number) {
+    const alongX = wall.w / 2 - Math.abs(x - wall.x)
+    const alongZ = wall.d / 2 - Math.abs(z - wall.z)
+    if (Math.min(alongX, alongZ) > 0.0001) return
+    const horizontal = alongX < alongZ
+    const floorY = 'y' in wall ? Number(wall.y) : 0
+    return { horizontal, edge: horizontal ? alongZ : alongX, floorY }
+  }
+  function receiver(g: Game, p: Point, hitX: number, hitZ: number) {
+    const touches = (b: Point & { w: number; d: number }) =>
+      Math.abs(hitX - b.x) <= b.w / 2 + 0.0001 && Math.abs(hitZ - b.z) <= b.d / 2 + 0.0001
+    if (field)
+      return field
+        .near(p)
+        .find(
+          (b) =>
+            touches(b) &&
+            field?.solid(b) &&
+            ['panel', 'crate', 'generator', 'trailer', 'foundation'].includes(b.kind),
+        )
+    return walls(g.power).find(
+      (b) => b.kind !== 'wall' && b.kind !== 'rail' && b.kind !== 'gate' && touches(b),
+    )
+  }
+  function stain(
+    g: Game,
+    p: Point,
+    kill: boolean,
+    yaw: number,
+    y: number | undefined,
+    slope: number,
+  ) {
+    const a = yaw + Math.random() - 0.5,
       x = Math.sin(a),
       z = -Math.cos(a),
-      r = ray(p, x, z, g.power),
+      r = field && y !== undefined ? field.trace(p, x, z, 4, 0, y, slope) : ray(p, x, z, g.power),
       hitX = p.x + x * r,
       hitZ = p.z + z * r
-    const wall =
-      r < 4
-        ? (field
-            ? field
-                .near(p)
-                .filter(
-                  (b) =>
-                    field?.solid(b) &&
-                    ['panel', 'crate', 'generator', 'trailer', 'foundation'].includes(b.kind),
-                )
-            : walls(g.power)
-          ).find(
-            (b) =>
-              b.kind !== 'wall' &&
-              b.kind !== 'rail' &&
-              b.kind !== 'gate' &&
-              Math.abs(hitX - b.x) <= b.w / 2 + 0.0001 &&
-              Math.abs(hitZ - b.z) <= b.d / 2 + 0.0001,
-          )
-        : undefined
+    if (r >= 4) return
+    const wall = receiver(g, p, hitX, hitZ)
     if (!wall) return
-    const d = r - (field?.near(p) ? 0.035 : 0.006)
+    const surface = face(wall, hitX, hitZ)
+    if (!surface) return
+    const { horizontal, edge, floorY } = surface
+    const impact = y === undefined ? undefined : y + r * slope - floorY
+    const offset = field ? 0.035 : 0.006
     const stain = stains[ink++ % stains.length]
     stain.diameter = 0
     stain.lift = false
     const m = stain.m
-    const horizontal = Math.abs(Math.abs(hitX - wall.x) - wall.w / 2) < 0.0001
-    const edge = horizontal
-      ? wall.d / 2 - Math.abs(hitZ - wall.z)
-      : wall.w / 2 - Math.abs(hitX - wall.x)
     const size = Math.max(0.008, Math.min(edge, wall.h / 2, Math.random() * (kill ? 0.54 : 0.27)))
     m.isVisible = true
-    const floorY = 'y' in wall ? Number(wall.y) : 0
-    m.position.set(p.x + x * d, floorY + stainHeight(wall.h, size), p.z + z * d)
+    const height = stainHeight(wall.h, size, impact, r)
+    m.position.set(hitX - x * offset, floorY + height, hitZ - z * offset)
     m.rotation.setAll(0)
     m.scaling.set(horizontal ? 0.045 : size, size * 1.6, horizontal ? size * 0.76 : 0.045)
   }
