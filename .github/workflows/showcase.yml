@@ -31,7 +31,9 @@ jobs:
           [[ "$DIGEST" =~ ^[0-9a-fA-F]{64}$ ]]
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern showcase.zip
           echo "$DIGEST  showcase.zip" | sha256sum --check
-          unzip showcase.zip index.html Dakka-Showcase.html showcase.js Pit-Razor.glb Black-Mass.glb House-Lights.html -d site
+          unzip showcase.zip index.html game.js Dakka-Showcase.html showcase.js Pit-Razor.glb Black-Mass.glb House-Lights.html \
+            stage/{roadie,cannon}.glb stage/{arch,canyon,crowd,material,panels}.png \
+            stage/{boots,riff}.mp3 stage/{shot,crash,iron,roar,scrape}.wav -d site
           mapfile -t media < <(unzip -Z1 showcase.zip | grep -E '^media/[a-z0-9-]+\.(glb|mp3)$')
           if (( ${#media[@]} )); then
             unzip showcase.zip "${media[@]}" -d site

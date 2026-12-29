@@ -8,6 +8,7 @@ import {
   TransformNode,
   Vector3 as V,
 } from '@babylonjs/core'
+import { binary } from './assets'
 import type { Finish } from './armory'
 import { muzzleBlast } from './muzzle'
 import type { Bracer } from './roadie'
@@ -102,11 +103,7 @@ export async function jawbreaker(
   right: Bracer,
   left: Bracer,
 ) {
-  const model = await ImportMeshAsync(
-    Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
-    scene,
-    { pluginExtension: '.glb' },
-  )
+  const model = await ImportMeshAsync(await binary(data), scene, { pluginExtension: '.glb' })
   const root = model.meshes[0] as Mesh
   root.parent = camera
   root.rotationQuaternion = null

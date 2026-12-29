@@ -1,4 +1,5 @@
 import { Color3, Mesh, MeshBuilder, type Scene, ShaderMaterial, Texture } from '@babylonjs/core'
+import { imageURI } from '../house/assets'
 
 const vertexSource = `
 precision highp float;
@@ -61,7 +62,7 @@ export function skydome(scene: Scene, source: string) {
     },
   )
   const tint = new Color3(1, 1, 1)
-  sky.setTexture('clouds', new Texture('data:image/png;base64,' + source, scene, false, false))
+  sky.setTexture('clouds', new Texture(imageURI(source), scene, false, false))
   sky.setColor3('tint', tint)
   sky.setColor3('haze', scene.fogColor)
   sky.setFloat('time', 0)

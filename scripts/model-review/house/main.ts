@@ -14,6 +14,7 @@ import { threats } from '../survival/threats'
 import { type Mode, navigation } from '../tour/menu'
 import { optionsMenu, preferences, viewAngle } from '../tour/preferences'
 import { armory } from './armory'
+import { binary } from './assets'
 import { weapon } from './gun'
 import { hall } from './hall'
 import { instruments } from './hud'
@@ -115,7 +116,7 @@ function choose(index: number) {
 
 function shuffle() {
   if (state !== 'draft' || !g.run) return
-  if (reroll(g.run)) draft.show(g.run)
+  if (reroll(g.run, g)) draft.show(g.run)
   else draft.exhausted()
 }
 
@@ -256,14 +257,17 @@ function advance(dt: number) {
   if (g.weapon === equip) equip = undefined
   tapped = reload = melee = interact = dodge = jump = false
 }
-async function razorBytes(source: string) {
-  if (!source.startsWith('Pit-Razor.glb?v='))
-    return Uint8Array.from(atob(source), (c) => c.charCodeAt(0))
-  const response = await fetch(source)
-  if (!response.ok) throw new Error('Pit Razor failed to load. Reload the page.')
-  return new Uint8Array(await response.arrayBuffer())
-}
-const { model, cannon, roadieBody, canyon, material, panels, arch, crowd, ...files } = window.house
+const {
+  model,
+  cannon,
+  roadie: roadieBody,
+  canyon,
+  material,
+  panels,
+  arch,
+  crowd,
+  ...files
+} = window.house
 window.house = {}
 const engine = new Engine(canvas, true)
 const sound = mix(files)
@@ -271,6 +275,9 @@ const nav = navigation(changeTrack, roadieBody)
 let razor: Promise<Uint8Array> | undefined
 let resized = false
 let fieldOfView = 1.12
+const loading = find('loading')
+const status = find('load-status')
+const meter = loading.querySelector('progress') as HTMLProgressElement
 
 function configure() {
   engine.setHardwareScalingLevel(100 / preferences.scale)
@@ -291,9 +298,13 @@ function changeTrack(next: Mode) {
   button.disabled = true
   button.hidden = false
   button.textContent = 'Loading…'
+  loading.hidden = false
+  status.textContent = 'Loading stage and crew'
+  meter.value = 1
   restart.hidden = true
   nav.select(mode)
   start().catch((e) => {
+    loading.hidden = true
     button.disabled = false
     button.textContent = 'Retry'
     button.onclick = () => changeTrack(next)
@@ -317,27 +328,38 @@ async function start() {
   const arena = mode === 'survival'
   camera.maxZ = arena ? 512 : 270
   camera.fov = 1.12
-  razor ??= razorBytes(model).catch((error) => {
+  razor ??= binary(model).catch((error) => {
     razor = undefined
     throw error
   })
-  const [room, bytes, monsters] = await Promise.all([
-    arena
-      ? festival(scene, canyon, material, panels, arch)
-      : hall(scene, canyon, material, panels, arch, crowd),
-    razor,
-    arena ? horde(scene, window.rack) : undefined,
-    sound.prepare(arena ? 'survival' : 0, window.rack),
+  async function completed<T>(task: Promise<T>) {
+    const result = await task
+    if (!scene.isDisposed) meter.value++
+    return result
+  }
+  const [room, bytes, monsters, finish, hero] = await Promise.all([
+    completed(
+      arena
+        ? festival(scene, canyon, material, panels, arch)
+        : hall(scene, canyon, material, panels, arch, crowd),
+    ),
+    completed(razor),
+    completed(arena ? horde(scene, window.rack) : Promise.resolve(undefined)),
+    completed(armory(scene, material)),
+    completed(roadie(scene, roadieBody)),
+    completed(Promise.all([sound.ready, sound.prepare(arena ? 'survival' : 0, window.rack)])),
   ])
-  const finish = await armory(scene, material),
-    hero = await roadie(scene, roadieBody),
-    gun = weapon(scene, camera, finish, hero.left),
-    jaw = await jawbreaker(scene, camera, cannon, finish, hero.right, hero.left),
-    fx = impacts(scene)
-  const razors = await spawn(scene, bytes, arena ? cast.razor.count : undefined)
+  status.textContent = 'Fitting the Roadie'
+  const gun = weapon(scene, camera, finish, hero.left)
+  const [jaw, razors] = await Promise.all([
+    jawbreaker(scene, camera, cannon, finish, hero.right, hero.left),
+    spawn(scene, bytes, arena ? cast.razor.count : undefined),
+  ])
+  const fx = impacts(scene)
   const cues = arena ? [salvage(scene), threats(scene), bursts(scene)] : []
   const air = atmosphere(scene, camera, arena)
-  await sound.ready
+  status.textContent = 'Lighting the stage'
+  meter.value++
   emit = (...e) => {
     fx.emit(g, ...e)
     sound.emit(g, ...e)
@@ -397,6 +419,8 @@ async function start() {
   render(0.016)
   await scene.whenReadyAsync()
   render(0.016)
+  meter.value = meter.max
+  loading.hidden = true
   button.disabled = false
   button.textContent = arena ? 'Start run' : 'Enter the pit'
   nav.ready()

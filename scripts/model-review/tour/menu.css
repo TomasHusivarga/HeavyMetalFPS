@@ -1,3 +1,26 @@
+#loading {
+  display: grid;
+  gap: .55em;
+  width: min(28em, 46vw);
+  margin-bottom: 3.2vh;
+  color: #ffba79;
+  font: bold clamp(12px,1vw,20px)/1.2 Consolas, monospace;
+  letter-spacing: .1em;
+}
+#loading progress {
+  appearance: none;
+  border: 1px solid #816450;
+  height: .75em;
+  width: 100%;
+  background: #100d0d;
+  transform: skewX(-12deg);
+  accent-color: #ff742a;
+}
+#loading progress::-webkit-progress-bar { background: #100d0d }
+#loading progress::-webkit-progress-value {
+  background: repeating-linear-gradient(90deg, transparent 0, transparent 16px, #1d0d0a 16px, #1d0d0a 19px),linear-gradient(90deg,#d83112,#ffc461);
+}
+#loading:not([hidden]) ~ #actions :disabled, #loading:not([hidden]) ~ #backstage :disabled { display: none }
 #backstage {
   display: flex;
   align-items: baseline;
@@ -64,6 +87,9 @@
 #rigs, #difficulty, #cards { display:grid; gap:clamp(6px,1vw,22px); grid-template-columns:repeat(3,minmax(0,1fr)) }
 #rigs { grid-template-columns:repeat(5,minmax(0,1fr)) }
 #cards { margin:3.1vh 0 2vh }
+@media (min-width: 571px) {
+  #cards:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
 :is(#rigs,#difficulty,#cards) button {
   --hot:#ffa44a;
   display:flex;

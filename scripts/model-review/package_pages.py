@@ -1,9 +1,14 @@
 from base64 import b64encode
 from hashlib import sha256
 from json import dumps, loads
-from re import fullmatch
 from pathlib import Path
+from re import fullmatch
 from zipfile import ZIP_DEFLATED, ZipFile
+
+
+def versioned(name, raw):
+    return f'{name}?v={sha256(raw).hexdigest()[:12]}'
+
 
 outputs = Path(__file__).resolve().parents[2] / 'outputs'
 site = outputs / 'showcase-pages'
@@ -13,8 +18,7 @@ script = files[1].read_bytes()
 entry = house.read_bytes()
 for path in files[2:]:
     model = (outputs / (path.stem.lower() + '-hd') / (path.stem + '-web.glb')).read_bytes()
-    version = sha256(model).hexdigest()[:12]
-    asset = f'{path.name}?v={version}'.encode()
+    asset = versioned(path.name, model).encode()
     if path.read_bytes() != model or asset not in script:
         raise ValueError(f'Rebuild showcase for {path.name}')
     if path.stem == 'Pit-Razor':
@@ -46,9 +50,46 @@ for key, spec in catalog.items():
     if not raw or rack[key] != f'data:{mime};base64,' + b64encode(raw).decode('ascii'):
         raise ValueError(f'Rebuild with the current {key}')
     filename = f'media/{key}{ext}'
-    rack[key] = f'{filename}?v={sha256(raw).hexdigest()[:12]}'
+    rack[key] = versioned(filename, raw)
     payloads[filename] = raw
-entry = prefix + header + dumps(rack, separators=(',', ':')).encode() + divider + tail
+bank, marker, tail = tail.partition(b';window.house=')
+embedded, seam, tail = tail.partition(b';</script>')
+if not marker or not seam:
+    raise ValueError('Missing stage media bank')
+stage = loads(embedded)
+approved = loads((outputs.parent / 'scripts/model-review/house/media.json').read_text(encoding='utf-8'))
+if set(stage) != {'model', *approved}:
+    raise ValueError('Rebuild for the current stage')
+for key, relative in approved.items():
+    media = (outputs / relative).resolve()
+    if (not fullmatch('[a-z0-9-]+', key) or media.suffix not in {'.png', '.mp3', '.wav', '.glb'}
+            or not media.is_relative_to(outputs)):
+        raise ValueError(f'Invalid stage media: {key}')
+    raw = media.read_bytes()
+    if not raw or stage[key] != b64encode(raw).decode('ascii'):
+        raise ValueError(f'Rebuild with the current stage asset {key}')
+    filename = f'stage/{key}{media.suffix}'
+    stage[key] = versioned(filename, raw)
+    payloads[filename] = raw
+
+opening, edge, tail = tail.partition(b'<script id="runtime">')
+runtime, end, closing = tail.partition(b'</script>')
+if not edge or not end or not runtime.startswith(b'/*! Babylon.js'):
+    raise ValueError('Missing game runtime')
+payloads['game.js'] = runtime
+engine = versioned('game.js', runtime).encode()
+fallback = (
+    b"document.getElementById('load-status').textContent='Download interrupted';"
+    b"const retry=document.getElementById('play');retry.disabled=false;"
+    b"retry.textContent='Retry';retry.onclick=()=>location.reload()"
+)
+entry = (prefix + header + dumps(rack, separators=(',', ':')).encode() + divider + bank + marker
+         + dumps(stage, separators=(',', ':')).encode() + seam + opening
+         + b'<script src="' + engine + b'" onerror="' + fallback + b'">' + end + closing)
+preload = (b'<link rel="preload" as="script" href="' + engine + b'">' +
+           b''.join(b'<link rel="preload" as="image" href="' + stage[key].encode() + b'">'
+                    for key in ('material', 'panels', 'arch', 'canyon')))
+entry = entry.replace(b'<title>', preload + b'<title>', 1)
 archive = outputs / 'showcase.zip'
 with ZipFile(archive, 'w', compression=ZIP_DEFLATED, compresslevel=2) as package:
     package.writestr('index.html', entry)

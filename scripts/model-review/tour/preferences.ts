@@ -81,6 +81,7 @@ export function optionsMenu(onChange: () => void) {
   }
   write(read())
   use()
+  open.disabled = false
 }
 
 export function viewAngle(fov: number) {

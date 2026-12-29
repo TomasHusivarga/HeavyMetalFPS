@@ -1,0 +1,39 @@
+import re
+from hashlib import sha256
+from pathlib import Path
+from unittest import TestCase, main
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "outputs"
+
+
+class SurvivalPackage(TestCase):
+    def test_versioned_runtime_has_an_immediate_loading_screen(self):
+        with ZipFile(OUT / "showcase.zip") as archive:
+            shell = archive.read("index.html")
+            self.assertLess(len(shell), 1024 * 1024, "Keep binary resources outside the opening page")
+            self.assertIn(b'id="loading"', shell)
+            self.assertLess(shell.index(b'id="loading"'), shell.index(b'src="game.js?'))
+            self.assertIn(b"Babylon.js", archive.read("game.js"))
+            self.assertNotIn(b"data:model/gltf-binary;base64,", shell)
+            for path in archive.namelist():
+                if path == "game.js" or path.startswith(("stage/", "media/")):
+                    digest = sha256(archive.read(path)).hexdigest()[:12]
+                    self.assertIn(f"{path}?v={digest}".encode(), shell, path)
+            urls = re.findall(rb'(?:media|stage)/[\w-]+\.\w+\?v=[0-9a-f]{12}', shell)
+            for url in urls:
+                self.assertIn(url.split(b"?")[0].decode(), archive.namelist())
+            self.assertNotIn(b"stage/roadie.glb", archive.read("game.js"))
+            self.assertLess(archive.getinfo("index.html").compress_size, 500_000)
+
+    def test_portable_file_keeps_its_own_models(self):
+        game = (OUT / "browser-demo/House-Lights.html").read_bytes()
+        self.assertIn(b"data:model/gltf-binary;base64,", game)
+        self.assertNotIn(b'src="game.js?', game)
+        self.assertNotIn(b"stage/roadie.glb?", game)
+
+
+if __name__ == "__main__":
+    main()

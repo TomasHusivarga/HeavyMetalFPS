@@ -1,14 +1,9 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { archiveRoot, catalog, serveArchive } from './encore-archive.mjs'
 import { backgroundPage, openGame } from './background-page.mjs'
 
 const live = process.argv.find((s) => s.startsWith('https://'))
-const catalog = JSON.parse(readFileSync('scripts/model-review/tour/catalog.json', 'utf8'))
-const assets = new Set(
-  Object.entries(catalog).map(([id, spec]) => 'media/' + id + (spec.kind ? '.mp3' : '.glb')),
-)
-const origin = new URL(live ?? 'https://offline.invalid/HeavyMetalFPS/')
+const origin = new URL(live ?? archiveRoot)
 const entry = new URL('House-Lights.html', origin)
 entry.search = origin.search || '?qa=package'
 entry.hash = 'lite'
@@ -21,36 +16,7 @@ try {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (req) => requests.push(req.url()))
-  if (!live) {
-    await page.route('**/*', (route) => {
-      const url = new URL(route.request().url())
-      const path = url.pathname.slice(origin.pathname.length) || 'index.html'
-      if (
-        url.origin !== origin.origin ||
-        !url.pathname.startsWith(origin.pathname) ||
-        (!['index.html', 'House-Lights.html', 'Pit-Razor.glb'].includes(path) && !assets.has(path))
-      )
-        return route.abort()
-      const body = execFileSync(
-        'python',
-        [
-          '-B',
-          '-c',
-          "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile('outputs/showcase.zip').read(sys.argv[1]))",
-          path,
-        ],
-        { maxBuffer: 96 * 1024 * 1024, windowsHide: true },
-      )
-      return route.fulfill({
-        body,
-        contentType: path.endsWith('html')
-          ? 'text/html; charset=utf-8'
-          : path.endsWith('.mp3')
-            ? 'audio/mpeg'
-            : 'model/gltf-binary',
-      })
-    })
-  }
+  if (!live) await serveArchive(page)
   await openGame(page, entry.href)
   const ready = () => page.locator('#play:enabled').waitFor({ timeout: 120000 })
   await ready()
@@ -60,9 +26,18 @@ try {
     await page.locator('#story').textContent(),
   )
   assert.equal(page.url(), `${origin.origin + origin.pathname + entry.search}#lite`)
+  assert.ok(await page.locator('#loading').isHidden())
+  assert.ok(
+    !requests.some((u) => u.includes('/media/press.glb')),
+    'House Lights should skip the horde',
+  )
+  assert.ok(requests.some((u) => /\/stage\/crowd\.png\?v=[0-9a-f]{12}$/.test(u)))
+  assert.equal(requests.filter((u) => /\/game\.js\?v=[0-9a-f]{12}$/.test(u)).length, 1)
   assert.equal(await page.locator('#models').getAttribute('href'), 'Dakka-Showcase.html')
   await page.locator('#tracks').click()
+  await page.locator('#loading').waitFor()
   await ready()
+  assert.ok(await page.locator('#loading').isHidden())
   assert.equal(await page.locator('#play').textContent(), 'Start run', errors.join('\n'))
   await page.locator('#armory').click()
   for (const id of ['snare', 'press', 'roadie']) {

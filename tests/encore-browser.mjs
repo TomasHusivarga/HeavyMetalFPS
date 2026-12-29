@@ -2,16 +2,19 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { route, ticks } from './encore-route.mjs'
 import { explore } from './encore-explore.mjs'
 
 const lite = process.argv.includes('--lite')
 const full = process.argv.includes('--full')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
-const origin = live ?? pathToFileURL('outputs/browser-demo/House-Lights.html').href
+const packed = !live && process.argv.includes('--package')
+const origin =
+  live ?? (packed ? archiveRoot : pathToFileURL('outputs/browser-demo/House-Lights.html').href)
 const out =
   'outputs/qa/encore/' +
-  (live ? 'live-' : '') +
+  (live ? 'live-' : packed ? 'package-' : '') +
   (lite ? 'lite' : 'play') +
   (process.argv.includes('--explore') ? '-explore' : '')
 mkdirSync(out, { recursive: true })
@@ -180,6 +183,7 @@ async function detour() {
 }
 
 try {
+  if (packed) await serveArchive(page)
   const start = performance.now()
   await openGame(page, origin + (lite ? '#lite' : ''))
   await page.waitForFunction(() => !document.querySelector('#play').disabled, null, {

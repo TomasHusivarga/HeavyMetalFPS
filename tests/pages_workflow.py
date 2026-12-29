@@ -24,8 +24,16 @@ class PagesWorkflow(unittest.TestCase):
         public = {
             "index.html", "Dakka-Showcase.html", "showcase.js", "House-Lights.html",
             "Pit-Razor.glb", "Black-Mass.glb", "media/iron-2.glb", "media/riff.mp3",
+            "game.js", "stage/roadie.glb", "stage/cannon.glb", "stage/arch.png",
+            "stage/canyon.png", "stage/crowd.png", "stage/panels.png", "stage/material.png",
+            "stage/riff.mp3", "stage/boots.mp3", "stage/shot.wav", "stage/crash.wav",
+            "stage/iron.wav", "stage/roar.wav", "stage/scrape.wav",
         }
-        private = {"qa/model.glb", "media/design.png", "media/private/file.glb", "source.zip"}
+        private = {
+            "qa/model.glb", "media/design.png", "media/private/file.glb", "source.zip",
+            "stage/debug.glb", "stage/concept.png", "stage/boots.wav", "stage/test.js",
+            "test.js", "stage/reference.mp3",
+        }
         with tempfile.TemporaryDirectory(dir=cache) as folder:
             with ZipFile(Path(folder) / "showcase.zip", "w") as archive:
                 for path in public | private:

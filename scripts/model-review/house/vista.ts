@@ -9,6 +9,7 @@ import {
   Vector3 as V,
   VertexData,
 } from '@babylonjs/core'
+import { imageURI } from './assets'
 import type { Shop } from './steel'
 
 export function stampedSteel(shop: Shop, plate: Mat) {
@@ -53,11 +54,10 @@ export async function landscape(
 ) {
   const { paint, mat, box, rod } = shop
   const img = new Image()
-  img.src = `data:image/png;base64,${atlas}`
-  await img.decode()
+  img.src = imageURI(atlas)
   const sheets = new Image()
-  sheets.src = `data:image/png;base64,${panels}`
-  await sheets.decode()
+  sheets.src = imageURI(panels)
+  await Promise.all([img.decode(), sheets.decode()])
   function surface(name: string, index: number, tint: string, u = 1, v = 1, source = img) {
     const m = mat(name, tint)
     const w = source.width / 2,
@@ -91,7 +91,7 @@ export async function landscape(
     )
     const sky = mat('Ash clouds', '#000000')
     sky.disableLighting = true
-    sky.emissiveTexture = new Texture(`data:image/png;base64,${canyon}`, scene, false, false)
+    sky.emissiveTexture = new Texture(imageURI(canyon), scene, false, false)
     dome.material = sky
     dome.applyFog = false
     dome.infiniteDistance = true

@@ -1,9 +1,10 @@
 import { type Scene, type StandardMaterial, Texture } from '@babylonjs/core'
+import { imageURI } from './assets'
 import { workshop } from './steel'
 
 export async function armory(scene: Scene, atlas: string) {
   const patina = new Image()
-  patina.src = `data:image/png;base64,${atlas}`
+  patina.src = imageURI(atlas)
   await patina.decode()
   const { paint } = workshop(scene)
   const reflection = paint('stage reflections', 512, 256, (c) => {

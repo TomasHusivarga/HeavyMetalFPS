@@ -6,6 +6,7 @@ import {
   Vector3 as V,
   VertexData,
 } from '@babylonjs/core'
+import { imageURI } from './assets'
 import { type Block, elevation, gantry } from './map'
 import type { Shop } from './steel'
 import type { Surfaces } from './vista'
@@ -41,7 +42,7 @@ export function drape(scene: Scene, x: number, cloth: Surfaces['chain']) {
 }
 export function stageFront(scene: Scene, shop: Shop, s: Surfaces, arch: string, braced = true) {
   const skin = shop.mat('Cast iron', '#696260')
-  const face = new Texture(`data:image/png;base64,${arch}`, scene)
+  const face = new Texture(imageURI(arch), scene)
   face.hasAlpha = true
   skin.diffuseTexture = face
   skin.backFaceCulling = false
@@ -122,7 +123,7 @@ export function tourPass(shop: Shop, s: Surfaces, root: Mesh) {
 }
 export function ghosts(scene: Scene, shop: Shop, src: string) {
   const mat = shop.mat('Lost audience', '#ffffff')
-  const tex = new Texture(`data:image/png;base64,${src}`, scene)
+  const tex = new Texture(imageURI(src), scene)
   tex.hasAlpha = true
   mat.emissiveTexture = tex
   mat.diffuseTexture = tex

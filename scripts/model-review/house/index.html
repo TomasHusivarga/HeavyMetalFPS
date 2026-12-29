@@ -62,6 +62,10 @@
 <small id="tag"><strong>Dead Air</strong><span id="track">The Pit</span></small>
 <h1>Survival</h1>
 <p id="story">Twelve waves. Eight minutes. Then the Last Press.</p>
+<div id="loading" role="status">
+ <span id="load-status">Starting the engine</span>
+ <progress aria-label="Loading the game" max="9" value="0"></progress>
+</div>
 <div id="actions">
  <button id="play" disabled>Loading…</button>
  <button id="loadout" aria-haspopup="dialog" disabled>Loadout</button>
@@ -70,7 +74,7 @@
 <nav id="backstage" aria-label="Game menu">
  <button id="tracks" disabled>House Lights</button>
  <button id="armory" disabled>Armory &amp; sound</button>
- <button id="options" aria-haspopup="dialog">Settings</button>
+ <button id="options" aria-haspopup="dialog" disabled>Settings</button>
  <a id="models" href="Dakka-Showcase.html">Model showcase</a>
 </nav>
 <footer><span><b>WASD</b> Move</span><span><b>Shift</b> Sprint</span><span><b>Q</b> Rush</span><span><b>Space</b> Jump</span><span><b>C</b> Crouch</span><span><b>LMB / RMB</b> Fire / Aim</span><span><b>1 / 2</b> Jawbreaker / Shotgun</span><span><b>R</b> Reload</span><span><b>F</b> Bash</span><span><b>E</b> Use</span><span><b>M</b> Audio</span><span><b>Esc</b> Pause</span></footer></div>
@@ -113,4 +117,5 @@
  <div id="cards"></div>
  <footer id="reward-hint"></footer>
 </dialog>
-<script>/*BUILD*/</script></html>
+<script id="assets">/*ASSETS*/</script>
+<script id="runtime">/*BUILD*/</script></html>

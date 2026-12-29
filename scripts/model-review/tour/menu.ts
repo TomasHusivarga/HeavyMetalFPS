@@ -1,4 +1,5 @@
 import type { Game } from '../house/rules'
+import { modelURI } from '../house/assets'
 import { gear, rigs, supports, type Support } from '../survival/gear'
 import { difficulties, formatTime, type Difficulty } from '../survival/run'
 import { insignia } from '../survival/insignia'
@@ -117,7 +118,7 @@ export function navigation(load: (mode: Mode) => void, body: string) {
   browse.onclick = () => load(mode === 'survival' ? 'house' : 'survival')
   locker.onclick = () => {
     veil.inert = true
-    openLocker({ ...window.rack, roadie: 'data:model/gltf-binary;base64,' + body }, () => {
+    openLocker({ ...window.rack, roadie: modelURI(body) }, () => {
       veil.inert = false
       locker.focus({ preventScroll: true })
     })

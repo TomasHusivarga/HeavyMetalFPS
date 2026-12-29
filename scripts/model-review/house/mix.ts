@@ -1,5 +1,6 @@
 import type { Emit, EventName, Foe, Game } from './rules'
 import { score } from './score'
+import { binary } from './assets'
 
 const beds = [
   ['stadium-wind'],
@@ -57,12 +58,11 @@ export function mix(
   output.gain.value = 10 ** (-headroomDb / 20)
   bus.connect(compress).connect(output).connect(ctx.destination)
   const samples = new Map<string, AudioBuffer>()
-  const ready = Promise.all(
-    Object.entries(files).map(async ([name, data]) => {
-      const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
-      samples.set(name, await ctx.decodeAudioData(bytes.buffer))
-    }),
-  )
+  const loadCore = async ([name, source]: [string, string]) => {
+    if (samples.has(name)) return
+    const bytes = await binary(source)
+    samples.set(name, await ctx.decodeAudioData(bytes.buffer))
+  }
   const backing = ctx.createGain(),
     world = ctx.createGain()
   backing.connect(world).connect(bus)
@@ -475,7 +475,9 @@ export function mix(
     }
   }
   return {
-    ready,
+    get ready() {
+      return Promise.all(Object.entries(files).map(loadCore))
+    },
     levels,
     prepare,
     draft,

@@ -10,6 +10,7 @@ import {
   TransformNode,
   Vector3 as V,
 } from '@babylonjs/core'
+import { binary } from './assets'
 import { joint, rotated, rotation } from '../joints'
 import { groundShade } from './ground-shade'
 import { elevation, liftDrop, move, onLift } from './map'
@@ -217,11 +218,7 @@ function socket(meshes: AbstractMesh[], rig: Skeleton, side: string, edge: Direc
 export type Bracer = ReturnType<typeof socket>
 
 export async function roadie(scene: Scene, data: string) {
-  const asset = await ImportMeshAsync(
-    Uint8Array.from(atob(data), (c) => c.charCodeAt(0)),
-    scene,
-    { pluginExtension: '.glb' },
-  )
+  const asset = await ImportMeshAsync(await binary(data), scene, { pluginExtension: '.glb' })
   const rig = asset.skeletons[0]
   const root = asset.meshes[0]
   const parts = asset.meshes.filter((m) => m instanceof Mesh && m.getTotalVertices())

@@ -23,20 +23,9 @@ for (const [id, { path, kind, title }] of Object.entries(catalog)) {
   rack[id] = `data:${mime};base64,${read(path)}`
   if (kind) sounds[id] = { kind, title }
 }
-const files = {
-  arch: read('concepts/house-lights/rebuild-01/iron-arch.png'),
-  panels: read('concepts/house-lights/rebuild-01/panels.png'),
-  crowd: read('concepts/house-lights/rebuild-01/apparition.png'),
-  roadieBody: read('roadie/Roadie.glb'),
-  cannon: read('roadie/jawbreaker.glb'),
-  canyon: read('concepts/house-lights/rebuild-01/ash-sky.png'),
-  material: read('concepts/house-lights/material.png'),
-  model: read('pit-razor-hd/Pit-Razor-web.glb'),
-  riff: read('roadie/sound/score.mp3'),
-  boots: read('roadie/sound/boots.mp3'),
-}
-for (const id of ['shot', 'crash', 'iron', 'roar', 'scrape'])
-  files[id] = read(`black-mass/motion/foley/source/${id}.wav`)
+const media = JSON.parse(readFileSync(resolve(dir, 'media.json'), 'utf8'))
+const files = { model: read('pit-razor-hd/Pit-Razor-web.glb') }
+for (const [id, path] of Object.entries(media)) files[id] = read(path)
 const license = readFileSync(resolve(dir, '../node_modules/@babylonjs/core/license.md'), 'utf8')
 const style = [
   'hud.css',
@@ -50,9 +39,15 @@ const style = [
   .replace('FONT_DATA', read('roadie/stage-iron.woff2'))
   .replace('WEAR_DATA', read('roadie/trim.webp'))
 const source = readFileSync(resolve(dir, 'index.html'), 'utf8').replace('/*IRON*/', () => style)
-const html = source.replace(
-  '/*BUILD*/',
-  () =>
-    `/*! Babylon.js\n${license}\n*/\nwindow.rack=${JSON.stringify(rack)};window.sounds=${JSON.stringify(sounds).replaceAll('<', '\\u003c')};window.house=${JSON.stringify(files)};${bundle.outputFiles[0].text.replaceAll('</script', '<\\/script')}`,
-)
+const html = source
+  .replace(
+    '/*ASSETS*/',
+    () =>
+      `window.rack=${JSON.stringify(rack)};window.sounds=${JSON.stringify(sounds).replaceAll('<', '\\u003c')};window.house=${JSON.stringify(files)};`,
+  )
+  .replace(
+    '/*BUILD*/',
+    () =>
+      `/*! Babylon.js\n${license}\n*/\n${bundle.outputFiles[0].text.replaceAll('</script', '<\\/script')}`,
+  )
 writeFileSync(resolve(dest, 'House-Lights.html'), html)

@@ -1,0 +1,16 @@
+{
+  "arch": "concepts/house-lights/rebuild-01/iron-arch.png",
+  "panels": "concepts/house-lights/rebuild-01/panels.png",
+  "crowd": "concepts/house-lights/rebuild-01/apparition.png",
+  "roadie": "roadie/Roadie.glb",
+  "cannon": "roadie/jawbreaker.glb",
+  "canyon": "concepts/house-lights/rebuild-01/ash-sky.png",
+  "material": "concepts/house-lights/material.png",
+  "riff": "roadie/sound/score.mp3",
+  "boots": "roadie/sound/boots.mp3",
+  "shot": "black-mass/motion/foley/source/shot.wav",
+  "crash": "black-mass/motion/foley/source/crash.wav",
+  "iron": "black-mass/motion/foley/source/iron.wav",
+  "roar": "black-mass/motion/foley/source/roar.wav",
+  "scrape": "black-mass/motion/foley/source/scrape.wav"
+}
