@@ -108,6 +108,7 @@ export function atmosphere(scene: Scene, camera: FreeCamera, wide = false) {
   const caps = engine.getCaps()
   for (const m of scene.materials)
     if (m instanceof StandardMaterial && !m.disableLighting) m.maxSimultaneousLights = 8
+  scene.shadowsEnabled = false
   if ((engine as Engine).webGLVersion < 2 || !caps.textureFloatRender) return () => {}
   let update: ReturnType<typeof effects> | undefined
   return (g: Game, simple = location.hash === '#lite') => {
