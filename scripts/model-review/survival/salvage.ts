@@ -190,45 +190,105 @@ function pyroDrum({ body, lamp, shop, batch }: Batches) {
   return batch('Pyro fuel', barrels.length)
 }
 
-const segments = 40
-function backline({ body, lamp, shop, batch }: Batches) {
-  const { box, pipe, ring } = shop
+function ampFrame({ body, shop }: Batches) {
+  const { box, pipe, quad } = shop
   pipe(body, [0, 0, 0], [0, 0.18, 0], 1.53, 1.46, rubber, 16)
-  box(body, 0, 0.77, 0, 2.26, 1.26, 1.02, '#282535')
-  box(body, 0, 1.46, 0, 2.36, 0.16, 1.11, steel)
-  for (const side of sides) {
-    box(body, side * 1.12, 0.8, 0, 0.12, 1.33, 1.09, brass)
-    for (const col of sides) {
-      const x = col * 0.53
-      pipe(body, [x, 0.76, side * 0.51], [x, 0.76, side * 0.58], 0.48, 0.46, steel, 16)
-      pipe(body, [x, 0.76, side * 0.59], [x, 0.76, side * 0.57], 0.413, 0.18, rubber, 16)
-      pipe(body, [x, 0.76, side * 0.59], [x, 0.76, side * 0.68], 0.18, 0.13, '#685854', 12)
-      ring(body, x, 0.76, side * 0.59, 0.37, 0.036, '#56505b')
-    }
-    for (let i = -4; i <= 4; i++)
-      pipe(
-        body,
-        [i * 0.216, 1.42, side * 0.56],
-        [i * 0.216, 1.42, side * 0.615],
-        0.055,
-        0.046,
-        rubber,
-      )
+  box(body, 0, 0.82, 0, 2.12, 1.28, 0.76, '#482528', 1.4)
+  const rim: Vec[] = [
+    [-1.06, 0.18, 0.47],
+    [1.06, 0.18, 0.47],
+    [1.18, 0.3, 0.47],
+    [1.18, 1.42, 0.47],
+    [1.06, 1.505, 0.47],
+    [-1.06, 1.505, 0.47],
+    [-1.18, 1.42, 0.47],
+    [-1.18, 0.3, 0.47],
+  ]
+  const lip = rim.map(
+    ([x, y]): Vec => [x - Math.sign(x) * 0.075, y < 0.8 ? y + 0.055 : y - 0.055, 0.555],
+  )
+  const seat = lip.map(([x, y]): Vec => [x * 0.95, 0.86 + (y - 0.86) * 0.94, 0.37])
+  for (let i = 0; i < rim.length; i++) {
+    const j = (i + 1) % rim.length
+    const [x, y, z] = rim[i]
+    const [u, v] = rim[j]
+    quad(body, [x, y, -z], [u, v, -z], rim[j], rim[i], i % 2 ? steel : '#682c21', 1, 0.7)
   }
-  const consoleBase = batch('Backline', altars.length)
-  for (const side of sides)
-    for (const col of sides) {
-      ring(lamp, col * 0.53, 0.76, side * 0.614, 0.43, 0.031, electric)
-      pipe(
-        lamp,
-        [col * 0.53, 0.76, side * 0.68],
-        [col * 0.53, 0.76, side * 0.7],
-        0.115,
-        0.115,
-        '#c7ffff',
-        12,
+  for (const yaw of [0, Math.PI]) {
+    shop.at(0, 0, 0, yaw)
+    for (const [x, z, length] of [
+      [-1.024, 0.21, 0.23],
+      [-0.977, 0.32, 0.12],
+      [0.951, 0.11, 0.33],
+    ]) {
+      quad(
+        body,
+        [x, 1.507, z + length],
+        [x + 0.044, 1.507, z + length],
+        [x + 0.081, 1.507, z],
+        [x + 0.073, 1.507, z + 0.036],
+        steel,
+        0.032,
+        0.18,
+        0.65,
       )
     }
+    for (let i = 0; i < rim.length; i++) {
+      const j = (i + 1) % rim.length
+      quad(body, rim[i], rim[j], lip[j], lip[i], i % 2 ? brass : steel, 1, 0.08, 0.55)
+      quad(body, lip[i], lip[j], seat[j], seat[i], '#554644', 1, 0.13)
+    }
+  }
+  shop.at(0, 0, 0)
+}
+
+const segments = 40
+function backline(batches: Batches) {
+  const { body, lamp, shop, batch } = batches
+  const { box, pipe, ring } = shop
+  ampFrame(batches)
+  for (const yaw of [0, Math.PI]) {
+    shop.at(0, 0, 0, yaw)
+    box(body, 0, 1.35, 0.417, 2.05, 0.19, 0.11, '#d58a45', 1.2)
+    box(body, 0, 1.35, 0.478, 0.43, 0.136, 0.032, rubber)
+    for (const col of sides) {
+      const x = col * 0.52
+      const driver = (z: number): Vec => [x, 0.76, z]
+      pipe(body, driver(0.375), driver(0.48), 0.493, 0.47, steel, 20, false)
+      pipe(body, driver(0.48), driver(0.5), 0.47, 0.39, '#584d46', 20, false)
+      pipe(body, driver(0.5), driver(0.39), 0.39, 0.155, '#363540', 20, false)
+      pipe(body, driver(0.389), driver(0.505), 0.16, 0.116, brass, 12)
+      for (const row of [-3, -2, -1, 1, 2, 3]) {
+        const dy = row * 0.116
+        const width = 2 * Math.sqrt(0.469 ** 2 - dy ** 2)
+        box(body, x, 0.76 + dy, 0.512, width, 0.033, 0.066, '#857976', 0.8)
+      }
+      for (const offset of [0.35, 0.59, 0.83]) {
+        const knob = col * offset
+        pipe(body, [knob, 1.35, 0.47], [knob, 1.35, 0.54], 0.079, 0.062, rubber)
+        box(body, knob, 1.38, 0.542, 0.018, 0.058, 0.012, '#fff0bd')
+      }
+    }
+  }
+  shop.at(0, 0, 0)
+  for (const side of sides) {
+    box(body, side * 0.74, 1.507, 0, 0.42, 0.008, 0.61, rubber)
+    for (let i = -2; i <= 2; i++)
+      box(body, side * 0.74, 1.515, i * 0.106, 0.36, 0.012, 0.052, steel)
+  }
+  pipe(body, [0, 1.5, 0], [0, 1.515, 0], 0.448, 0.425, rubber, 24)
+  pipe(body, [0, 1.514, 0], [0, 1.533, 0], 0.265, 0.225, brass, 16)
+  box(body, 0, 1.534, 0, 0.045, 0.011, 0.29, rubber)
+  const consoleBase = batch('Backline', altars.length)
+  for (const side of sides) {
+    for (let i = -2; i <= 2; i++)
+      box(lamp, i * 0.072, 1.35, side * 0.5, 0.048, 0.082, 0.016, electric)
+    for (const col of sides) {
+      const driver = (z: number): Vec => [col * 0.52, 0.76, side * z]
+      pipe(lamp, driver(0.494), driver(0.505), 0.46, 0.407, electric, 24, false)
+      pipe(lamp, driver(0.504), driver(0.518), 0.096, 0.09, '#c7ffff', 12)
+    }
+  }
   ring(lamp, 0, 0.18, 0, 1.44, 0.05, electric, 24, true)
   const ready = batch('Amp driver lights', altars.length)
   for (let i = 0; i < segments; i++) {
@@ -239,6 +299,7 @@ function backline({ body, lamp, shop, batch }: Batches) {
   const radius = batch('Hold perimeter', altars.length)
   box(lamp, 0, 0.083, 8, 1.08, 0.05, 0.22, '#76fcff')
   box(lamp, 0, 0.202, 1.36, 0.166, 0.057, 0.105, '#76fcff')
+  box(lamp, 0, 1.525, 0.346, 0.041, 0.025, 0.092, '#76fcff')
   const meter = batch('Charge', segments * altars.length)
   return { consoleBase, ready, radius, meter }
 }
