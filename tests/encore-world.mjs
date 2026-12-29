@@ -62,6 +62,23 @@ window.begin=async function(withRazor){
      const full=read(a)
      if(!full.every((l,i)=>l[9]>half[i][9]&&half[i][9]>down[i][9]))throw Error('No current from amp '+a.zone)
    }
+   for(const stage of g.run.stages){
+     const down=read(stage)
+     stage.slot=0
+     const active=read(stage)
+     stage.slot=-1
+     stage.claimed=true
+     const dim=read(stage)
+     for(const [i,l] of active.entries()) {
+       const [x,y,z,dx,dy,dz]=l
+       const toFloor=(terrain(stage)-y)/dy
+       const contact={x:x+dx*toFloor,z:z+dz*toFloor}
+       if(toFloor<5||toFloor>14||Math.hypot(contact.x-stage.x,contact.z-stage.z)>6.7)throw Error('Beam misses '+stage.name)
+       if(!(l[9]>down[i][9] && down[i][9]>dim[i][9]))throw Error('Lighting ignores '+stage.name)
+       const lens=new Ray(new V(x,y,z),new V(-dx,-dy,-dz),.2)
+       if(!scene.meshes.some(m=>m.material?.name==='Lamp filament'&&m.intersects(lens).hit))throw Error('Detached lamp at '+stage.name)
+     }
+   }
    return {hues:hues.size, count:spots.length, extra:scene.lights.length-count,start,end:read({x:0,z:27})}
  }
  window.castIron=()=>{
@@ -238,6 +255,20 @@ window.begin=async function(withRazor){
     g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
     Math.random=original
   }
+  if (id.startsWith('hammer') || id.startsWith('rail')) {
+    const site = g.run.stages.find(s=>s.id===(id.startsWith('hammer')?'hammer':'split'))
+    site.claimed=time<0
+    if(time>0) {
+      Object.assign(g.player,{x:site.x,z:site.z})
+      g.y=terrain(site)+2.74
+      Object.assign(g.run,{pack:1,spawnTimer:30})
+      g.run.cooldown.driver=30
+      for(let i=0;i<Math.round(120*time);i++) fight(g,{use:i===0},false,1/120,()=>{})
+      if (site.slot<0) throw new Error('Failed to call champion')
+      Object.assign(g.player,{x,z})
+      g.y=terrain(g.player)+height
+    }
+  }
   razors?.(g,1/60)
   for(const draw of cues)draw(g)
   camera.position.set(x,g.y,z)
@@ -254,6 +285,15 @@ window.begin=async function(withRazor){
   const visible=scene.getActiveMeshes().length
   const draws=(engine._drawCalls?.current??0)-before
   const gl=canvas.getContext('webgl2')
+  if ((id==='hammerSite'||id==='railSite') && scene.postProcessesEnabled) {
+    const mist=scene.postProcesses.find(p=>p?.name==='Foundry')
+    if(mist){
+      const program=mist.getEffect().getPipelineContext().program
+      const [r,g,b]=gl.getUniform(program,gl.getUniformLocation(program,'mistColor'))
+      if (id==='hammerSite' ? r<=g||g<=b : b<=g||g<=r)
+        throw new Error(id+' beam hue disagrees with its lamp: '+[r,g,b])
+    }
+  }
   return {visible,draws,tris:scene.getActiveIndices()/3,error:gl?.getError(),image:canvas.toDataURL('image/jpeg',.965)}
  }
  return [engine.getGlInfo().renderer,scene.meshes.length,scene.getTotalVertices()]
@@ -317,6 +357,33 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  hammerSite: [-105, -85, -100, -101, 1, 2.74, 0],
+  hammerPlate: [-101, -90, -101, -94, 0, 3.8, 0],
+  hammerView: [-101, -94, -100, -105, 1.8, 2.74, 1.83],
+  hammerLift: [-101, -94, -100, -105, 1.8, 2.74, 2.5],
+  hammerContact: [-101, -94, -100, -105, 1.1, 2.74, 2.84],
+  hammerWave: [-101, -94, -100, -105, 1.1, 2.74, 3.31],
+  hammerClose: [-100, -100, -100, -105, 1.96, 2.74, 2.57],
+  hammerSide: [-107, -104, -100, -105, 2, 2.74, 2.38],
+  hammerBack: [-102, -106.5, -100, -105, 2, 2.74, 2.39],
+  hammerWon: [-105, -85, -100, -101, 1, 2.74, -1],
+  railSite: [139, 131, 123, 128, 1, 2.74, 0],
+  railPlate: [134, 128, 130, 128, 0, 3.5, 0],
+  railView: [130, 128, 118.8, 128, 2, 2.74, 1.83],
+  railSplit: [130, 128, 118.8, 128, 2, 2.74, 2.68],
+  railRecoil: [130, 128, 118.8, 128, 1.74, 2.74, 3.05],
+  railShots: [130, 128, 118.8, 128, 1.84, 2.74, 3.245],
+  railClose: [124.3, 128, 118.8, 128, 2.46, 2.74, 2.8],
+  railSide: [119, 122, 118.8, 128, 2.35, 2.74, 2.8],
+  railBack: [116.8, 125, 118.8, 128, 2.56, 2.74, 2.84],
+  railWon: [139, 131, 123, 128, 1, 2.74, -1],
+  hammerFront: [-102, -84, -100, -105, 6.1, 2.74, 0],
+  railFront: [139, 128, 118.8, 128, 6, 2.74, 0],
+  hammerHigh: [-109, -95, -100, -109, 10.1, 7, 0],
+  railHigh: [126, 119, 114, 128, 8, 7.2, 0],
+  hammerRoad: [-82, -72, -100, -106, 5, 2.74, 0],
+  railRoad: [126, 89, 116, 128, 4, 2.74, 0],
+
   lootGem: [0, 19.25, 0, 18, 0.5, 0.75, 0.29],
   lootBack: [-0.39, 16.76, 0.14, 18, 0.47, 0.86, 0.655],
   lootFar: [0, 31, 0, 18, 1, 2.74, 0.65],

@@ -13,12 +13,13 @@ import {
 } from '@babylonjs/core'
 import '@babylonjs/loaders/glTF/2.0/index.js'
 import '@babylonjs/loaders/glTF/glTFFileLoader.js'
-import { groundShade } from '../house/ground-shade'
 import type { Game } from '../house/rules'
 import { articulation } from './articulation'
+import { sideStages } from './b-sides'
 import { wreckage } from './fragments'
 import { terrain } from './land'
 import { airborne, cast, groundContact, kinds, type Species } from './roster'
+import { shadowBatch } from './shadow-batch'
 import { equipment } from './variants'
 
 function poseNode(source: Mesh, kind: Species): TransformNode {
@@ -72,6 +73,7 @@ async function species(
   url: string,
   lights: DirectionalLight[],
   gear: ReturnType<typeof equipment>,
+  shadows: ReturnType<typeof shadowBatch>,
 ) {
   const asset = await LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' })
   const base = asset.meshes[0]
@@ -108,13 +110,10 @@ async function species(
   // Clear the initial quaternion change so the first invalidation reaches the children.
   root.computeWorldMatrix(true)
   const dress = gear.mount(root, id)
-  const radius = cast[id].r * 2
+  const diameter = cast[id].r * 2
   // Keep a full body's reach beyond the bind pose for swings, falls and mounted gear.
   const reach = cast[id].h * (1 + V.Distance(min, max) / (max.y - min.y))
   const bounds = BoundingSphere.CreateFromCenterAndRadius(V.Zero(), reach)
-  const darken = Array.from({ length: cast[id].count }, () =>
-    groundShade(scene, radius * 1.7, radius * 1.22),
-  )
   let last = 0
   scene.onDisposeObservable.addOnce(() => asset.dispose())
   const opacity = airborne(id) ? 0.51 : 0.89
@@ -134,17 +133,43 @@ async function species(
       root.markAsDirty()
       for (const { node, data } of poses) node.getWorldMatrix().copyToArray(data, used * 16)
       dress?.(f)
-      darken[used](f.x, y, f.z, opacity * (1 - f.fall ** 4), f.angle)
+      shadows.add(f.x, y, f.z, f.angle, diameter, opacity * (1 - f.fall ** 4))
       used++
     }
     return used
   }
   return (g: Game, preview: boolean, planes?: Plane[]) => {
     const used = preview ? 0 : drawVisible(g, planes)
-    for (let j = used; j < last; j++) darken[j](0, 0, 0, 0)
     if (used || last) for (const sync of parts) sync(used)
     last = used
   }
+}
+
+function battleLight(lights: DirectionalLight[], eye: V) {
+  const [key, rim] = lights
+  let weight = 0
+  let axis = 1
+  for (const stage of sideStages) {
+    const d = (stage.deck.x - eye.x) ** 2 + (stage.deck.z - eye.z) ** 2
+    if (d >= 32 ** 2) continue
+    const t = Math.min(1, (32 - Math.sqrt(d)) / 13)
+    weight = t * t * (3 - 2 * t)
+    axis = stage.id === 'hammer' ? 1 : -1
+    break
+  }
+  key.diffuse.set(1, 0.79 + 0.15 * weight, 0.69 + 0.19 * weight)
+  key.intensity = 2.15 + weight * 3.65
+  rim.intensity = 3.64 + weight * 5.2
+  key.direction.set(
+    0.61 + weight * (axis * 0.72 - 0.61),
+    -0.77 + 0.49 * weight,
+    -0.44 - 0.26 * weight,
+  )
+  rim.direction.set(
+    -0.66 + weight * (0.66 - axis * 0.82),
+    -0.3 + 0.06 * weight,
+    0.77 - 0.19 * weight,
+  )
 }
 
 export async function horde(scene: Scene, urls: Record<string, string>) {
@@ -152,24 +177,25 @@ export async function horde(scene: Scene, urls: Record<string, string>) {
     new DirectionalLight('Battle key', new V(0.61, -0.77, -0.44), scene),
     new DirectionalLight('Battle rim', new V(-0.66, -0.3, 0.77), scene),
   ]
-  lights[0].diffuse.set(1, 0.79, 0.69)
-  lights[0].intensity = 2.15
   lights[1].diffuse.set(0.41, 0.69, 1)
-  lights[1].intensity = 3.64
   for (const light of lights) {
     light.renderPriority = 10
     light.specular.set(0.66, 0.62, 0.57)
   }
   const gear = equipment(scene, lights)
+  const shadows = shadowBatch(scene)
   const fragments = wreckage(scene)
   const planes = Frustum.GetPlanes(Matrix.Identity())
   const show = await Promise.all(
-    kinds.filter((id) => id !== 'razor').map((id) => species(scene, id, urls[id], lights, gear)),
+    kinds
+      .filter((id) => id !== 'razor')
+      .map((id) => species(scene, id, urls[id], lights, gear, shadows)),
   )
   return (g: Game, preview = false) => {
     const camera = scene.activeCamera
     if (camera) {
       camera.getViewMatrix()
+      battleLight(lights, camera.globalPosition)
       camera.getProjectionMatrix()
       Frustum.GetPlanesToRef(
         camera.getTransformationMatrix(),
@@ -178,6 +204,7 @@ export async function horde(scene: Scene, urls: Record<string, string>) {
       )
     }
     for (const update of show) update(g, preview, camera ? planes : undefined)
+    shadows.sync()
     gear.sync()
     fragments(g, preview)
   }

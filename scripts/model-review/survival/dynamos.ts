@@ -1,4 +1,5 @@
 import { Matrix, type Scene } from '@babylonjs/core'
+import type { Champion } from './b-sides.ts'
 import { blower, powerTrailer } from './backstage.ts'
 import { ironworks, type Vec } from './castings.ts'
 import { sceneryClock } from './motion.ts'
@@ -145,9 +146,17 @@ function shutters({ k, s, w, h, d, accent }: Machine, side: number, hot: boolean
   k.box(s.bronze, 0, h * 0.52, z - side * 0.05, 0.12, h * 0.67, 0.1, brass)
 }
 
-export function engine(machine: Machine, hot: boolean) {
+export function engine(machine: Machine, hot: boolean, stage?: Champion) {
   const { k, s, w, h, d, zone } = machine
-  const paint = hot ? '#db6943' : zone === 3 ? '#72c5a6' : zone === 2 ? '#9ccfe4' : '#ddaa68'
+  const paint = stage
+    ? '#554752'
+    : hot
+      ? '#db6943'
+      : zone === 3
+        ? '#72c5a6'
+        : zone === 2
+          ? '#9ccfe4'
+          : '#ddaa68'
   // Studs penetrate 10 cm. Keep a continuous shell behind both banks.
   const inset = 0.094
   k.box(s.cargo, 0, h * 0.5, 0, w - inset * 2, h - 0.32, d - inset * 2, paint)
@@ -159,7 +168,9 @@ export function engine(machine: Machine, hot: boolean) {
   k.box(s.chain, 0, h - 0.085, 0, w * 0.86, 0.17, d * 0.86)
   for (const side of [-1, 1]) {
     impeller(machine, side)
-    shutters(machine, side, hot)
+    if (stage === 'hammer' && side === 1) {
+      k.box(s.steel, 0, h * 0.5, d * 0.5 - 0.05, w - 0.54, h - 0.47, 0.09, '#201e29')
+    } else shutters(machine, side, hot)
     for (const hand of [-1, 1]) {
       const x = side * (w / 2 - 0.2)
       const z = hand * (d / 2 - 0.2)

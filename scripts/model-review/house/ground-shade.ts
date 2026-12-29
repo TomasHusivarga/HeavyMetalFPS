@@ -5,11 +5,10 @@ import {
   type StandardMaterial,
   Vector3 as V,
 } from '@babylonjs/core'
-import { rotation } from '../joints'
 import { elevation } from './map'
 import { workshop } from './steel'
 
-export function groundShade(scene: Scene, w: number, d: number) {
+export function contactMesh(scene: Scene, w: number, d: number) {
   let ink = scene.getMaterialByName('contact') as StandardMaterial | null
   if (!ink) {
     const { paint, mat } = workshop(scene)
@@ -28,15 +27,31 @@ export function groundShade(scene: Scene, w: number, d: number) {
   shade.material = ink
   shade.isPickable = false
   shade.isVisible = false
+  return shade
+}
+
+export function contactPose(position: V, orientation: Q) {
+  const up = V.Up(),
+    normal = new V(),
+    yaw = new Q()
+  return (x: number, y: number, z: number, angle: number) => {
+    const incline = (elevation({ x, z: z + 0.15 }) - elevation({ x, z: z - 0.15 })) / 0.3
+    const across = (elevation({ x: x + 0.15, z }) - elevation({ x: x - 0.15, z })) / 0.3
+    Q.FromUnitVectorsToRef(up, normal.set(-across, 1, -incline).normalize(), orientation)
+    Q.RotationAxisToRef(up, angle, yaw)
+    orientation.multiplyInPlace(yaw)
+    position.set(x, y + 0.032, z)
+  }
+}
+
+export function groundShade(scene: Scene, w: number, d: number) {
+  const shade = contactMesh(scene, w, d)
+  shade.rotationQuaternion = new Q()
+  const place = contactPose(shade.position, shade.rotationQuaternion)
   return (x: number, y: number, z: number, weight: number, angle = 0) => {
     shade.isVisible = weight > 0
     if (!shade.isVisible) return
-    const incline = (elevation({ x, z: z + 0.15 }) - elevation({ x, z: z - 0.15 })) / 0.3
-    const across = (elevation({ x: x + 0.15, z }) - elevation({ x: x - 0.15, z })) / 0.3
-    shade.rotationQuaternion = rotation(V.Up(), new V(-across, 1, -incline)).multiplyInPlace(
-      Q.RotationAxis(V.Up(), angle),
-    )
-    shade.position.set(x, y + 0.032, z)
+    place(x, y, z, angle)
     shade.visibility = weight
   }
 }

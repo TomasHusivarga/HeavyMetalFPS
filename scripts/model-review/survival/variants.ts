@@ -2,7 +2,9 @@ import { type DirectionalLight, Matrix, type Scene, TransformNode } from '@babyl
 import type { Foe } from '../house/rules'
 import { workshop } from '../house/steel'
 import { ironworks, type Vec } from './castings'
-import { cast, pool, type Species } from './roster'
+import { hammerGear } from './hammer-gear'
+import { railGear } from './rail-gear'
+import { cast, champion, pool, type Species } from './roster'
 import { forgeFinish } from './trim'
 
 const iron = '#393a42',
@@ -22,7 +24,8 @@ export function equipment(scene: Scene, lights: DirectionalLight[]) {
   metal.specularPower = 72
   metal.maxSimultaneousLights = 7
   const hot = mat('Inlaid coals', '#ffffff', 1)
-  const { quad, pipe, cable, finish } = ironworks(scene)
+  const shop = ironworks(scene)
+  const { quad, pipe, cable, finish } = shop
   const updates: (() => void)[] = []
   function batch(label: string, capacity: number) {
     const meshes = finish(label)
@@ -399,6 +402,8 @@ export function equipment(scene: Scene, lights: DirectionalLight[]) {
   const guard = slidingCuirass()
   const choir = organPipes()
   const cluster = mortarFan()
+  const hammer = hammerGear(shop, metal, hot, batch)
+  const split = railGear(shop, metal, hot, batch)
 
   function mount(root: TransformNode, id: Species) {
     if (id === 'press' || id === 'razor') return
@@ -432,13 +437,17 @@ export function equipment(scene: Scene, lights: DirectionalLight[]) {
         kiln: ['Crucible • Trunnion', cluster, 'Breech • Skull', 0, 0.33, 0.23, 1.08],
       } as const
     )[id]
+    const gear = id === 'snare' ? hammer(root) : id === 'reliquary' ? split(root) : undefined
     const socket = pivot(rack),
       head = rack === crown ? socket : pivot(crown)
     const offset = Matrix.Scaling(size, size, size).setTranslationFromFloats(x, y, z)
     const lowered = Matrix.Translation(0, -0.63, 0),
       world = Matrix.Identity()
     return (f: Foe) => {
-      if (f.variant !== 'base') {
+      if (champion(f)) {
+        gear?.(f)
+        return
+      } else if (f.variant !== 'base') {
         const pose = socket.computeWorldMatrix(true)
         if (f.variant === 'guard' && (f.stun || f.recovery)) {
           lowered.multiplyToRef(pose, world)

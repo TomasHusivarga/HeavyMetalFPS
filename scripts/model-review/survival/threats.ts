@@ -2,6 +2,7 @@ import type { Scene } from '@babylonjs/core'
 import type { Point } from '../house/map'
 import type { Foe, Session } from '../house/rules'
 import { entrances } from './arrival'
+import { railLines, railReach } from './champion-lanes'
 import { stageFire } from './fire'
 import { altitude, terrain } from './land'
 import { halfWidth, laneReach } from './lane'
@@ -199,6 +200,37 @@ export function threats(scene: Scene) {
       0.43 + 0.51 * t,
     )
   }
+  function rails(g: Session, f: Foe, t: number) {
+    for (const p of railLines(g, f)) {
+      const range = g.run.field.trace(p, p.dx, p.dz, railReach, 0, p.y, p.slope)
+      const x = p.x + p.dx * range,
+        z = p.z + p.dz * range
+      const power = 0.38 + 0.49 * t
+      glow(p.x, p.y, p.z, 0.22 + 0.52 * t, red, power)
+      beam(p.x, p.y, p.z, x, p.y + p.slope * range, z, 0.028, 0.018, orange, power, 0.3)
+      for (let j = 0; j < range; j += 1.2) {
+        const d = Math.min(j + 0.99, range)
+        const a = p.x + p.dx * j,
+          b = p.z + p.dz * j
+        const c = p.x + p.dx * d,
+          e = p.z + p.dz * d
+        const flash = Math.max(0, 1 - Math.abs(t * range - j) * 0.29)
+        beam(
+          a,
+          altitude(a, b) + 0.07,
+          b,
+          c,
+          altitude(c, e) + 0.07,
+          e,
+          0.22,
+          0.11,
+          red,
+          0.64 + 0.32 * flash,
+          0.34,
+        )
+      }
+    }
+  }
   function spit(f: Foe, t: number, y: number) {
     const r = cast[f.kind].r
     const half = f.attack === 'salvo' ? 2 : f.kind === 'press' ? 4 : f.elite ? 2 : 1
@@ -243,6 +275,8 @@ export function threats(scene: Scene) {
       case 'charge':
       case 'hook':
         return lane(g, f, t)
+      case 'split':
+        return rails(g, f, t)
       case 'spit':
         return spit(f, t, levelY(f))
       case 'heal':
@@ -295,7 +329,17 @@ export function threats(scene: Scene) {
       enemyCues(g)
       tether(g)
     }
-    for (const fx of g.run.fx) if (fx.kind === 'blast') fire.blast(g, fx)
+    for (const fx of g.run.fx) {
+      if (fx.kind === 'blast') fire.blast(g, fx)
+      if (fx.kind === 'dive') {
+        const fade = 1 - fx.time / fx.life
+        const range = fx.radius * (1 - 0.92 * fade * fade)
+        clip(fx, range, g.run.field)
+        ring(fx, range, 0.33, 0xffcf56, fade, 0.45, 0)
+        ring(fx, range * 0.87, 0.64, 0xffb028, fade * 0.56, 0, 0, 4)
+        ring(fx, range * 0.91, 0.08, core, fade)
+      }
+    }
     fire.end()
     end()
   }

@@ -9,6 +9,7 @@ import {
 } from '@babylonjs/core'
 import type { Finish } from './armory'
 import { loadingHand, supportHand, triggerHand } from './gauntlet.ts'
+import { inductor } from './inductor.ts'
 import { muzzleBlast, smokeTrail } from './muzzle.ts'
 import type { Bracer } from './roadie'
 import { weight } from './roadie-motion.ts'
@@ -137,6 +138,7 @@ export function weapon(
   const grip = new Mesh('fore-end', scene)
   grip.parent = model.breech
   grip.rotation.y = Math.PI
+  const fork = inductor(grip, 'shotgun', coat)
   const hands = handling(scene, grip, coat, left)
   const port = new Mesh('firing barrel', scene)
   port.parent = grip
@@ -146,6 +148,7 @@ export function weapon(
   return (g: Game) => {
     root.setEnabled(g.weapon === 'shotgun')
     if (g.weapon !== 'shotgun') return
+    fork(!!g.run?.stages.some((a) => a.id === 'split' && a.claimed))
     const stance = weight(g)
     const age = 0.31 - g.kick
     const kick = (0.4 + 0.6 * ease(0, 0.043, age)) * (1 - ease(0.043, 0.26, age)) ** 1.65

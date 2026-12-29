@@ -6,6 +6,7 @@ import { altitude, terrain } from './land'
 import { motionPreference } from './motion'
 import { pressSparks } from './press-sparks'
 import type { Burst } from './run'
+import { stompSparks } from './stomp-sparks'
 import { bladePoint } from './weapons'
 
 const turn = Math.PI * 2
@@ -268,6 +269,9 @@ export function bursts(scene: Scene) {
         case 'charge':
           if (f.x !== f.to.x || f.z !== f.to.z) link(f, t)
           else wave(f, 1 - t)
+          break
+        case 'dive':
+          stompSparks(g, f, reduced, light.line)
           break
         case 'ring':
         case 'pulse':

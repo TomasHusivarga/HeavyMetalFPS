@@ -12,6 +12,7 @@ import { preferences } from '../tour/preferences'
 import type { Finish } from './armory'
 import { binary } from './assets'
 import { cylinder } from './cylinder'
+import { inductor } from './inductor'
 import { allAccess } from './inlay'
 import { muzzleBlast, smokeTrail } from './muzzle'
 import type { Bracer } from './roadie'
@@ -118,6 +119,7 @@ export async function jawbreaker(
   const cuff = right(node('Grasp'), new V(0.058, -0.032, 0.062), new V(0.067, -0.073, 0.276), 0.498)
   left(loader, new V(-0.068, -0.033, 0.089), new V(-0.168, -0.15, 0.15), 0.41)
   const { eyes, paint: apply } = finish(scene, model.meshes, coat)
+  const fork = inductor(root, 'jaw', coat)
   const spark = muzzleBlast(scene, root, new V(0, 0.126, -0.42), 0.355)
   const smoke = smokeTrail(scene, root, new V(0, 0.126, -0.43))
   if (!cartridges) throw new Error('Missing speedloader')
@@ -127,6 +129,7 @@ export async function jawbreaker(
   return (g: Game, preview = false, paint: FinishId = 'stock') => {
     root.setEnabled(g.weapon === 'jaw' && !preview)
     if (g.weapon !== 'jaw' || preview) return
+    fork(!!g.run?.stages.some((a) => a.id === 'split' && a.claimed))
     const age = 0.31 - g.kick
     const t = g.reload ? jawReload - g.reload : 0
     const aim = ease(0, 1, g.aim)

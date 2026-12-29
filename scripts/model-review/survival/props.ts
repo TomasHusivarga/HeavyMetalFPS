@@ -1,4 +1,5 @@
 import type { Scene } from '@babylonjs/core'
+import { sideStages } from './b-sides'
 import { backstage, powerTrailer, tourWheel } from './backstage'
 import { type Driver, drivers } from './cabinets'
 import type { Ironworks, Vec } from './castings'
@@ -7,6 +8,7 @@ import { type Finishes, faceOf, outerWall, zoneLight } from './forges'
 import { gatepost } from './gateposts'
 import { crags } from './geology'
 import { altitude, extent, stream } from './land'
+import { marquee } from './stage-rigs'
 import { still } from './stills'
 import { type Solid, solids } from './venues'
 
@@ -451,8 +453,13 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number, drive
     case 'pylon':
       return girder(p)
     case 'generator':
-    case 'furnace':
-      return engine(p, kind === 'furnace')
+    case 'furnace': {
+      const site = sideStages.find(({ tower }) => tower.x === b.x && tower.z === b.z)
+      if (site) p.accent = site.accent
+      engine(p, kind === 'furnace', site?.id)
+      if (site) marquee(p, site)
+      return
+    }
     case 'trailer':
       return trailer(p, powerTrailer(b))
     case 'outcrop':

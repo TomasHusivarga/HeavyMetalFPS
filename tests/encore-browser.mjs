@@ -4,9 +4,12 @@ import { pathToFileURL } from 'node:url'
 import { careerKey } from '../scripts/model-review/survival/career.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
+import { doubleBill } from './encore-double-bill.mjs'
 import { explore } from './encore-explore.mjs'
+import { festivalRoute } from './encore-festival.mjs'
 import { headliner } from './encore-headliner.mjs'
 import { route, ticks } from './encore-route.mjs'
+import { sideRoute } from './encore-side-route.mjs'
 import { tour as circuitTour } from './encore-tour.mjs'
 
 const lite = process.argv.includes('--lite')
@@ -14,7 +17,9 @@ const double = process.argv.includes('--double')
 const switching = process.argv.includes('--switch')
 const circuits = process.argv.includes('--circuits')
 const overtime = process.argv.includes('--overtime')
-const access = process.argv.includes('--headliner')
+const bill = process.argv.includes('--double-bill')
+const access = bill || process.argv.includes('--headliner')
+const stage = ['hammer', 'split', 'festival'].find((id) => process.argv.includes('--' + id))
 const full = access || overtime || process.argv.includes('--full')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
 const packed = !live && process.argv.includes('--package')
@@ -28,7 +33,8 @@ const out =
   (switching ? '-switch' : '') +
   (overtime ? '-encore' : '') +
   (circuits ? '-circuits' : '') +
-  (access ? '-headliner' : '') +
+  (bill ? '-double-bill' : access ? '-headliner' : '') +
+  (stage ? '-' + stage : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
 mkdirSync(out, { recursive: true })
 const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
@@ -254,8 +260,13 @@ async function fitReward(saved) {
   assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Hot Wax')
 }
 
+function playthrough() {
+  if (bill) return doubleBill()
+  return access ? headliner() : route(overtime ? 2 : 0)
+}
+
 async function tour() {
-  const { frames, stats } = access ? headliner() : route(overtime ? 2 : 0)
+  const { frames, stats } = playthrough()
   assert.equal(stats.result, 'won')
   const start = performance.now()
   let seen = 0
@@ -301,6 +312,7 @@ async function tour() {
   assert.equal(await text('hp'), String(stats.hp))
   assert.equal(await text('run-kills'), stats.kills + ' kills')
   assert.equal(await page.locator('h1').textContent(), 'Set clear')
+  if (bill) assert.match(await text('story'), /Stage Dive.*Fork Shot/)
   await snap('victory')
   await checkPayout(stats)
   console.log(stats)
@@ -380,6 +392,108 @@ async function breakAction() {
   await frame(19)
   assert.equal(await text('current'), 'Jawbreaker')
   await check('swap', 6)
+}
+
+async function playStages(id) {
+  const fullStage = id === 'festival'
+  const first = id === 'hammer' ? 0 : 1
+  const names = ['Drop Hammer', 'Split Rail']
+  const prizes = ['Stage Dive', 'Fork Shot']
+  const { frames, marks, stats } = fullStage ? festivalRoute() : sideRoute(id)
+  await page.keyboard.press('Tab')
+  await lock(false)
+  const marker = page.locator('.chart-marker[data-kind=stage]')
+  assert.equal(await marker.count(), 2)
+  await marker.nth(first).evaluate((el) => el.click())
+  assert.ok(await page.locator('#chart-stages').isVisible())
+  assert.ok((await text('chart-pin')).includes(names[first]))
+  assert.equal(await page.locator('.chart-stage').nth(first).getAttribute('aria-pressed'), 'true')
+  await snap('pinned')
+  await page.keyboard.press('Tab')
+  assert.ok((await text('run-pin')).includes(names[first]))
+  await lock(true)
+  let cursor = 0
+  const sequence = fullStage
+    ? {
+        split: marks.split,
+        fork: marks.fork,
+        arc: marks.fork + 2,
+        arrival: marks.arrival,
+        use: marks.use,
+        hammer: marks.hammer,
+        dive: marks.dive,
+      }
+    : {
+        arrival: marks.arrival,
+        use: marks.use,
+        wind: marks.wind,
+        lift: marks.attack - 4,
+        attack: marks.attack,
+        projectiles: marks.attack + 3,
+        beat: marks.attack + 9,
+        claimed: marks.claimed,
+      }
+  for (const [name, stop] of Object.entries(sequence)) {
+    while (cursor < stop) {
+      const next = Math.min(cursor + 15, stop)
+      await page.evaluate(
+        (batch) => {
+          for (const input of batch) window.drive(input)
+        },
+        frames.slice(cursor, next),
+      )
+      cursor = next
+    }
+    await snap(name)
+    if (name === 'use') {
+      assert.ok(await page.locator('#run-pin').isHidden())
+      assert.ok(await page.locator('#run-rival').isVisible())
+      assert.ok((await text('run-name')).startsWith(names[fullStage ? 0 : first]))
+    }
+    if (name === 'dive') {
+      assert.ok(await page.locator('#run-dive:not(.ready)').isVisible())
+      assert.ok(
+        await page.locator('#run-prize').isVisible(),
+        'Choosing an upgrade hid the new B-side',
+      )
+      assert.match(await text('run-prize'), /Stage Dive.*25/)
+    }
+  }
+  assert.equal(cursor, frames.length)
+  assert.equal(await text('hp'), String(stats.hp))
+  assert.equal(await text('run-kills'), stats.kills + ' kills')
+  assert.ok(await page.locator('#run-rival').isHidden())
+  assert.equal(await page.locator('#run-dive').isVisible(), fullStage || first === 0)
+  await lock(true)
+  if (fullStage) {
+    await frame(2)
+    await snap('impact')
+    await frame(2)
+    await snap('shock')
+  }
+  await page.keyboard.press('Tab')
+  await click('chart-sides')
+  const won = fullStage ? prizes : [prizes[first]]
+  assert.deepEqual(await page.locator('.chart-stage:disabled strong').allTextContents(), won)
+  assert.equal(await marker.count(), 2 - won.length)
+  await snap('won')
+  await click('chart-gear')
+  for (const prize of won) assert.ok((await text('chart-loadout')).includes(prize))
+  await snap('earned')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  for (const prize of won) assert.ok((await text('story')).includes(prize))
+  await snap('paused')
+  await click('restart')
+  await frame()
+  assert.ok(await page.locator('#run-dive').isHidden())
+  assert.ok(await page.locator('#run-prize').isHidden())
+  await page.keyboard.press('Tab')
+  await click('chart-sides')
+  assert.equal(await page.locator('.chart-stage:enabled').count(), 2)
+  await page.keyboard.press('Tab')
+  await lock(true)
+  console.log(stats)
 }
 
 async function detour() {
@@ -473,6 +587,7 @@ try {
   await snap('setup')
   assert.equal(await page.locator('#rigs button').count(), 5)
   assert.equal(await page.locator('#difficulty button').count(), 3)
+  if (stage) await page.locator('#difficulty [data-option=road]').click()
   await page.locator('#back').click()
   if (switching)
     await page.evaluate(() => {
@@ -493,6 +608,7 @@ try {
   await lock(true)
   if (switching) await switchAfterDeath()
   else if (double) await breakAction()
+  else if (stage) await playStages(stage)
   else if (circuits || process.argv.includes('--explore')) await detour()
   else if (full) await tour()
   else {

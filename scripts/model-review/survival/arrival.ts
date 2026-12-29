@@ -3,17 +3,19 @@ import { preferences } from '../tour/preferences'
 import type { stageFire } from './fire'
 import { altitude, terrain } from './land'
 import { motionPreference } from './motion'
-import { cast } from './roster'
+import { cast, champion } from './roster'
 import type { threatGeometry } from './threat-geometry'
 
 const tau = Math.PI * 2
 const pack = { life: 0.52, height: 2.1, count: 6, width: 0.33 }
 const elite = { life: 1, height: 3.4, count: 9, width: 0.33 }
+const sideStage = { life: 1.6, height: 4.7, count: 12, width: 0.32 }
 const press = { life: 1.39, height: 5.35, count: 12, width: 0.216 }
 const returnVisit = { ...press, life: 1.6 }
 
 function crown(f: Foe) {
   if (f.kind === 'press') return f.age ? returnVisit : press
+  if (champion(f)) return sideStage
   return f.elite ? elite : pack
 }
 

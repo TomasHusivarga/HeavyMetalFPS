@@ -13,6 +13,7 @@ import { survival } from '../house/rules'
 import { rgb, workshop } from '../house/steel'
 import { landscape } from '../house/vista'
 import { archway } from './archway'
+import type { SideStage } from './b-sides'
 import { ironworks } from './castings'
 import { rotors } from './dynamos'
 import { exhaust } from './exhaust'
@@ -21,6 +22,8 @@ import { floor } from './ground'
 import { local, regions, terrain } from './land'
 import { manometers } from './manometers'
 import { fittings } from './props'
+import { sideStageArt } from './side-stage-art'
+import { aimRig } from './stage-rigs'
 import { equipment, skyline } from './stagecraft'
 import { buildings } from './venues'
 import { weather } from './weather'
@@ -33,16 +36,31 @@ const climates = [
   ['#d3bad4', '#702436', '#ffa078', '#f685b5', '#924c6a', '#f7a7c7'],
 ].map((zone) => zone.map((hex) => rgb(hex)))
 
+type Target = SideStage | Session['run']['amps'][number]
+
+function currentDraw(target: Target) {
+  if ('slot' in target) {
+    if (target.claimed) return 0.18
+    return target.slot >= 0 ? 1 : 0.6
+  }
+  return target.done ? 1 : target.charge
+}
+
 function stageLamps(scene: Scene) {
   const lamps = [-1, 1].map(() => new SpotLight('Stage', V.Zero(), V.Down(), 0.48, 18, scene))
   const halls = buildings.filter((b) => b.chapel)
   const reach = 35
-  let current = -1
-  function mount(zone: number) {
-    current = zone
+  let current: Target | null | undefined = null
+  function mount(focus?: Target) {
+    current = focus
+    const zone = focus && 'zone' in focus ? focus.zone : 0
     const hall = halls.find((b) => b.zone === zone)
     for (const [i, light] of lamps.entries()) {
       const side = i ? 1 : -1
+      if (focus && 'slot' in focus) {
+        aimRig(light, focus, side)
+        continue
+      }
       if (!hall) {
         light.position.set(side * 11.8, 13.45, -23.65)
         light.direction.set(-side * 0.61, -1, 0.57).normalize()
@@ -67,13 +85,13 @@ function stageLamps(scene: Scene) {
   }
   return ({ player, run }: Session, pit: number) => {
     // At 35 metres the Pit lights are already dark, so the halls can share their two slots.
-    const amp = run.amps.find((a) => (a.x - player.x) ** 2 + (a.z - player.z) ** 2 < reach ** 2)
-    const zone = amp?.zone ?? 0
-    if (zone !== current) mount(zone)
+    const near = (a: Target) => (a.x - player.x) ** 2 + (a.z - player.z) ** 2 < reach ** 2
+    const focus = run.amps.find(near) ?? run.stages.find(near)
+    if (focus !== current) mount(focus)
     let level = pit * 7.6
-    if (amp) {
-      const t = Math.min(1, (reach - Math.hypot(amp.x - player.x, amp.z - player.z)) / 14)
-      level = (4.6 + 3.4 * (amp.done ? 1 : amp.charge)) * t * t * (3 - 2 * t)
+    if (focus) {
+      const t = Math.min(1, (reach - Math.hypot(focus.x - player.x, focus.z - player.z)) / 14)
+      level = (4.6 + 3.4 * currentDraw(focus)) * t * t * (3 - 2 * t)
     }
     for (const light of lamps) light.intensity = level
   }
@@ -153,6 +171,7 @@ export async function festival(
   const cabinets = fittings(k, s, scene)
   const spin = rotors(scene, s)
   const pressure = manometers(scene, s)
+  const sides = sideStageArt(scene, s)
   const doors = venues(scene, shop, s, k)
   const backdrop = equipment(scene, shop, s, k)
   k.finish('Festival')
@@ -164,6 +183,7 @@ export async function festival(
     sky.drift(g.time)
     spin(g.time)
     pressure(g)
+    sides(g.time, g.run.stages, g.player)
     cabinets(g)
     dust(g)
     smoke(g)

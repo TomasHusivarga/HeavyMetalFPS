@@ -195,11 +195,12 @@ function effects(scene: Scene, camera: FreeCamera, wide: boolean) {
           q = b.direction
         e.setFloat4('aim', -p.x / p.y, -p.z / p.y, -q.x / q.y, -q.z / q.y)
         const tint = a.diffuse
+        const pit = a.angle < Math.PI / 4
         const venue = a.angle > Math.PI / 2
         const energy = a.intensity * (venue ? 0.014 : 0.03158)
         e.setFloat4(
           'mistColor',
-          tint.r * (venue ? 1 : 0.52) * energy,
+          tint.r * (pit ? 0.52 : 1) * energy,
           tint.g * energy,
           tint.b * energy,
           Number(venue),
