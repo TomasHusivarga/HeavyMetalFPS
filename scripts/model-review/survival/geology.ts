@@ -61,36 +61,38 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
         dust = noise(u, v, 128, 256)
       const a = u + 0.058 * noise(u, v, 8, 8) + 0.012 * chips + 0.003 * dust
       const b = v + 0.094 * rockMass + 0.018 * noise(u, v, 16, 16) + 0.005 * chips + 0.002 * dust
-      const beds = noise(a, b, 8, 32),
-        shale = noise(a, b, 16, 128)
-      const fault = noise(a + b, b, 16, 8) + 0.18 * chips + 0.05 * dust
-      const crack = Math.max(0, 1 - Math.abs(fault) * 26) * Math.max(0, 0.42 - beds)
-      const seam = Math.max(0, 1 - Math.abs(beds + 0.12 * shale) * 19)
+      const fault = noise(a + b, b, 8, 8) + 0.09 * chips + 0.04 * dust
+      const dip = b + 0.11 * noise(a, b, 4, 4) + (fault > 0 ? 0.047 : 0)
+      const beds = noise(a, dip, 8, 16),
+        shale = noise(a, dip, 32, 64)
+      const crack = Math.max(0, 1 - Math.abs(fault) * 32) * Math.max(0, 0.64 - beds)
+      const seam = Math.max(0, 1 - Math.abs(beds + 0.12 * shale) * 25)
       const ledge = Math.min(1, Math.max(-1, beds * 9))
-      const mineral = rockMass * 19 + shale * 12
+      const mineral = rockMass * 24 + shale * 12
       const value =
         134 +
         rockMass * 52 +
-        ledge * 12 +
-        beds * 31 +
-        shale * 36 +
+        ledge * 5 +
+        beds * 18 +
+        shale * 29 +
+        Math.abs(fault) * 42 +
         chips * 38 +
         dust * 40 +
         grain[i] * 34 -
-        crack * 86 -
-        seam * 46
+        crack * 96 -
+        seam * 32
       paint[k] = value + mineral
       paint[k + 1] = value - 3
       paint[k + 2] = value - 6 - mineral
       height[i] =
-        beds * 1.52 +
-        ledge * 0.21 +
+        beds * 1.12 +
+        ledge * 0.11 +
         shale * 0.32 +
         chips * 0.54 +
         dust * 0.2 +
         grain[i] * 0.09 -
-        crack * 0.55 -
-        seam * 0.39
+        crack * 0.84 -
+        seam * 0.29
     }
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
@@ -133,12 +135,12 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
 }
 
 function slab(i: number, count: number, h: number, rise: number, roll: () => number) {
-  const a = ((i - 1) * Math.PI * 2) / (count - 1) + 0.55 * roll()
-  const x = i ? 0.32 * Math.sin(a) : 0,
-    z = i ? 0.32 * Math.cos(a) : 0
-  const top = i ? h * (0.24 + roll() * rise) : h
-  const rx = i ? Math.min(0.5 - Math.abs(x), 0.22 + roll() * 0.1) : 0.49
-  const rz = i ? Math.min(0.5 - Math.abs(z), 0.23 + roll() * 0.12) : 0.49
+  const a = ((i - 1) * Math.PI * 2) / (count - 1) + 0.66 * roll()
+  const x = i ? 0.365 * Math.sin(a) : 0,
+    z = i ? 0.365 * Math.cos(a) : 0
+  const top = i ? h * (0.18 + roll() * rise) : h
+  const rx = i ? Math.min(0.5 - Math.abs(x), 0.18 + roll() * 0.16) : 0.49
+  const rz = i ? Math.min(0.5 - Math.abs(z), 0.18 + roll() * 0.16) : 0.49
   return { x, z, top, rx, rz }
 }
 
@@ -179,27 +181,38 @@ export function crags({
   const tilt = roll() > 0.5 ? 1 : -1
   const needle = ice || zone === 4
   const count = needle ? 7 : 5
-  for (let i = 0; i < count; i++) {
-    const { x, z, top, rx, rz } = slab(i, count, h, needle ? 0.69 : 0.51, roll)
-    const lean = tilt * (0.12 + roll() * (ice ? 0.43 : 0.28))
+  const rise = needle ? 0.69 : 0.51
+  const leanRange = ice ? 0.43 : 0.28
+  const shoulderWidth = ice ? 0.68 : 0.79
+  const shoulderShade = ice ? 0.64 : 0.96
+  for (let i = 0; i < count; i++) castSlab(i)
+
+  function castSlab(i: number) {
+    const { x, z, top, rx, rz } = slab(i, count, h, rise, roll)
+    const lean = tilt * (0.12 + roll() * leanRange)
     const turn = roll() * Math.PI * 2
     const slope = (0.06 + roll() * 0.11) * tilt
-    const split = 0.33 + roll() * 0.16
-    const crown = ice ? 0.09 + roll() * 0.16 : 0.32 + roll() * 0.27
+    const split = 0.36 + roll() * 0.11
+    const crown = ice ? 0.11 + roll() * 0.16 : 0.22 + roll() * 0.21
     // Keep erosion independent of the random sequence used to place the next prop.
     const chip = stream(Math.floor(turn * 1e8))
-    const drift = (chip() - 0.5) * 0.46
-    const outline = Array.from({ length: 8 }, (_, j) => {
-      const angle = turn + (j * Math.PI) / 4 + (chip() - 0.5) * 0.31
+    const drift = (chip() - 0.5) * 0.62
+    const sides = i ? 6 : 12
+    const outline = Array.from({ length: sides }, (_, j) => {
+      const angle = turn + ((j + (chip() - 0.5) * 0.33) * Math.PI * 2) / sides
       const u = Math.sin(angle),
         v = Math.cos(angle)
-      return { u, v, fault: u * slope - v * drift * 0.47, wear: chip() }
+      const block = Math.hypot(u ** 3, v ** 3) ** (-1 / 3)
+      const fault = u * slope - v * drift * 0.35
+      const wear = chip()
+      return { u, v, block, fault, wear, cleft: j % 5 === 1 ? 1 : 0 }
     })
     const highest = Math.max(...outline.map((p) => p.fault))
     function ring(level: number, size: number, fracture: number, erosion: number): Vec[] {
-      return outline.map(({ u, v, fault, wear }) => {
-        const radius = size - erosion * (wear * 0.65 + chip() * 0.35)
-        const y = level + fracture * (fault + (wear - 0.5) * 0.13)
+      return outline.map(({ u, v, block, fault, wear, cleft }) => {
+        const cut = erosion * (0.36 * wear + 0.42 * chip() + cleft * 0.58)
+        const radius = (size - cut) * (level === 1 ? 1 : block)
+        const y = level + fracture * (fault + (wear - 0.5) * 0.14)
         return [
           w * (x + rx * (u * radius + (1 - size) * lean)),
           top * (level === 1 ? 1 + fault - highest : y),
@@ -207,13 +220,13 @@ export function crags({
         ]
       })
     }
-    const foot = ring(-0.32 / top, 1, 0, 0.055)
-    const root = ring(0.15, 0.99, 0.3, 0.15)
-    const waist = ring(split, 0.94, 0.63, 0.12)
-    const ridge = ring(split + 0.14, ice ? 0.87 : 0.91, 0.7, 0.17)
-    const shoulder = ring(0.77 - highest * 0.54, ice ? 0.67 : 0.79, 0.66, 0.04)
+    const foot = ring(-0.32 / top, 1, 0, 0.025)
+    const root = ring(0.14, 0.99, 0.35, 0.09)
+    const waist = ring(split, 0.95, 0.65, i ? 0.26 : 0.15)
+    const ridge = ring(split + 0.075, 0.97, 0.65, i ? 0.17 : 0.1)
+    const shoulder = ring(0.77 - highest * 0.66, shoulderWidth, 0.62, 0.045)
     const peak = ring(1, crown, 0, 0)
-    const tint = i && chip() < 0.22 ? edge : color
+    const tint = i && !ice && chip() < 0.16 ? edge : color
     const u = perimeterUV(foot, turn)
     let v = foot.map(() => turn)
     // Cancel Bedding's shared world offset for the unwrapped stone faces.
@@ -228,7 +241,9 @@ export function crags({
       const next = upper.map((p, j) => v[j] + distance(lower[j], p) / tile)
       for (let j = 0; j < outline.length; j++) {
         const n = (j + 1) % outline.length
-        k.quad(basalt, lower[j], lower[n], upper[n], upper[j], tint, 1, 1, shade, [
+        const { cleft, wear } = outline[j]
+        const shadow = 1 - cleft * 0.19 - wear * (lower === waist ? 0.34 : 0.07)
+        k.quad(basalt, lower[j], lower[n], upper[n], upper[j], tint, 1, 1, shade * shadow, [
           unwrap(lower[j], u[j], v[j]),
           unwrap(lower[n], u[j + 1], v[n]),
           unwrap(upper[n], u[j + 1], next[n]),
@@ -237,13 +252,13 @@ export function crags({
       }
       v = next
     }
-    course(foot, root, tint, 0.48)
-    course(root, waist, tint, 0.86)
-    course(waist, ridge, tint, 0.96)
-    course(ridge, shoulder, tint, 0.97)
-    course(shoulder, peak, tint, 0.98)
+    course(foot, root, tint, 0.34)
+    course(root, waist, tint, 0.83)
+    course(waist, ridge, tint, 0.93)
+    course(ridge, shoulder, tint, 0.96)
+    course(shoulder, peak, ice ? edge : tint, shoulderShade)
     const cap = peak.map((p) => unwrap(p, turn + p[0] / tile, turn - p[2] / tile))
-    for (let j = 1; j < 7; j += 2)
+    for (let j = 1; j < sides - 1; j += 2)
       k.quad(basalt, peak[0], peak[j], peak[j + 1], peak[j + 2], edge, 1, 1, 1, [
         cap[0],
         cap[j],

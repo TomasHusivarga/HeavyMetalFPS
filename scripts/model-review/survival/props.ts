@@ -456,6 +456,7 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
 
 export function fittings(k: Ironworks, s: Finishes) {
   const roll = stream(5357)
-  for (const b of solids) decorate(k, s, b, roll)
+  const trees = stream(4116)
+  for (const b of solids) decorate(k, s, b, b.kind === 'stump' ? trees : roll)
   backstop(k, s)
 }
