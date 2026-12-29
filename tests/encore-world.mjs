@@ -5,7 +5,7 @@ import { build } from 'esbuild'
 import { backgroundPage, openGame } from './background-page.mjs'
 
 const contents = `
-import {Engine, FreeCamera, Scene,Vector3 as V} from '@babylonjs/core'
+import {Engine, FreeCamera, Ray, Scene,Vector3 as V} from '@babylonjs/core'
 import {horde} from './survival/actors'
 import {salvage} from './survival/salvage'
 import {threats} from './survival/threats'
@@ -34,6 +34,22 @@ window.begin=async function(withRazor){
  const fx=impacts(scene)
  const images=await(await fetch('assets')).json()
  const env=await festival(scene,...images)
+ window.castIron=()=>{
+   const mesh=scene.getMeshByName('Proscenium')
+   const edges=new Set()
+   const indices=mesh.getIndices()
+   const n=mesh.getTotalVertices()
+   for(let i=0;i<indices.length;i++) {
+     const a=indices[i],b=indices[i%3===2?i-2:i+1]
+     if(!edges.delete(b*n+a)) edges.add(a*n+b)
+   }
+   const section=(x,y)=>{
+     const hit=side=>mesh.intersects(new Ray(new V(x,y,-25+side*25),new V(0,0,-side),50)).pickedPoint?.z
+     return hit(1)-hit(-1)
+   }
+   return {openEdges:edges.size,triangles:mesh.getTotalIndices()/3,skull:section(0,24),socket:section(6,21.5),
+     brow:section(6,23.5),fang:section(5,15),horn:section(15,21),clear:isNaN(section(0,10))}
+ }
  const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
  const cues=[salvage(scene),threats(scene),bursts(scene)]
  const razors=withRazor?await spawn(scene,new Uint8Array(await(await fetch("razor")).arrayBuffer()),1):null
@@ -60,6 +76,8 @@ window.begin=async function(withRazor){
   g.y=terrain(g.player)+height
   g.time=time
   g.run.amps[3].done=stopped
+  if(id==='skullBoss')g.run.boss=true
+  if(id==='skullAmp')for(const amp of g.run.amps)amp.done=true
   const head=[ 'snare','jaw-heavy','kiln','razorwire','reliquary','press' ]
   const lineup=[[-3,18],[.5,17],[4.4,18],[1.55,21],[-6.3,15],[.4,7]]
   for(const [i,name] of head.entries()){
@@ -236,6 +254,16 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  skullSide: [-28, -17, 0, -24, 17],
+  skullBack: [4, -48, 0, -20, 17],
+  under: [0, -23, 0, -25, 18],
+  fangs: [0, -11, 0, -24, 15],
+  crown: [0, 14, 0, -24, 15],
+  beam: [12.9, -6, 5, -23, 17],
+  rightHorn: [22, -39, 8, -23, 15],
+  lash: [-39, -38, -14, -27, 20],
+  skullBoss: [0, 14, 0, -24, 15, 2.74, 481],
+  skullAmp: [0, 14, 0, -24, 15],
   lidStart: [0.8, 20.1, 0, 18, 1, 2.74, 0.001],
   lidLever: [0.8, 20.1, 0, 18, 1, 2.74, 0.145],
   lidOpen: [0.8, 20.1, 0, 18, 1, 2.74, 0.39],
@@ -400,6 +428,13 @@ try {
       !args.length || args.some((s) => ['pinRazor', 'pinCrate', 'pinAmp'].includes(s)),
     ),
   )
+  const arch = await page.evaluate(() => window.castIron())
+  console.log(arch)
+  assert.equal(arch.openEdges, 0, 'Open seam in stage casting')
+  assert.ok(arch.skull > 6, 'The stage needs a solid crown from both approaches')
+  assert.ok(arch.socket > 1 && arch.socket + 2 < arch.brow, 'Recess the sockets in the casting')
+  assert.ok(arch.fang > 0.6 && arch.horn > 1 && arch.clear, 'Keep the gate open under the teeth')
+  assert.ok(arch.triangles < 32000, 'Stage exceeds its geometry budget')
   for (const s of args.length ? args : Object.keys(shots)) {
     assert.ok(Object.hasOwn(shots, s))
     const {

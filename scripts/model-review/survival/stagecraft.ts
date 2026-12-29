@@ -1,6 +1,5 @@
 import { type Scene, TransformNode } from '@babylonjs/core'
 import type { Session } from '../house/rules'
-import { stageFront } from '../house/stage'
 import { crest, type Shop } from '../house/steel'
 import { set as shredder } from '../tour/chain/set'
 import { set as record } from '../tour/disc/set'
@@ -165,10 +164,9 @@ function truss(k: Ironworks, s: Finishes, x: number) {
   }
 }
 
-function mainStage(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
+function mainStage(shop: Shop, s: Finishes, k: Ironworks) {
   const { box, pipe, cable } = k
   k.at(0, 0, 0)
-  stageFront(scene, shop, s, arch, false)
   for (const a of [-1, 1]) {
     const x = a * 13
     truss(k, s, x)
@@ -204,17 +202,11 @@ function mainStage(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: st
     pipe(s.bronze, [a * 19.7, 15.77, -24.5], [a * 19.7, 15.77, -24.31], 1.61, 1.61, '#c49360', 24)
     pipe(s.coal, [a * 19.7, 15.77, -24.31], [a * 19.7, 15.77, -24.24], 1.51, 1.51, '#ffffff', 24)
     shop.sign('Stage crest', a * 19.7, 15.77, -24.22, 3.04, 3.04, crest)
-    cable(s.coal, [a * 15, 24, -28], [0, 22, -28], 2.5, 0.44)
-  }
-  box(s.chain, 0, 22, -28, 32, 1, 1)
-  for (let i = -6; i <= 6; i++) {
-    const x = i * 1.65
-    pipe(s.steel, [x, 22, -28], [x, 20, -28], 0.5, 0.12)
   }
 }
 
-export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks, arch: string) {
-  mainStage(scene, shop, s, k, arch)
+export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks) {
+  mainStage(shop, s, k)
   const shows = [record, signal, shredder]
   const updates = monuments.map(({ x, z, zone, heading, height, deck }, i) => {
     k.at(x, height, z, heading)

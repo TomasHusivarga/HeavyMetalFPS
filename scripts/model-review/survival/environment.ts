@@ -12,6 +12,7 @@ import type { Game } from '../house/rules'
 import { survival } from '../house/rules'
 import { rgb, workshop } from '../house/steel'
 import { landscape } from '../house/vista'
+import { archway } from './archway'
 import { ironworks } from './castings'
 import { rotors } from './dynamos'
 import { patina, venues } from './forges'
@@ -105,14 +106,18 @@ export async function festival(
   scene.fogDensity = 0.0073
   const shop = workshop(scene)
   const sun = lighting(scene)
-  const s = patina(shop, await landscape(scene, shop, null, atlas, panels))
+  const [surfaces, stage] = await Promise.all([
+    landscape(scene, shop, null, atlas, panels),
+    archway(scene, shop, arch),
+  ])
+  const s = patina(shop, surfaces)
   floor(scene, shop, s)
   const k = ironworks(scene)
   const sky = skyline(scene, s, k, canyon)
   fittings(k, s)
   const spin = rotors(scene, s)
   const doors = venues(scene, shop, s, k)
-  const backdrop = equipment(scene, shop, s, k, arch)
+  const backdrop = equipment(scene, shop, s, k)
   k.finish('Festival')
   const dust = weather(scene)
   return (g: Game) => {
@@ -121,6 +126,7 @@ export async function festival(
     sky.drift(g.time)
     spin(g.time)
     dust(g)
+    stage(g)
     backdrop(g)
     for (let i = 0; i < doors.length; i++) doors[i](!g.run.field.broken.has(i))
   }
