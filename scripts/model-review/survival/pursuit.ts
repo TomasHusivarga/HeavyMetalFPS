@@ -2,9 +2,9 @@ import { chase, clear, distance, move, point } from '../house/map.ts'
 import { cleaver } from '../house/razor-action.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
 import { burst, explode, hit, hurt } from './damage.ts'
-import { tell } from './rewards.ts'
 import { bombard, pressPhaseRange, shootFan, stomp } from './hazards.ts'
 import { local, terrain } from './land.ts'
+import { tell } from './rewards.ts'
 import { type Attack, cast, enemyName, levelY, tank } from './roster.ts'
 import { caches } from './venues.ts'
 
@@ -45,42 +45,55 @@ function wounded(g: Session, f: Foe) {
       clear(o, f, true),
   )
 }
-function aim(g: Session, f: Foe, d: number, emit: Emit) {
-  const k = f.kind
-  const ready = clear(f, g.player, true)
-  if (!ready || f.recovery > 0) return false
-  if (f.variant === 'fuse' && d < 4.2) wind(g, f, 'fuse', 0.74, emit)
-  else if (f.variant === 'hook' && d > 5 && d < 14) wind(g, f, 'hook', 0.93, emit)
-  else if (f.variant === 'choir' && f.combo % 2 === 0 && d < 26 && wounded(g, f).length)
-    wind(g, f, 'heal', 0.87, emit)
-  else if (k === 'press') {
-    if (d > 34) return false
-    const next: Attack =
-      d < 7 ? 'smash' : f.combo % 3 === 0 ? 'charge' : f.combo % 3 === 1 ? 'salvo' : 'spit'
-    wind(g, f, next, next === 'charge' ? 1.58 : 0.9, emit)
-  } else if (k === 'kiln' && d < 26) wind(g, f, 'shell', 0.79, emit)
-  else if (k === 'reliquary' && d < 21) wind(g, f, 'spit', 0.73, emit)
-  else if (k === 'jaw-heavy' && d < 11) wind(g, f, 'charge', 1.08, emit)
-  else if (d < (k === 'snare' ? 4.8 : k === 'razorwire' ? 3.16 : 3.76)) {
-    const busy = g.foes.some(
-      (o) =>
-        o !== f &&
-        o.live &&
-        o.hp > 0 &&
-        o.charge > 0 &&
-        o.attack === 'claw' &&
-        distance(f, o) < 2.9,
-    )
-    if (busy) return false
-    wind(
-      g,
-      f,
-      'claw',
-      k === 'razor' ? cleaver.windup + cleaver.rush : k === 'razorwire' ? 0.51 : 0.71,
-      emit,
-    )
-  } else return false
-  return true
+function clawAvailable(g: Session, f: Foe, d: number) {
+  const reach = f.kind === 'snare' ? 4.8 : f.kind === 'razorwire' ? 3.16 : 3.76
+  if (d >= reach) return false
+  return !g.foes.some(
+    (o) =>
+      o !== f && o.live && o.hp > 0 && o.charge > 0 && o.attack === 'claw' && distance(f, o) < 2.9,
+  )
+}
+
+function pressAttack(f: Foe, d: number): Attack | undefined {
+  if (d > 34) return
+  if (d < 7) return 'smash'
+  if (f.combo % 3 === 0) return 'charge'
+  return f.combo % 3 === 1 ? 'salvo' : 'spit'
+}
+
+function chooseAttack(g: Session, f: Foe, d: number): Attack | undefined {
+  if (!clear(f, g.player, true) || f.recovery > 0) return
+  if (f.variant === 'fuse' && d < 4.2) return 'fuse'
+  if (f.variant === 'hook' && d > 5 && d < 14) return 'hook'
+  if (f.variant === 'choir' && f.combo % 2 === 0 && d < 26 && wounded(g, f).length) return 'heal'
+  if (f.kind === 'press') return pressAttack(f, d)
+  if (f.kind === 'kiln' && d < 26) return 'shell'
+  if (f.kind === 'reliquary' && d < 21) return 'spit'
+  if (f.kind === 'jaw-heavy' && d < 11) return 'charge'
+  if (clawAvailable(g, f, d)) return 'claw'
+}
+
+function attackDuration(f: Foe, attack: Attack) {
+  switch (attack) {
+    case 'fuse':
+      return 0.74
+    case 'hook':
+      return 0.93
+    case 'heal':
+      return 0.87
+    case 'shell':
+      return 0.79
+    case 'spit':
+      return f.kind === 'press' ? 0.9 : 0.73
+    case 'charge':
+      return f.kind === 'press' ? 1.58 : 1.08
+    case 'salvo':
+    case 'smash':
+      return 0.9
+    case 'claw':
+      if (f.kind === 'razor') return cleaver.windup + cleaver.rush
+      return f.kind === 'razorwire' ? 0.51 : 0.71
+  }
 }
 function hook(g: Session, f: Foe, emit: Emit) {
   const dx = Math.sin(f.angle),
@@ -105,80 +118,93 @@ function hook(g: Session, f: Foe, emit: Emit) {
   if (g.run.shield || g.result !== 'playing') return
   g.run.tether = { origin: point(f.x, f.z), time: 0.28 }
 }
-function act(g: Session, f: Foe, d: number, radius: number, dt: number, emit: Emit) {
-  const before = f.charge
-  f.charge = Math.max(0, before - dt)
-  const attack = f.attack,
-    heavy = attack === 'charge',
-    boss = f.kind === 'press'
-  if (attack === 'claw' || heavy) {
-    const rush = heavy ? (boss ? 0.72 : 0.45) : cleaver.rush
-    if (f.charge <= rush) {
-      if (before > rush) emit('slash', f)
-      const length = heavy ? f.lunge : Math.max(0, f.lunge - 1.42)
-      const v = Math.min(
-        (length * (Math.min(before, rush) - f.charge)) / rush,
-        Math.max(0, d - 0.5 - radius),
-      )
-      const dx = Math.sin(f.angle),
-        dz = Math.cos(f.angle)
-      move(f, v * dx, v * dz, radius, true)
-      const x = g.player.x - f.x,
-        z = g.player.z - f.z
-      const front = x * dx + z * dz,
-        side = x * dz - z * dx
-      if (!f.charge || heavy) {
-        if (
-          front > 0 &&
-          front < radius + 1.79 &&
-          Math.abs(side) < radius + 0.72 &&
-          clear(f, g.player, true)
-        ) {
-          hurt(
-            g,
-            f,
-            boss ? 35 : heavy ? 26 : f.kind === 'razorwire' ? 10 : f.kind === 'snare' ? 18 : 20,
-            enemyName(f),
-            emit,
-          )
-          if (heavy) f.charge = 0
-        } else if (!f.charge) emit('miss', f)
-      }
-    }
-  } else if (!f.charge) {
-    if (attack === 'hook') hook(g, f, emit)
-    else if (attack === 'heal') {
+function meleeDamage(f: Foe, heavy: boolean) {
+  if (f.kind === 'press') return 35
+  if (heavy) return 26
+  if (f.kind === 'razorwire') return 10
+  return f.kind === 'snare' ? 18 : 20
+}
+
+function rush(g: Session, f: Foe, d: number, radius: number, before: number, emit: Emit) {
+  const heavy = f.attack === 'charge'
+  const duration = heavy ? (f.kind === 'press' ? 0.72 : 0.45) : cleaver.rush
+  if (f.charge > duration) return
+  if (before > duration) emit('slash', f)
+  const length = heavy ? f.lunge : Math.max(0, f.lunge - 1.42)
+  const travel = Math.min(
+    (length * (Math.min(before, duration) - f.charge)) / duration,
+    Math.max(0, d - 0.5 - radius),
+  )
+  const dx = Math.sin(f.angle),
+    dz = Math.cos(f.angle)
+  move(f, travel * dx, travel * dz, radius, true)
+  if (f.charge && !heavy) return
+  const x = g.player.x - f.x,
+    z = g.player.z - f.z
+  const front = x * dx + z * dz,
+    side = x * dz - z * dx
+  if (
+    front > 0 &&
+    front < radius + 1.79 &&
+    Math.abs(side) < radius + 0.72 &&
+    clear(f, g.player, true)
+  ) {
+    hurt(g, f, meleeDamage(f, heavy), enemyName(f), emit)
+    if (heavy) f.charge = 0
+  } else if (!f.charge) emit('miss', f)
+}
+
+function release(g: Session, f: Foe, d: number, emit: Emit) {
+  switch (f.attack) {
+    case 'hook':
+      hook(g, f, emit)
+      break
+    case 'heal':
       for (const target of wounded(g, f)) {
         target.hp = Math.min(target.max, target.hp + target.max * 0.36)
         burst(g, 'heal', f, levelY(f), 0.073, 0.63, target, levelY(target))
       }
       emit('windup', f)
-    } else if (attack === 'fuse') {
+      break
+    case 'fuse':
       f.hp = 0
       f.hitAt = f.age
       if (d < 5.4 && clear(g.player, f, true)) hurt(g, f, 22, enemyName(f), emit)
       if (g.hp > 0) explode(g, f, 5.5, 83, 'blast', emit)
-    } else if (attack === 'spit') shootFan(g, f, boss ? 9 : f.elite ? 5 : 3, emit)
-    else if (attack === 'shell') bombard(g, f, emit)
-    else if (attack === 'salvo') {
+      break
+    case 'spit':
+      shootFan(g, f, f.kind === 'press' ? 9 : f.elite ? 5 : 3, emit)
+      break
+    case 'shell':
+      bombard(g, f, emit)
+      break
+    case 'salvo':
       bombard(g, f, emit)
       if (f.hp < f.max * 0.5) shootFan(g, f, 5, emit)
-    } else if (attack === 'smash') stomp(g, f, emit)
+      break
+    case 'smash':
+      stomp(g, f, emit)
+      break
   }
+}
+
+function recoveryTime(f: Foe, attack: Attack) {
+  if (f.kind === 'press') return f.hp < f.max * 0.45 ? 0.51 : 0.94
+  if (attack === 'shell') return 3.8
+  if (attack === 'spit' || attack === 'heal') return 2.31
+  if (attack === 'hook') return 1.56
+  if (attack === 'charge') return 1.31
+  return cleaver.recovery
+}
+
+function advanceAttack(g: Session, f: Foe, d: number, radius: number, dt: number, emit: Emit) {
+  const before = f.charge
+  f.charge = Math.max(0, before - dt)
+  const attack = f.attack
+  if (attack === 'claw' || attack === 'charge') rush(g, f, d, radius, before, emit)
+  else if (!f.charge) release(g, f, d, emit)
   if (!f.charge) {
-    f.recovery = boss
-      ? f.hp < f.max * 0.45
-        ? 0.51
-        : 0.94
-      : attack === 'shell'
-        ? 3.8
-        : attack === 'spit' || attack === 'heal'
-          ? 2.31
-          : attack === 'hook'
-            ? 1.56
-            : heavy
-              ? 1.31
-              : cleaver.recovery
+    f.recovery = recoveryTime(f, attack)
     f.delay = 0
   }
 }
@@ -316,55 +342,75 @@ function reenter(g: Session, f: Foe, d: number, dt: number, emit: Emit) {
   }
   return false
 }
+function pressTransition(g: Session, f: Foe, d: number, dt: number, emit: Emit) {
+  if (f.charge) return false
+  if (reenter(g, f, d, dt, emit)) return true
+  if (
+    f.stage >= 2 ||
+    f.hp > f.max * (f.stage ? 0.33 : 0.66) ||
+    d >= pressPhaseRange ||
+    !clear(f, g.player, true)
+  )
+    return false
+  f.stage++
+  f.recovery = 0
+  wind(g, f, f.stage === 1 ? 'salvo' : 'smash', 1.26, emit)
+  tell(
+    g,
+    f.stage === 1 ? 'Pressure surge   /   Keep moving' : 'Shockwave   /   Jump the ring',
+    1.45,
+  )
+  emit('alert', f)
+  return true
+}
+
+function fall(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
+  const was = f.fall
+  f.fall = Math.min(1, f.fall + dt / (f.kind === 'press' ? 1.5 : 0.66))
+  if (was < 0.68 && f.fall >= 0.68) emit('fall', f, terrain(f))
+  if (f.fall >= 1 && f.age - f.hitAt > 1.3) f.live = false
+  else if (f.fall < 0.68) body(g, f, radius, dt, emit)
+}
+
+function prepare(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
+  if (f.spawn > 0) {
+    f.spawn = Math.max(0, f.spawn - dt)
+    return false
+  }
+  f.age += dt
+  if (f.hp <= 0) {
+    fall(g, f, radius, dt, emit)
+    return false
+  }
+  f.speed = 0
+  for (const k of ['recovery', 'blade', 'stun', 'chill'] as const) f[k] = Math.max(0, f[k] - dt)
+  body(g, f, radius, dt, emit)
+  return f.hp > 0 && !f.stun
+}
+
+function engage(g: Session, f: Foe, d: number, radius: number, dt: number, emit: Emit) {
+  if (f.charge) advanceAttack(g, f, d, radius, dt, emit)
+  else {
+    const attack = chooseAttack(g, f, d)
+    if (attack) wind(g, f, attack, attackDuration(f, attack), emit)
+    else walk(g, f, radius, d, dt)
+  }
+  if (!f.charge && f.hp > 0) separate(g, f, radius, dt)
+}
+
 export function pursuit(g: Session, dt: number, emit: Emit) {
   for (const f of g.foes) {
     if (!f.live) continue
-    if (f.spawn > 0) {
-      f.spawn = Math.max(0, f.spawn - dt)
-      continue
-    }
-    f.age += dt
     const radius = cast[f.kind].r
-    if (f.hp <= 0) {
-      const was = f.fall
-      f.fall = Math.min(1, f.fall + dt / (f.kind === 'press' ? 1.5 : 0.66))
-      if (was < 0.68 && f.fall >= 0.68) emit('fall', f, terrain(f))
-      if (f.fall >= 1 && f.age - f.hitAt > 1.3) f.live = false
-      else if (f.fall < 0.68) body(g, f, radius, dt, emit)
-      continue
-    }
-    f.speed = 0
-    for (const k of ['recovery', 'blade', 'stun', 'chill'] as const) f[k] = Math.max(0, f[k] - dt)
-    body(g, f, radius, dt, emit)
-    if (f.hp <= 0 || f.stun > 0) continue
+    if (!prepare(g, f, radius, dt, emit)) continue
     const d = distance(g.player, f)
     if (f.kind === 'press') {
-      if (!f.charge && reenter(g, f, d, dt, emit)) continue
-      if (
-        !f.charge &&
-        f.stage < 2 &&
-        f.hp <= f.max * (f.stage ? 0.33 : 0.66) &&
-        d < pressPhaseRange &&
-        clear(f, g.player, true)
-      ) {
-        f.stage++
-        f.recovery = 0
-        wind(g, f, f.stage === 1 ? 'salvo' : 'smash', 1.26, emit)
-        tell(
-          g,
-          f.stage === 1 ? 'Pressure surge   /   Keep moving' : 'Shockwave   /   Jump the ring',
-          1.45,
-        )
-        emit('alert', f)
-        continue
-      }
+      if (pressTransition(g, f, d, dt, emit)) continue
     } else if (d > 68) {
       f.live = false
       continue
     }
-    if (f.charge) act(g, f, d, radius, dt, emit)
-    else if (!aim(g, f, d, emit)) walk(g, f, radius, d, dt)
-    if (!f.charge && f.hp > 0) separate(g, f, radius, dt)
+    engage(g, f, d, radius, dt, emit)
     if (g.result !== 'playing') return
   }
 }

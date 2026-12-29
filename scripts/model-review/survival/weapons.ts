@@ -1,90 +1,125 @@
-import { clear, distance, point, ray, type Point } from '../house/map.ts'
+import { clear, distance, type Point, point, ray } from '../house/map.ts'
 import { traceRazor } from '../house/razor-action.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
 import { burst, explode, hit } from './damage.ts'
 import { terrain } from './land.ts'
-import { cast, levelY } from './roster.ts'
+import { airborne, cast, levelY } from './roster.ts'
+
+type Shot = {
+  x: number
+  z: number
+  slope: number
+  limit: number
+  melee: boolean
+  shotgun: boolean
+}
+type Target = {
+  f?: Foe
+  barrel?: Session['run']['barrels'][number]
+  range: number
+  edge: number
+  headshot: boolean
+}
+
+function project(origin: Point, p: Point, { x, z }: Shot) {
+  const dx = p.x - origin.x,
+    dz = p.z - origin.z
+  return { range: dx * x + dz * z, edge: x * dz - z * dx }
+}
+
+function traceFoe(g: Session, f: Foe, shot: Shot) {
+  const { x, z, slope, limit, melee, shotgun } = shot
+  if (f.kind === 'razor') {
+    const contact = traceRazor(g, f, x, z, slope, limit, melee)
+    if (contact) return { f, ...contact }
+    return
+  }
+  const { range, edge } = project(g.player, f, shot)
+  const { r: width, h } = cast[f.kind]
+  const spread = melee ? 0.62 : shotgun ? 0.15 + 0.068 * range : 0.04
+  if (range < 0 || range >= limit || Math.abs(edge) > width + spread) return
+  const y = g.y + slope * range - levelY(f)
+  if (!melee && Math.abs(y) > 0.5 * h + spread * 0.71) return
+  const headshot =
+    !melee &&
+    Math.abs(edge) < width * 0.62 &&
+    Math.abs(y - (airborne(f.kind) ? 0 : h * 0.25)) < Math.max(0.23, h * 0.125)
+  return { f, range, edge, headshot }
+}
+
+function shotTargets(g: Session, shot: Shot) {
+  const targets: Target[] = []
+  for (const f of g.foes) {
+    if (!f.live || f.hp <= 0 || f.spawn > 0) continue
+    const contact = traceFoe(g, f, shot)
+    if (contact) targets.push(contact)
+  }
+  for (const barrel of g.run.barrels) {
+    if (!barrel.lit) continue
+    const { range, edge } = project(g.player, barrel, shot)
+    if (
+      range > 0 &&
+      range < shot.limit &&
+      Math.abs(edge) < 0.59 &&
+      Math.abs(g.y + range * shot.slope - terrain(barrel) - 0.81) < 0.9
+    )
+      targets.push({ barrel, range, edge, headshot: false })
+  }
+  return targets.sort((a, b) => a.range - b.range)
+}
+
+function shotPower({ melee, shotgun }: Shot, { range, edge, headshot }: Target) {
+  if (melee) return 62
+  if (shotgun) return Math.max(28, 186 - 7 * range - 55 * Math.abs(edge)) + (headshot ? 52 : 0)
+  return headshot ? 145 : 69
+}
+
+function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
+  const r = g.run,
+    origin = g.player
+  const { melee, shotgun, slope } = shot
+  const force = melee ? 14 : shotgun ? 13 : 8
+  const source = melee ? 'bash' : 'gun'
+  const falloff = shotgun ? 0.85 : 0.78
+  const boost = melee ? 1 : (r.boosted ? 2 : 1) * (1 + r.rank.slugs * 0.32)
+  if (!melee) r.boosted = false
+  let left = melee ? 2 : shotgun ? 4 + r.rank.slugs : 1 + r.rank.slugs
+  let factor = 1
+  for (const target of targets) {
+    const { f, range, headshot, barrel } = target
+    if (barrel) {
+      barrel.lit = false
+      explode(g, barrel, 8.4, 330, 'blast', emit)
+      break
+    }
+    if (!f?.hp) continue
+    hit(
+      g,
+      f,
+      shotPower(shot, target) * boost * factor,
+      source,
+      emit,
+      origin,
+      headshot,
+      g.y + slope * range,
+      force,
+    )
+    factor *= falloff
+    if (!--left) break
+  }
+}
 
 export function shoot(g: Session, melee: boolean, emit: Emit) {
-  const r = g.run,
-    origin = g.player,
+  const origin = g.player,
     shotgun = g.weapon === 'shotgun' && !melee
   const x = Math.sin(g.yaw),
     z = -Math.cos(g.yaw),
     slope = melee ? Math.min(-0.32, Math.tan(g.pitch)) : Math.tan(g.pitch)
   const wall = ray(origin, x, z, true, 0, g.y, slope)
   const limit = Math.min(wall, melee ? 3.2 : shotgun ? 28 : 60)
-  const targets: { f?: Foe; range: number; edge: number; headshot: boolean; barrel?: RunBarrel }[] =
-    []
-  function project(p: Point) {
-    const dx = p.x - origin.x,
-      dz = p.z - origin.z
-    return { range: dx * x + dz * z, edge: x * dz - z * dx }
-  }
-  for (const f of g.foes) {
-    if (!f.live || f.hp <= 0 || f.spawn > 0) continue
-    if (f.kind === 'razor') {
-      const t = traceRazor(g, f, x, z, slope, limit, melee)
-      if (t) targets.push({ f, ...t })
-      continue
-    }
-    const { range, edge } = project(f)
-    const { r: width, h } = cast[f.kind]
-    const spread = melee ? 0.62 : shotgun ? 0.15 + 0.068 * range : 0.04
-    if (range < 0 || range >= limit || Math.abs(edge) > width + spread) continue
-    const y = g.y + slope * range - levelY(f)
-    if (!melee && Math.abs(y) > 0.5 * h + spread * 0.71) continue
-    const headshot =
-      !melee &&
-      Math.abs(edge) < width * 0.62 &&
-      Math.abs(y - (f.kind === 'razorwire' || f.kind === 'reliquary' ? 0 : h * 0.25)) <
-        Math.max(0.23, h * 0.125)
-    targets.push({ f, range, edge, headshot })
-  }
-  for (const barrel of r.barrels) {
-    if (!barrel.lit) continue
-    const { range, edge } = project(barrel)
-    if (
-      range > 0 &&
-      range < limit &&
-      Math.abs(edge) < 0.59 &&
-      Math.abs(g.y + range * slope - terrain(barrel) - 0.81) < 0.9
-    )
-      targets.push({ barrel, range, edge, headshot: false })
-  }
-  targets.sort((a, b) => a.range - b.range)
-  const boost = melee ? 1 : (r.boosted ? 2 : 1) * (1 + r.rank.slugs * 0.32)
-  if (!melee) r.boosted = false
-  let left = melee ? 2 : shotgun ? 4 + r.rank.slugs : 1 + r.rank.slugs
-  let factor = 1
-  for (const { f, range, edge, headshot, barrel } of targets) {
-    if (barrel) {
-      barrel.lit = false
-      explode(g, barrel, 8.4, 330, 'blast', emit)
-      break
-    }
-    if (!f || !f.hp) continue
-    const power = melee
-      ? 62
-      : shotgun
-        ? Math.max(28, 186 - 7 * range - 55 * Math.abs(edge)) + (headshot ? 52 : 0)
-        : headshot
-          ? 145
-          : 69
-    hit(
-      g,
-      f,
-      power * boost * factor,
-      melee ? 'bash' : 'gun',
-      emit,
-      origin,
-      headshot,
-      g.y + slope * range,
-      melee ? 14 : shotgun ? 13 : 8,
-    )
-    factor *= shotgun ? 0.85 : 0.78
-    if (!--left) break
-  }
+  const shot = { x, z, slope, limit, melee, shotgun }
+  const targets = shotTargets(g, shot)
+  resolveShot(g, shot, targets, emit)
   if (!targets.length && wall <= limit)
     emit(
       'steel',
@@ -92,7 +127,7 @@ export function shoot(g: Session, melee: boolean, emit: Emit) {
       g.y + slope * wall,
     )
 }
-type RunBarrel = Session['run']['barrels'][number]
+
 export const bladePoint = (g: Session, i: number, count: number, outer: boolean) => {
   const a = g.run.angle * (outer ? -0.81 : 1) + (Math.PI * 2 * i) / count
   const d = outer ? 5.3 : 3.26
@@ -192,6 +227,26 @@ export function quake(g: Session, rank: number, emit: Emit) {
   }
   return struck
 }
+
+function saw(g: Session, enemies: Foe[], rank: number, emit: Emit) {
+  const count = Math.min(3, rank)
+  for (let i = 0; i < (rank === 4 ? 6 : count); i++) {
+    const p = bladePoint(g, i, count, i >= count)
+    if (!clear(g.player, p, true)) continue
+    for (const f of enemies)
+      if (
+        f.hp > 0 &&
+        !f.blade &&
+        distance(f, p) < 1.02 + cast[f.kind].r &&
+        clear(g.player, f, true)
+      ) {
+        hit(g, f, 32 + rank * 18, 'support', emit)
+        f.blade = 0.28
+        emit('saw', p)
+      }
+  }
+}
+
 export function support(g: Session, dt: number, emit: Emit) {
   const r = g.run,
     gear = r.rank,
@@ -212,6 +267,13 @@ export function support(g: Session, dt: number, emit: Emit) {
     (!gear.coil || c.coil > 0)
   )
     return
+  fireSupport(g, emit)
+}
+
+function fireSupport(g: Session, emit: Emit) {
+  const r = g.run,
+    gear = r.rank,
+    c = r.cooldown
   const enemies = g.foes.filter((f) => f.live && f.hp > 0 && !f.spawn)
   if (gear.driver && c.driver <= 0)
     c.driver = driver(g, enemies, gear.driver, emit)
@@ -227,21 +289,6 @@ export function support(g: Session, dt: number, emit: Emit) {
     c.quake = quake(g, gear.quake, emit) ? 3.6 - gear.quake * 0.46 : 0.09
   if (gear.saw && c.saw <= 0) {
     c.saw = 0.04
-    const count = Math.min(3, gear.saw)
-    for (let i = 0; i < (gear.saw === 4 ? 6 : count); i++) {
-      const p = bladePoint(g, i, count, i >= count)
-      if (!clear(g.player, p, true)) continue
-      for (const f of enemies)
-        if (
-          f.hp > 0 &&
-          !f.blade &&
-          distance(f, p) < 1.02 + cast[f.kind].r &&
-          clear(g.player, f, true)
-        ) {
-          hit(g, f, 32 + gear.saw * 18, 'support', emit)
-          f.blade = 0.28
-          emit('saw', p)
-        }
-    }
+    saw(g, enemies, gear.saw, emit)
   }
 }

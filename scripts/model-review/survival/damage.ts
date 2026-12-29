@@ -50,10 +50,14 @@ export function hurt(g: Session, from: Point, value: number, attacker: string, e
     g.result = 'dead'
   }
 }
-function down(g: Session, f: Foe, emit: Emit) {
+function isDirect(source: Source) {
+  return source === 'gun' || source === 'bash' || source === 'rush'
+}
+
+function tallyKill(g: Session, f: Foe, emit: Emit) {
   const r = g.run
   const close = distance(g.player, f) < 6.5
-  const manual = f.killer === 'gun' || f.killer === 'rush' || f.killer === 'bash'
+  const manual = isDirect(f.killer)
   r.kills++
   if (manual) r.manual++
   if (f.precision) r.precision++
@@ -67,22 +71,17 @@ function down(g: Session, f: Foe, emit: Emit) {
     r.redline = 5
     burst(g, 'pulse', g.player, terrain(g.player) + 0.2, 6, 0.45)
     emit('amp', g.player)
-    tell(g, 'Redline   /   ' + r.combo + ' kills', 1.25)
+    tell(g, `Redline   /   ${r.combo} kills`, 1.25)
   }
   if (close && manual) {
     heal(g, 3 + r.rank.leech * 3)
     if (r.relics.has('ruin')) r.boosted = true
   }
   if (f.precision && r.rank.loader && g.weapon === 'jaw') g.loaded = Math.min(6, g.loaded + 1)
-  if (f.kind === 'press') {
-    r.bossDown = true
-    r.finale = 1.6
-    r.bank += 150
-    r.dangers.length = 0
-    burst(g, 'blast', f, levelY(f), 12, 1.3)
-    emit('blast', f)
-    return
-  }
+}
+
+function dropLoot(g: Session, f: Foe) {
+  const r = g.run
   const xp = f.kind === 'razorwire' ? 2 : tank(f.kind) ? 9 : 4
   drop(r, f, 'xp', xp)
   const chance = r.random()
@@ -95,10 +94,55 @@ function down(g: Session, f: Foe, emit: Emit) {
   else if (chance < 0.16 && g.hp < 75) drop(r, f, 'med', 1)
   else if (chance < 0.31 || r.kills % 5 === 0) drop(r, f, 'ammo', 1)
   else if (chance < 0.38) drop(r, f, 'gold', 5)
+}
+
+function down(g: Session, f: Foe, emit: Emit) {
+  const r = g.run
+  tallyKill(g, f, emit)
+  if (f.kind === 'press') {
+    r.bossDown = true
+    r.finale = 1.6
+    r.bank += 150
+    r.dangers.length = 0
+    burst(g, 'blast', f, levelY(f), 12, 1.3)
+    emit('blast', f)
+    return
+  }
+  dropLoot(g, f)
   if (f.variant === 'fuse') explode(g, f, 5.5, 156, 'blast', emit)
   else if (f.precision && r.circuits.has(1)) explode(g, f, 5.3, 136, 'blast', emit)
   else if (f.killer === 'gun' && r.relics.has('chain')) explode(g, f, 4.7, 66, 'blast', emit)
 }
+
+function guarded(f: Foe, from: Point, source: Source, precision: boolean) {
+  const guard =
+    f.variant === 'guard' &&
+    !f.recovery &&
+    !f.stun &&
+    !precision &&
+    (source === 'gun' || source === 'support')
+  return (
+    guard &&
+    (from.x - f.x) * Math.sin(f.angle) + (from.z - f.z) * Math.cos(f.angle) >
+      distance(f, from) * 0.46
+  )
+}
+
+function recoil(f: Foe, from: Point, direct: boolean, force: number) {
+  const d = distance(f, from) || 1
+  const dx = (f.x - from.x) / d,
+    dz = (f.z - from.z) / d
+  f.knock = Math.atan2(dx, dz) - f.angle
+  f.twist = Math.sin(f.knock + f.id) * 0.8
+  if (!tank(f.kind) && !f.elite && (direct || force >= 8 || !f.hp)) {
+    f.stun = f.killer === 'rush' ? 0.62 : direct ? 0.26 : 0.15
+    f.charge = f.recovery = f.delay = f.speed = 0
+  }
+  const shove =
+    (f.hp <= 0 ? 13 : force) * (f.kind === 'press' ? 0 : tank(f.kind) || f.elite ? 0.18 : 1)
+  if (shove > 0) f.push = point(dx * shove, dz * shove)
+}
+
 export function hit(
   g: Session,
   f: Foe,
@@ -111,19 +155,10 @@ export function hit(
   force = 4,
 ) {
   if (f.hp <= 0 || !f.live || f.spawn > 0 || g.run.bossDown) return
-  const guard =
-    f.variant === 'guard' &&
-    !f.recovery &&
-    !f.stun &&
-    !precision &&
-    (source === 'gun' || source === 'support')
-  const armor =
-    guard &&
-    (from.x - f.x) * Math.sin(f.angle) + (from.z - f.z) * Math.cos(f.angle) >
-      distance(f, from) * 0.46
+  const armor = guarded(f, from, source, precision)
   const dmg = Math.min(f.hp, amount * (armor ? 0.25 : 1) * (1 + g.run.boost * 0.06))
   f.hp -= dmg
-  const direct = source === 'gun' || source === 'bash' || source === 'rush'
+  const direct = isDirect(source)
   const r = g.run
   r.damageDealt += dmg
   if (source === 'support') r.autoDamage += dmg
@@ -132,18 +167,7 @@ export function hit(
   f.wound = y - terrain(f)
   f.killer = source
   f.precision = precision
-  const d = distance(f, from) || 1
-  const dx = (f.x - from.x) / d,
-    dz = (f.z - from.z) / d
-  f.knock = Math.atan2(dx, dz) - f.angle
-  f.twist = Math.sin(f.knock + f.id) * 0.8
-  if (!tank(f.kind) && !f.elite && (direct || force >= 8 || !f.hp)) {
-    f.stun = source === 'rush' ? 0.62 : direct ? 0.26 : 0.15
-    f.charge = f.recovery = f.delay = f.speed = 0
-  }
-  const shove =
-    (f.hp <= 0 ? 13 : force) * (f.kind === 'press' ? 0 : tank(f.kind) || f.elite ? 0.18 : 1)
-  if (shove > 0) f.push = point(dx * shove, dz * shove)
+  recoil(f, from, direct, force)
   if (direct) {
     g.hit = 0.19
     g.kill = f.hp === 0
