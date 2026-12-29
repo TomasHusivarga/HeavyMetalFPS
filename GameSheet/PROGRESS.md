@@ -1,5 +1,11 @@
 # AI Game Lab
 
+## Character turntables · 2026-12-29
+
+GameDevToolkit 6fb997b and this project's three corresponding skills now cover eight views of a single original design, a second face turn where useful, a local comparison grid and tests for contact and volume through movement. Verified 24 asset tests, two starter tests and 50 skills after export. Kept each project's existing additions. The toolkit commit is local. No service was connected or third-party assets bundled.
+
+The private first pass covers six original candidates at 45-degree intervals. A matched pair of Snare turns also verified the HTML grid, blend and 16 image loads in a muted browser. The jaw in profile and the heavy's rear surfaces need more definition. Lighting checks provide technical evidence only.
+
 ## Independent model benchmarks · 2026-12-29
 
 Only the owner's designated external examples set the quality bar. The private library has 12 verified entries and 11 unique files. The extra entry was byte-identical. Isolated Babylon reviews keep external standards separate from six workshop candidates. Inspect how material response and detail survive at play distance. Triangle totals alone tell little about the result. Private inputs, inventories and captures remain outside version control and release packaging.

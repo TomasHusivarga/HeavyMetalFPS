@@ -42,3 +42,9 @@ Measure each limb from its actual bind transforms. A solver can reach the ankle 
 For loose clothing, preserve an attachment ID and root-to-hem weight through reduction and export. Verify both on the loaded mesh, including which end is pinned. Compare the same action with secondary motion disabled. Inspect cloth on both sides through maximum knee lift and check that contact shadows and collision proxies travel with the character.
 
 For a quadruped, chart four separate contact intervals. Verify continuous support in a stalk and a distinct suspension interval in a bound. Stagger the hind drive and the front catch, then check spine flexion in profile. Test starts and braking as well as steady travel. Sample the lowest equipped tips in their joint space through maximum compression and verify the actual silhouettes from both sides. A planted ankle alone cannot prove clearance.
+
+## Prove the hardest contact first
+
+Choose a short sequence with approach, full load and release. Mark support changes, pelvis travel and contact frames before polishing. Compare uninterrupted normal playback with an orbit around the worst frame. Inspect a second angle through the same interval for lost limb volume, twisted arms, broken seams, armor cutting through the body and sliding grips. Recheck both sides after a correction. Diagnose camera foreshortening separately from collapsed geometry.
+
+Before retargeting any permitted motion, map axes, rest transforms, joint names, frame rate, scale and root motion. Confirm support timing during the transition as well as either loop. A human sample cannot validate another skeleton's joint limits, stride or number of supporting limbs. See [motion studies and asset sources](references/motion-studies.md) for tool limits.

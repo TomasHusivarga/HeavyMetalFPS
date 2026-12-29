@@ -26,3 +26,13 @@ For GLB files or ZIPs run `python -B scripts/asset_pipeline/glb_fidelity.py --re
 First compare under the same neutral key, fill and grazing light. Lock the lens, exposure, pose, output size and subject height on screen. Check axes and visible bounds. A display base, sky, detached prop, hidden cartridge or bind pose can invalidate auto-framing. Inspect full turns, rear faces and action poses. Then inspect real near, fight and distant views in representative gameplay lighting. Record the weakest view and which details survive motion, downsampling and crowds.
 
 Diagnose the largest gap in silhouette, attachment, surface relief, gloss variation, lighting or animation. Check unlit color, normals, roughness, metalness, occlusion and light response separately. Compare similar surfaces by behavior. Distinct designs need different silhouettes. Reserve pixel overlap metrics for versions of the same subject. Record technical checks and visual judgment independently.
+
+## Eight-view grid for one design
+
+Keep the approved design sheet separate from the independent quality benchmark. For two versions of the same original subject, including separate head turns if needed, save one view per file at 0, 45, 90, 135, 180, 225, 270 and 315 degrees in the same direction. Put zero at the front. Keep the same unused margins. Make a private [grid comparison](../../../scripts/asset_pipeline/turntable_grid.py) with the following command and open the local HTML.
+
+```
+python -B scripts/asset_pipeline/turntable_grid.py --source "design-{angle}.png" --candidate "draft-{angle}.png" --output turn.html
+```
+
+Check camera agreement before using the overlay. Compare shoulder and hip widths, face planes, attachment heights, joint centers and the floor line in grid units. Name the worst cell and its paired view. Repeat after correction and check neighboring views for regressions. Document discrepancies that are intentional or inconclusive. The report links to local images. Keep it with private QA. Never align an unrelated external model as a tracing guide.

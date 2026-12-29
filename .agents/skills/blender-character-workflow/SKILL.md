@@ -22,3 +22,9 @@ For mouth repairs, check evaluated tooth surfaces against neighboring teeth, arm
 ## Calibrate before adding geometry
 
 Use the approved visual standard with [visual review](../game-visual-review/SKILL.md). Rebuild weak proportions, contact, joint transitions and moving outlines in the original mesh. Put small-scale relief and material separation into authored surface maps. Verify the exported normal direction, tangents, UV seams, color spaces and packed channels under moving light. Sample flexible tissue, polished wear, recessed grime and porous surfaces separately where present. Inspect the back and the underside during a real action before repeating the technique across a roster.
+
+## Match an approved original design through a full turn
+
+For a biped establish a relaxed A-pose with visible hands and feet. For another body plan choose an equally reproducible stance that exposes every attachment. Work from the approved original design. Request or build consistent front, profile, rear and diagonal views every 45 degrees. Repeat around the head at higher resolution when expression, teeth or a mask carry identity. Mark unseen or conflicting construction as inferred. Resolve contradictory projections against the approved defining view and the actual volume.
+
+Lock the camera elevation, projection, target, floor, subject scale and pose once per turn. Use the [grid review](../game-visual-review/SKILL.md) to compare the large masses first, then landmarks and negative spaces. Correct one underlying form, render the whole turn again and inspect freely between the views. Do not bend the rig or change the lens per angle to force agreement. Carry the worst angle through articulation and export.
