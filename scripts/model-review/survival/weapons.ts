@@ -96,7 +96,7 @@ export function stageDive(g: Session, emit: Emit) {
   for (const f of g.foes) {
     if (!f.live || f.spawn || !f.hp || distance(origin, f) > reach || !clear(origin, f, true))
       continue
-    hit(g, f, 112, 'bash', emit, origin, false, levelY(f), 14)
+    hit(g, f, 112, 'dive', emit, origin, false, levelY(f), 14)
     if (g.run.bossDown) break
   }
 }
@@ -111,7 +111,7 @@ function forkShot(g: Session, from: Foe, shotgun: boolean, emit: Emit) {
   for (const f of nearby.slice(0, 2)) {
     if (!f.hp || g.run.bossDown) continue
     burst(g, 'arc', from, levelY(from), 0.082, 0.27, f, levelY(f))
-    hit(g, f, shotgun ? 72 : 46, 'gun', emit, from, false, levelY(f), 5)
+    hit(g, f, shotgun ? 72 : 46, 'fork', emit, from, false, levelY(f), 5)
   }
 }
 
@@ -120,7 +120,7 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
     origin = g.player
   const { melee, shotgun, slope } = shot
   const force = melee ? 14 : shotgun ? 13 : 8
-  const source = melee ? 'bash' : 'gun'
+  const source = melee ? 'bash' : g.weapon
   const falloff = shotgun ? 0.85 : 0.78
   const boost = melee ? 1 : (r.boosted ? 2 : 1) * (1 + r.rank.slugs * 0.32)
   if (!melee) r.boosted = false
@@ -202,7 +202,7 @@ function arc(g: Session, enemies: Foe[], rank: number, emit: Emit) {
     if (!next) break
     chain.add(next)
     burst(g, 'arc', from, y, 0.048, 0.22, next, levelY(next))
-    hit(g, next, [0, 28, 40, 52, 104][rank], 'support', emit, from)
+    hit(g, next, [0, 28, 40, 52, 104][rank], 'coil', emit, from)
     from = next
     y = levelY(next)
   }
@@ -268,7 +268,7 @@ function driver(g: Session, enemies: Foe[], rank: number, emit: Emit) {
     const from = point(g.player.x + x * cos + 0.36 * sin, g.player.z + x * sin - 0.36 * cos)
     const chest = levelY(to) + (to.kind === 'snare' ? 0.37 : to.kind === 'razor' ? 0.19 : 0)
     burst(g, 'bolt', from, g.y - 0.36, 0.034, 0.14, to, chest)
-    hit(g, to, [0, 39, 55, 76, 76][rank], 'support', emit, g.player, false, chest, i ? 2 : 5)
+    hit(g, to, [0, 39, 55, 76, 76][rank], 'driver', emit, g.player, false, chest, i ? 2 : 5)
     if (!to.hp) pinBody(g, to, from, g.y - 0.36, chest)
     r.boltSide *= -1
   }
@@ -287,7 +287,7 @@ export function quake(g: Session, rank: number, emit: Emit) {
       !clear(g.player, f, true)
     )
       continue
-    hit(g, f, 31 + 24 * rank, 'support', emit, g.player, false, levelY(f), 11)
+    hit(g, f, 31 + 24 * rank, 'quake', emit, g.player, false, levelY(f), 11)
     struck = true
   }
   if (struck) {
@@ -309,7 +309,7 @@ function saw(g: Session, enemies: Foe[], rank: number, emit: Emit) {
         distance(f, p) < 1.02 + cast[f.kind].r &&
         clear(g.player, f, true)
       ) {
-        hit(g, f, 32 + rank * 18, 'support', emit)
+        hit(g, f, 32 + rank * 18, 'saw', emit)
         f.blade = 0.28
         emit('saw', p)
       }

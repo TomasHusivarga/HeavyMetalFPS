@@ -7,6 +7,7 @@ import { drop, heal, tell } from './rewards.ts'
 import { cast, champion, levelY, pressFall, type Source, tank } from './roster.ts'
 import { type Burst, difficulties } from './run.ts'
 import { shardLimit, spawnShrapnel } from './shrapnel.ts'
+import { combatSource, type Track } from './tally.ts'
 
 const closeRange = 6.5
 
@@ -254,11 +255,17 @@ function recoil(g: Session, f: Foe, from: Point, direct: boolean, force: number,
   }
 }
 
+function hitTrack(g: Session, cause: Track | Source): Track {
+  if (cause === 'gun') return g.weapon
+  if (cause === 'support') return g.run.starter
+  return cause
+}
+
 export function hit(
   g: Session,
   f: Foe,
   amount: number,
-  source: Source,
+  cause: Track | Source,
   emit: Emit,
   from: Point = g.player,
   precision = false,
@@ -267,12 +274,15 @@ export function hit(
   shot?: Trajectory,
 ) {
   if (f.hp <= 0 || !f.live || f.spawn > 0 || g.run.bossDown) return
+  const r = g.run
+  const track = hitTrack(g, cause)
+  const source = combatSource[track]
   const armor = guarded(f, from, source, precision)
-  const dmg = Math.min(f.hp, amount * (armor ? 0.25 : 1) * (1 + gainPercent(g.run.boost) / 100))
+  const dmg = Math.min(f.hp, amount * (armor ? 0.25 : 1) * (1 + gainPercent(r.boost) / 100))
   f.hp -= dmg
   const direct = isDirect(source)
-  const r = g.run
   r.damageDealt += dmg
+  r.tally[track].damage += dmg
   if (source === 'support') r.autoDamage += dmg
   f.hitAt = f.age
   f.awake = true
@@ -292,22 +302,25 @@ export function hit(
     if (direct) emit('steel', p, height)
   } else if (direct || !f.hp) emit(f.hp ? 'blood' : 'gib', p, height)
   else burst(g, 'spark', p, height, 0.34, 0.12)
-  if (!f.hp) down(g, f, emit)
+  if (!f.hp) {
+    r.tally[track].kills++
+    down(g, f, emit)
+  }
 }
 export function explode(
   g: Session,
   p: Point,
   radius: number,
   power: number,
-  source: Source,
+  cause: Track | Source,
   emit: Emit,
 ) {
-  detonate(g, p, [{ radius, power }], source, emit)
+  detonate(g, p, [{ radius, power }], cause, emit)
 }
 
 type Charge = { radius: number; power: number }
 
-function detonate(g: Session, p: Point, charges: Charge[], source: Source, emit: Emit) {
+function detonate(g: Session, p: Point, charges: Charge[], cause: Track | Source, emit: Emit) {
   // A single kill can trigger several charges. Share one flash and one hit per target.
   let radius = 0
   for (const charge of charges) radius = Math.max(radius, charge.radius)
@@ -320,6 +333,6 @@ function detonate(g: Session, p: Point, charges: Charge[], source: Source, emit:
     let amount = 0
     for (const charge of charges)
       if (d < charge.radius) amount += charge.power * (1 - (0.46 * d) / charge.radius)
-    hit(g, target, amount, source, emit, p, false, levelY(target), 10)
+    hit(g, target, amount, cause, emit, p, false, levelY(target), 10)
   }
 }

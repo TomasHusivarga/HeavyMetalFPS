@@ -121,12 +121,12 @@ export function stomp(g: Session, f: Foe, emit: Emit) {
   emit('blast', f)
 }
 function burn(g: Session, d: Danger, emit: Emit) {
-  if (!d.tick) explode(g, d, d.radius, d.damage * 1.6, 'support', emit)
+  if (!d.tick) explode(g, d, d.radius, d.damage * 1.6, 'napalm', emit)
   if (d.age < d.tick || g.run.bossDown) return
   d.tick += 0.4
   for (const f of g.foes)
     if (f.live && f.hp > 0 && distance(f, d) < d.radius && g.run.field.sight(f, d))
-      hit(g, f, d.damage, 'support', emit, d, false, levelY(f), 0)
+      hit(g, f, d.damage, 'napalm', emit, d, false, levelY(f), 0)
 }
 
 const spitReach = 0.83

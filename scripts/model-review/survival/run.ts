@@ -4,6 +4,7 @@ import { battlefield } from './field.ts'
 import { type Choice, loadout, type Reward, type Support } from './gear.ts'
 import { stream } from './land.ts'
 import type { Shard } from './shrapnel.ts'
+import { createTally } from './tally.ts'
 import { altars, barrels, caches } from './venues.ts'
 export const duration = 480
 export const waveSeconds = 40
@@ -97,6 +98,7 @@ export function createRun(options: Partial<RunOptions> = {}) {
     angle: 0,
     boltSide: 1,
     kills: 0,
+    tally: createTally(),
     manual: 0,
     precision: 0,
     rams: 0,
