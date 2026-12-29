@@ -135,6 +135,14 @@ export function razorFabric(meshes: AbstractMesh[], rig: Skeleton) {
   }
   return {
     tick,
+    reset() {
+      lastHead = lastHip = wind = 0
+      for (const layer of [mane, cloth])
+        for (const { root, tip } of layer.groups) {
+          root.x = root.y = root.z = root.vx = root.vy = root.vz = 0
+          tip.x = tip.y = tip.z = tip.vx = tip.vy = tip.vz = 0
+        }
+    },
     upload() {
       mane.upload()
       cloth.upload()

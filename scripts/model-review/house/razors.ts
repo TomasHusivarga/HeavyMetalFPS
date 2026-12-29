@@ -1,7 +1,9 @@
 import {
   DirectionalLight,
+  Frustum,
   GlowLayer,
   LoadAssetContainerAsync,
+  Matrix,
   Mesh,
   type PBRMaterial,
   Quaternion as Q,
@@ -14,6 +16,10 @@ import { groundShade } from './ground-shade'
 import { elevation, liftDrop, onLift, spawns } from './map'
 import { combatPose } from './razor-combat'
 import type { Game } from './rules'
+
+const bodyReach = 4
+// Include the sun's projected silhouette even on the downhill ramp into the Undertow.
+const shadowReach = 15
 
 export async function spawn(scene: Scene, data: Uint8Array, count = spawns.length) {
   const asset = await LoadAssetContainerAsync(data, scene, { pluginExtension: '.glb' })
@@ -51,7 +57,7 @@ export async function spawn(scene: Scene, data: Uint8Array, count = spawns.lengt
     const pose = combatPose(rig, meshes)
     const patch = groundShade(scene, 2.38, 1.53)
     let settled: Game['foes'][number] | undefined
-    return (f: Game['foes'][number], dt: number, drop: number, preview: boolean) => {
+    function update(f: Game['foes'][number], dt: number, drop: number, preview: boolean) {
       const show = f.live && !f.spawn && !preview
       root.setEnabled(show)
       const floor = elevation(f) - drop
@@ -68,12 +74,38 @@ export async function spawn(scene: Scene, data: Uint8Array, count = spawns.lengt
         root.rotationQuaternion = Q.RotationAxis(V.Right(), pitch).multiply(root.rotationQuaternion)
       }
       settled = f.fall === 1 ? f : undefined
-      pose(f, dt)
+      pose.update(f, dt)
+    }
+    return { root, update, upload: pose.upload }
+  })
+  const planes = Frustum.GetPlanes(Matrix.Identity())
+  let arena = false
+  // The Roadie camera is placed after actor updates, so defer only the vertex uploads.
+  scene.onBeforeRenderObservable.add(() => {
+    if (!arena) return
+    const camera = scene.activeCamera
+    if (camera) {
+      camera.getViewMatrix()
+      camera.getProjectionMatrix()
+      Frustum.GetPlanesToRef(
+        camera.getTransformationMatrix(),
+        planes,
+        scene.getEngine().isNDCHalfZRange,
+      )
+    }
+    const reach = scene.shadowsEnabled ? shadowReach : bodyReach
+    for (const { root, upload } of actors) {
+      if (!root.isEnabled()) continue
+      if (camera && planes.some((plane) => plane.dotCoordinate(root.position) < -reach)) continue
+      upload()
     }
   })
-  return (g: Game, dt: number, preview = false) =>
-    actors.forEach((act, i) => {
+  return (g: Game, dt: number, preview = false) => {
+    arena = !!g.run && !preview
+    actors.forEach(({ root, update, upload }, i) => {
       const f = g.foes[i]
-      act(f, dt, onLift(f) ? liftDrop(g.exit) : 0, preview)
+      update(f, dt, onLift(f) ? liftDrop(g.exit) : 0, preview)
+      if (!arena && root.isEnabled()) upload()
     })
+  }
 }

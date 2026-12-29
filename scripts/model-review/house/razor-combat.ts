@@ -90,7 +90,7 @@ function footwork(rig: Skeleton, side: string, sign: number, hips: ReturnType<ty
     walk: number,
     run: number,
     action: ReturnType<typeof strike>,
-    dt: number,
+    footBlend: number,
     strafe: number,
     turn: Q,
   ) => {
@@ -117,7 +117,7 @@ function footwork(rig: Skeleton, side: string, sign: number, hips: ReturnType<ty
     )
     heel.y = sole.y * 0.647 + 0.36 * Math.sin(Math.PI * falling) * (1 + sign * 0.51)
     V.LerpToRef(target, heel, falling, target)
-    V.LerpToRef(pos, target, f.age < 0.03 ? 1 : 1 - Math.exp(-dt * 38), pos)
+    V.LerpToRef(pos, target, footBlend, pos)
     const flat = Q.RotationYawPitchRoll(sign * 0.094, -0.72 * lift, 0)
     const pole = V.Lerp(
       new V(sign * 0.52, 0, 1),
@@ -150,15 +150,28 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
     remaining = 0,
     hit = -1
   const identity = Q.Identity()
-  return (f: Foe, dt: number) => {
-    if (previous !== f) {
-      previous = f
-      oldX = f.x
-      oldZ = f.z
-      phase = 0.32 + 0.27 * f.id
-      walk = run = remaining = 0
-      hit = -1
+  let dirty = false
+  function rebind(f: Foe) {
+    if (previous) cloth.reset()
+    dirty = true
+    previous = f
+    oldX = f.x
+    oldZ = f.z
+    phase = 0.32 + 0.27 * f.id
+    walk = run = remaining = 0
+    hit = -1
+  }
+  function advanceCloth(f: Foe, dt: number) {
+    remaining += dt
+    while (remaining >= 1 / 120 - 1e-8) {
+      cloth.tick(f.speed, f.angle, f.age - remaining)
+      dirty = true
+      remaining -= 1 / 120
     }
+  }
+  function update(f: Foe, dt: number) {
+    const rebound = previous !== f
+    if (rebound) rebind(f)
     const dx = f.x - oldX,
       dz = f.z - oldZ
     const distance = Math.hypot(dx, dz)
@@ -256,12 +269,16 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
     hide.pose(pelvis.multiply(Q.RotationAxis(V.Right(), 1.18 * down)), pelvis)
     for (const arm of arms)
       arm(f, chest, attack, 0.047 * breath + 0.565 * walk * swing, recoil, tip, fall)
-    for (const foot of feet) foot(f, hip, pelvis, phase, walk, run, attack, dt, side, tip)
-    remaining += dt
-    while (remaining >= 1 / 120 - 1e-8) {
-      cloth.tick(f.speed, f.angle, f.age - remaining)
-      remaining -= 1 / 120
-    }
-    cloth.upload()
+    const footBlend = rebound || f.age < 0.03 ? 1 : 1 - Math.exp(-dt * 38)
+    for (const foot of feet) foot(f, hip, pelvis, phase, walk, run, attack, footBlend, side, tip)
+    advanceCloth(f, dt)
+  }
+  return {
+    update,
+    upload() {
+      if (!dirty) return
+      cloth.upload()
+      dirty = false
+    },
   }
 }
