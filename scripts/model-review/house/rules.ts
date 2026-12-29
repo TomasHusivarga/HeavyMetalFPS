@@ -1,5 +1,10 @@
+import { fight, shoot, survivalHint } from '../survival/combat.ts'
+import { enemySlot, pool } from '../survival/roster.ts'
+import { type Run, formatTime, duration } from '../survival/run.ts'
 import {
+  useField,
   breaker,
+  chapter,
   chase,
   clear,
   distance,
@@ -43,9 +48,11 @@ export const neutral: Input = {
   use: false,
   reload: false,
 }
-export function newGame(weapon: Weapon = 'shotgun') {
+export function newGame(weapon: Weapon = 'shotgun', run?: Run) {
+  useField(run?.field)
   const jaw = weapon === 'jaw'
   return {
+    run,
     player: point(0, 27),
     yaw: 0,
     pitch: -0.121,
@@ -53,7 +60,6 @@ export function newGame(weapon: Weapon = 'shotgun') {
     motion: armorMotion(),
     feet: 0,
     vy: 0,
-    pace: 0,
     hp: 100,
     weapon,
     loaded: jaw ? 6 : 2,
@@ -62,7 +68,8 @@ export function newGame(weapon: Weapon = 'shotgun') {
     draw: 0,
     aim: 0,
     shots: 0,
-    power: false,
+    power: !!run,
+    throws: [false, false],
     time: 0,
     exit: 0,
     result: 'playing' as 'playing' | 'dead' | 'won',
@@ -76,38 +83,20 @@ export function newGame(weapon: Weapon = 'shotgun') {
     reload: 0,
     bash: 0,
     secret: false,
-    items: supplies.map(([x, z, kind]) => ({ x, z, kind, taken: false })),
-    foes: spawns.map((p, id) => ({
-      ...p,
-      id,
-      angle: 0,
-      awake: false,
-      live: id < 5,
-      hp: 100,
-      age: 0,
-      charge: 0,
-      arm: id % 2 ? 1 : -1,
-      lunge: 0,
-      rammed: false,
-      hitAt: -1,
-      fall: 0,
-      wound: 1.4,
-      twist: 0,
-      knock: 0,
-      recovery: 0,
-      stun: 0,
-      speed: 0,
-      delay: 0,
-      goal: { ...p },
-      push: point(0, 0),
-    })),
+    items: run ? [] : supplies.map(([x, z, kind]) => ({ x, z, kind, taken: false })),
+    foes: run
+      ? pool.map((kind, id) => ({ ...enemySlot(point(0, 0), id, kind), live: false, hp: 0 }))
+      : spawns.map((p, id) => enemySlot(p, id)),
   }
 }
 export type Game = ReturnType<typeof newGame>
+export type Session = Game & { run: Run }
+export const survival = (g: Game): g is Session => !!g.run
 export type Foe = Game['foes'][number]
 export type EventName =
   | 'step'
   | 'plant'
+  | 'brace'
   | 'jump'
   | 'land'
   | 'dash'
@@ -131,23 +120,49 @@ export type EventName =
   | 'power'
   | 'lift'
   | 'pickup'
+  | 'bolt'
+  | 'arc'
+  | 'blast'
+  | 'alert'
+  | 'reward'
+  | 'rank'
+  | 'xp'
+  | 'pulse'
+  | 'saw'
+  | 'amp'
   | 'dry'
 export type Emit = (name: EventName, p: Point, y?: number) => void
 export const guards = (g: Game) => g.foes.filter((f) => f.id >= 3 && f.hp > 0).length
-export const objective = (g: Game) =>
-  !g.power
-    ? 'Restore power at the breaker'
-    : guards(g)
-      ? `Kill the stage guard  /  ${guards(g)}`
-      : 'Ride the stage lift'
+export function objective(g: Game) {
+  if (g.run)
+    return g.run.boss
+      ? 'Break the Last Press'
+      : g.run.endless
+        ? 'Encore  /  ' + formatTime(g.time)
+        : 'Survive   /   ' + formatTime(Math.max(0, duration - g.run.elapsed))
+  if (!g.power)
+    return chapter
+      ? `${chapter.mission}   /   ${g.throws.filter(Boolean).length} of 2`
+      : 'Restore power at the breaker'
+  if (guards(g)) return `${chapter ? 'Clear the guard' : 'Kill the stage guard'}  /  ${guards(g)}`
+  return chapter?.exitVerb ?? 'Ride the stage lift'
+}
+function nearby(g: Game) {
+  if (g.power) return -1
+  if (!chapter) return distance(g.player, breaker) < 2.9 ? 0 : -1
+  return chapter.terminals.findIndex((t, i) => !g.throws[i] && distance(g.player, t) < 2.9)
+}
 export function prompt(g: Game) {
-  if (!g.power && distance(g.player, breaker) < 2.9) return '[ E ]   Throw the breaker'
+  if (survival(g)) return survivalHint(g)
+  const index = nearby(g)
+  if (index >= 0)
+    return chapter ? `[ E ]   ${chapter.terminals[index].name}` : '[ E ]   Throw the breaker'
   if (!g.feet && onLift(g.player, 0.4))
     return !g.power
       ? 'Lift offline'
       : guards(g)
         ? 'Lift sealed  /  Clear the guard'
-        : '[ E ]   Descend'
+        : `[ E ]   ${chapter?.exitVerb ?? 'Descend'}`
   return ''
 }
 function tell(g: Game, text: string) {
@@ -155,15 +170,21 @@ function tell(g: Game, text: string) {
   g.message = 1.6
 }
 function use(g: Game, emit: Emit) {
-  if (!g.power && distance(g.player, breaker) < 2.9) {
+  const index = nearby(g)
+  if (index >= 0) {
+    g.throws[index] = true
+    emit('power', chapter?.terminals[index] ?? breaker)
+    if (chapter && !g.throws.every(Boolean)) {
+      tell(g, `${chapter.terminals[index].name}  /  1 of 2`)
+      return
+    }
     g.power = true
     for (const f of g.foes)
       if (f.id >= 3) {
         f.live = true
         f.awake = true
       }
-    tell(g, 'Power on   /   Barricade open')
-    emit('power', breaker)
+    tell(g, chapter ? 'Gate open   /   Clear the guard' : 'Power on   /   Barricade open')
   } else if (g.power && !guards(g) && !g.feet && onLift(g.player, 0.4)) {
     g.exit = 0.001
     emit('lift', lift)
@@ -194,6 +215,7 @@ function pickups(g: Game, emit: Emit) {
   }
 }
 function target(g: Game, melee: boolean, emit: Emit) {
+  if (survival(g)) return shoot(g, melee, emit)
   const dx = Math.sin(g.yaw),
     dz = -Math.cos(g.yaw),
     slope = melee ? Math.min(-0.4, Math.tan(g.pitch)) : Math.tan(g.pitch)
@@ -285,7 +307,12 @@ function weapon(g: Game, i: Input, dt: number, emit: Emit) {
   const aiming = jaw && i.aim && !g.reload && !g.draw && !g.bash
   g.aim = Math.min(1, Math.max(0, g.aim + (aiming ? 1 : -1) * dt * 7))
   if (g.reload > 0) {
-    reload(g, capacity, dt, emit)
+    reload(
+      g,
+      capacity,
+      dt * (g.run ? 1 + 0.28 * g.run.rank.loader + (g.run.relics.has('feed') ? 0.45 : 0) : 1),
+      emit,
+    )
     return
   }
   if (g.cool > 0) return
@@ -309,7 +336,7 @@ function reload(g: Game, capacity: number, dt: number, emit: Emit) {
     if (old > 0.32 && g.reload <= 0.32) {
       const n = Math.min(capacity - g.loaded, g.reserve)
       g.loaded += n
-      g.reserve -= n
+      if (!g.run?.relics.has('feed')) g.reserve -= n
       emit('load', g.player)
     }
     if (!g.reload) emit('snap', g.player)
@@ -481,7 +508,7 @@ function enemy(g: Game, f: Foe, dt: number, emit: Emit) {
       if (other !== f && other.live && other.hp > 0) repel(g, f, other, 1.45, dt)
 }
 export function step(g: Game, i: Input, dt: number, emit: Emit) {
-  if (g.result !== 'playing') return
+  if (g.result !== 'playing' || g.run?.offer) return
   if (g.exit) {
     g.exit += dt
     if (g.exit >= 2.6) g.result = 'won'
@@ -491,6 +518,11 @@ export function step(g: Game, i: Input, dt: number, emit: Emit) {
   for (const k of ['message', 'kick', 'hit', 'cool', 'draw', 'hurt', 'bash'] as const)
     g[k] = Math.max(0, g[k] - dt)
   travel(g, i, dt, emit)
+  if (survival(g)) {
+    weapon(g, i, dt, emit)
+    fight(g, i, dt, emit)
+    return
+  }
   pickups(g, emit)
   if (i.use) use(g, emit)
   if (g.exit) return

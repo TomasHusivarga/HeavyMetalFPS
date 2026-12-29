@@ -1,6 +1,8 @@
 import { MeshBuilder as B, type FreeCamera, Mesh, type Scene, Vector3 as V } from '@babylonjs/core'
 import type { Finish } from './armory'
+import { muzzleBlast } from './muzzle'
 import type { Bracer } from './roadie'
+import { weight } from './roadie-motion'
 import type { Game } from './rules'
 import { workshop } from './steel'
 export function weapon(scene: Scene, camera: FreeCamera, coat: Finish, left: Bracer) {
@@ -12,8 +14,7 @@ export function weapon(scene: Scene, camera: FreeCamera, coat: Finish, left: Bra
   const wood = coat(mat('oxblood wrap', '#722019'), false),
     glove = coat(mat('gauntlet', '#29212a'), false),
     shell = mat('hull', '#8d120b')
-  const light = mat('sight', '#ff4808', 2),
-    hot = mat('flash', '#ffcb63', 2)
+  const light = mat('sight', '#ff4808', 2)
   const root = new Mesh('stock', scene)
   root.parent = camera
   const hinge = new Mesh('hinge', scene)
@@ -86,45 +87,40 @@ export function weapon(scene: Scene, camera: FreeCamera, coat: Finish, left: Bra
   cuff.rotation.set(2.07, -0.31, 0)
   tube(hinge, brass, -0.1, -0.078, -0.307, 0.092, 0.032).rotation.copyFrom(cuff.rotation)
   left(hinge, new V(-0.089, -0.08, -0.343), new V(-0.112, -0.125, 0.289), 0.52)
-  const flare = new Mesh('fire', scene)
-  flare.parent = hinge
-  flare.position.set(0, 0.067, -0.77)
-  for (let i = 0; i < 12; i++) {
-    const spark = B.CreateSphere('flame', { diameter: 0.12, segments: 5 }, scene)
-    spark.parent = flare
-    spark.material = i % 3 ? hot : light
-    spark.scaling.set(0.27, 1 + i * 0.27, 0.42)
-    spark.rotation.z = i * 2.4
-  }
+  const flare = muzzleBlast(scene, hinge, new V(0, 0.067, -0.77), 0.6)
   for (const m of root.getChildMeshes()) m.renderingGroupId = 2
   return (g: Game) => {
     root.setEnabled(g.weapon === 'shotgun')
     if (g.weapon !== 'shotgun') return
     const down = Math.max(0, Math.min(1, (-g.pitch - 0.94) / 0.58))
-    const k = g.kick / 0.31,
+    const stance = weight(g)
+    const age = 0.31 - g.kick
+    const k =
+        (0.44 + 0.56 * Math.sin(Math.PI * 0.5 * Math.min(1, age / 0.047))) *
+        (1 - Math.min(1, Math.max(0, (age - 0.046) / 0.263))) ** 1.8,
       load = g.reload ? Math.sin((Math.PI * g.reload) / 1.12) : 0,
       punch = Math.sin((Math.PI * g.bash) / 0.44)
     root.position.set(
-      0.174 + 0.198 * down + 0.013 * Math.sin(g.pace * 1.85) - 0.12 * load,
+      0.174 + 0.198 * down + stance.across * (1 - load) - 0.12 * load,
       -0.281 +
         0.097 * down -
         g.draw +
-        0.008 * Math.cos(g.pace * 3.7) +
+        0.008 -
+        stance.drop * (1 - load) +
         0.003 * Math.sin(g.time * 3) -
         0.02 * load,
-      -0.39 + 0.083 * k - 0.16 * punch,
+      -0.39 + 0.098 * k - 0.16 * punch - stance.reach * (1 - load),
     )
     root.rotation.set(
-      0.048 + 0.103 * down + 0.27 * k * k + 0.29 * load - 0.07 * punch,
+      0.048 + 0.103 * down + 0.32 * k + 0.29 * load - 0.07 * punch,
       0.125 - 0.073 * down + 0.44 * punch,
-      -0.08 - 0.48 * load + 0.06 * k,
+      -0.08 - 0.48 * load + 0.06 * k - stance.roll * (1 - load),
     )
     hinge.rotation.x = -0.78 * load
     shells.forEach((s, i) => {
       s.isVisible = g.reload > 0.32 && g.reload < 0.78 && i < Math.min(2 - g.loaded, g.reserve)
       s.position.z = 0.044 + Math.max(0, g.reload - 0.37) * 0.41
     })
-    flare.setEnabled(g.kick > 0.232)
-    flare.rotation.z = g.time * 98
+    flare(age, g.time * 5)
   }
 }

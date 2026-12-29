@@ -1,5 +1,5 @@
 import { MeshBuilder as B, type Scene, Vector3 as V } from '@babylonjs/core'
-import { elevation, gantry, liftDrop, onLift, type Point, ray, walls } from './map'
+import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map'
 import type { Emit, Game } from './rules'
 import { workshop } from './steel'
 export function impacts(scene: Scene) {
@@ -102,7 +102,12 @@ export function impacts(scene: Scene) {
     s.drop = !metal && j % 3 === 0 && s.m.material === red
   }
   function pool(p: Point, size: number) {
-    if (p.z < -19 || p.z > 30 || Math.abs(p.x) > (p.z > 19.5 ? 4.12 : 16)) return
+    if (
+      field
+        ? !field.open(p, 0.01)
+        : p.z < -19 || p.z > 30 || Math.abs(p.x) > (p.z > 19.5 ? 4.12 : 16)
+    )
+      return
     const stain = stains[ink++ % stains.length]
     stain.diameter = size
     stain.age = 0
@@ -113,7 +118,13 @@ export function impacts(scene: Scene) {
       elevation({ x: p.x, z: p.z + 0.08 }) - elevation({ x: p.x, z: p.z - 0.08 }),
       0.16,
     )
-    if (Math.abs(p.x - gantry.edge) < size && elevation(p) > 0)
+    m.rotation.z = field
+      ? Math.atan2(
+          elevation({ x: p.x + 0.08, z: p.z }) - elevation({ x: p.x - 0.08, z: p.z }),
+          0.16,
+        )
+      : 0
+    if (!field && Math.abs(p.x - gantry.edge) < size && elevation(p) > 0)
       stain.diameter = Math.min(size, 1.56 * Math.abs(p.x - gantry.edge))
     m.scaling.set(0.01, 0.012, 0.01)
     m.isVisible = true
@@ -130,7 +141,16 @@ export function impacts(scene: Scene) {
       hitZ = p.z + z * r
     const wall =
       r < 4
-        ? walls(g.power).find(
+        ? (field
+            ? field
+                .near(p)
+                .filter(
+                  (b) =>
+                    field?.solid(b) &&
+                    ['panel', 'crate', 'generator', 'trailer', 'foundation'].includes(b.kind),
+                )
+            : walls(g.power)
+          ).find(
             (b) =>
               b.kind !== 'wall' &&
               b.kind !== 'rail' &&
@@ -140,7 +160,7 @@ export function impacts(scene: Scene) {
           )
         : undefined
     if (!wall) return
-    const d = r - 0.006
+    const d = r - (field?.near(p) ? 0.035 : 0.006)
     const stain = stains[ink++ % stains.length]
     stain.diameter = 0
     stain.lift = false
@@ -151,8 +171,9 @@ export function impacts(scene: Scene) {
       : wall.w / 2 - Math.abs(hitX - wall.x)
     const size = Math.max(0.008, Math.min(edge, wall.h / 2, Math.random() * (kill ? 0.54 : 0.27)))
     m.isVisible = true
-    m.position.set(p.x + x * d, stainHeight(wall.h, size), p.z + z * d)
-    m.rotation.x = 0
+    const floorY = 'y' in wall ? Number(wall.y) : 0
+    m.position.set(p.x + x * d, floorY + stainHeight(wall.h, size), p.z + z * d)
+    m.rotation.setAll(0)
     m.scaling.set(horizontal ? 0.045 : size, size * 1.6, horizontal ? size * 0.76 : 0.045)
   }
   function spread(dt: number, drop: number) {

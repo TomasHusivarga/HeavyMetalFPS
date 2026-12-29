@@ -27,11 +27,13 @@ export function groundShade(scene: Scene, w: number, d: number) {
   const shade = MeshBuilder.CreateGround('Soft contact', { width: w, height: d }, scene)
   shade.material = ink
   shade.isPickable = false
+  shade.isVisible = false
   return (x: number, y: number, z: number, weight: number, angle = 0) => {
     shade.isVisible = weight > 0
     if (!shade.isVisible) return
     const incline = (elevation({ x, z: z + 0.15 }) - elevation({ x, z: z - 0.15 })) / 0.3
-    shade.rotationQuaternion = rotation(V.Up(), new V(0, 1, -incline)).multiplyInPlace(
+    const across = (elevation({ x: x + 0.15, z }) - elevation({ x: x - 0.15, z })) / 0.3
+    shade.rotationQuaternion = rotation(V.Up(), new V(-across, 1, -incline)).multiplyInPlace(
       Q.RotationAxis(V.Up(), angle),
     )
     shade.position.set(x, y + 0.032, z)

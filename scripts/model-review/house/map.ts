@@ -1,19 +1,31 @@
+import type { Field } from '../survival/field.ts'
+import { altitude } from '../survival/land.ts'
+import type { Layout } from '../tour/types.ts'
+
+export let field: Field | undefined
+export function useField(value?: Field) {
+  field = value
+}
+export let chapter: Layout | undefined
 export type Point = { x: number; z: number }
 export const point = (x: number, z: number) => ({ x, z })
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const breaker = point(0, -3)
-export const lift = point(0, -16)
+const stageLift = point(0, -16)
+export let lift = stageLift
 export const liftX = 3.9,
   liftZ = 2.9
 export const liftDrop = (exit: number) => Math.min(1, Math.max(0, exit - 1.1)) * 1.15
 export const onLift = (p: Point, r = 0) =>
-  Math.abs(p.x - lift.x) <= liftX - r && Math.abs(p.z - lift.z) <= liftZ - r
+  !field && Math.abs(p.x - lift.x) <= liftX - r && Math.abs(p.z - lift.z) <= liftZ - r
 export const gantry = { edge: 10, back: -9, front: 11, rise: 2.1, run: 6 }
 export function elevation({ x, z }: Point) {
+  if (field) return altitude(x, z)
+  if (chapter) return 0
   const { edge, back, front, rise, run } = gantry
   return x < edge ? 0 : rise * Math.max(0, Math.min(1, (front - z) / run, (z - back) / run))
 }
-export const spawns = [
+const opening = [
   point(0, 19),
   point(-13, 0),
   point(13, -1),
@@ -22,7 +34,7 @@ export const spawns = [
   point(-10, 9),
   point(13, 9),
 ]
-export const supplies = [
+const stock = [
   [-12, 10, 'health'],
   [13, 3, 'shells'],
   [5, -6, 'shells'],
@@ -33,7 +45,7 @@ export const supplies = [
 function block(x: number, z: number, w: number, d: number, h: number, kind: string) {
   return { x, z, w, d, h, kind }
 }
-export const fixed = [
+const house = [
   block(0, -19.5, 34, 1, 16, 'wall'),
   block(0, 30.5, 9, 1, 16, 'wall'),
   ...[-1, 1].flatMap((s) => [
@@ -56,8 +68,13 @@ export const fixed = [
     block(s * 12.7, -11.65, 3.8, 1.3, 2.6, 'case'),
   ]),
 ]
-export const gate = block(0, 5, 4, 1.5, 1.45, 'gate')
-const closed = [...fixed, gate]
+const barrier = block(0, 5, 4, 1.5, 1.45, 'gate')
+export let spawns = opening
+export let supplies: ReadonlyArray<readonly [number, number, 'secret' | 'health' | 'shells']> =
+  stock
+export let fixed = house
+export let gate = barrier
+let closed = [...fixed, gate]
 export const walls = (power: boolean) => (power ? fixed : closed)
 export type Block = typeof gate
 const contactTolerance = 1e-8
@@ -69,7 +86,9 @@ function slide(p: Point, axis: 'x' | 'z', delta: number, r: number, power: boole
   if (!delta) return
   const other = axis === 'x' ? 'z' : 'x'
   let next = p[axis] + delta
-  for (const b of walls(power)) {
+  for (const b of field?.near(p) ?? walls(power)) {
+    if (field && 'secret' in b && typeof b.secret === 'number' && field.broken.has(b.secret))
+      continue
     const width = (axis === 'x' ? b.w : b.d) / 2 + r,
       span = (axis === 'x' ? b.d : b.w) / 2 + r
     if (
@@ -111,8 +130,9 @@ export function ray(
   eye?: number,
   slope = 0,
 ) {
+  if (field) return field.trace(p, dx, dz, 65, r, eye, slope)
   const y = eye ?? 1
-  let hit = eye === undefined ? 50 : surfaceHit(p, dx, dz, y, slope)
+  let hit = eye === undefined || chapter ? 50 : surfaceHit(p, dx, dz, y, slope)
   for (const b of walls(power)) {
     const a = (b.x - b.w / 2 - r - p.x) / (dx || 1e-10),
       c = (b.x + b.w / 2 + r - p.x) / (dx || 1e-10)
@@ -127,6 +147,7 @@ export function ray(
   return hit
 }
 export function clear(a: Point, b: Point, power: boolean, r = 0, eye?: number, slope = 0) {
+  if (field) return field.sight(a, b, r, eye, slope)
   const d = distance(a, b) || 0.001
   return ray(a, (b.x - a.x) / d, (b.z - a.z) / d, power, r, eye, slope) >= d
 }
@@ -139,8 +160,8 @@ function routes(power: boolean) {
     )
     .filter(
       (p) =>
-        Math.abs(p.x) < 15.5 &&
-        p.z > -18.5 &&
+        Math.abs(p.x) < (chapter ? 21.5 : 15.5) &&
+        p.z > (chapter ? -23.5 : -18.5) &&
         p.z < 29.5 &&
         walls(power).every(
           (b) => Math.abs(p.x - b.x) > b.w / 2 + 0.6 || Math.abs(p.z - b.z) > b.d / 2 + 0.6,
@@ -154,8 +175,29 @@ function routes(power: boolean) {
       for (let j = 0; j < nodes.length; j++) row[j] = Math.min(row[j], row[k] + cost[k][j])
   return { nodes, cost }
 }
-const graphs = [routes(false), routes(true)]
+let graphs = [routes(false), routes(true)]
+
+export function chooseMap(level?: Layout) {
+  if (chapter === level) return
+  chapter = level
+  lift = level?.lift ?? stageLift
+  spawns = level?.spawns ?? opening
+  supplies = level?.supplies ?? stock
+  gate = level ? { ...level.gate, kind: 'gate' } : barrier
+  fixed = level
+    ? [
+        block(0, -24.5, 46, 1, 1.08, 'wall'),
+        block(0, 30.5, 46, 1, 1.08, 'wall'),
+        ...[-1, 1].map((side) => block(22.5 * side, 3, 1, 54, 1.08, 'wall')),
+        ...level.terminals.map((t) => block(t.x, t.z, 1.55, 1, 1.72, 'switch')),
+        ...level.blocks,
+      ]
+    : house
+  closed = [...fixed, gate]
+  graphs = [routes(false), routes(true)]
+}
 export function chase(a: Point, b: Point, power: boolean) {
+  if (field) return field.course(a, b)
   b = { ...b }
   for (const wall of walls(power)) {
     const x = b.x - wall.x,

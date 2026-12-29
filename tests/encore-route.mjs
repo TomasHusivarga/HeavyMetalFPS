@@ -1,0 +1,148 @@
+import { radiansPerPixel } from '../scripts/model-review/look.ts'
+import { clear, distance, point } from '../scripts/model-review/house/map.ts'
+import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+import { createRun, duration } from '../scripts/model-review/survival/run.ts'
+import { pick } from '../scripts/model-review/survival/rewards.ts'
+import { cast, levelY } from '../scripts/model-review/survival/roster.ts'
+
+export const ticks = 9
+const path = [
+  point(0, 26),
+  point(-18, 23),
+  point(-22, 0),
+  point(-13, -17),
+  point(0, -19),
+  point(14, -14),
+  point(17, 0),
+  point(11, 22),
+]
+const priorities = [
+  'chain',
+  'feed',
+  'encore',
+  'plate',
+  'coil',
+  'napalm',
+  'quake',
+  'driver',
+  'saw',
+  'slugs',
+  'loader',
+  'leech',
+  'tempo',
+  'magnet',
+  'rush',
+  'repair',
+  'cache',
+]
+
+function aim(g, target) {
+  if (!target) return { dx: 0, dy: 0 }
+  const angle = Math.atan2(target.x - g.player.x, g.player.z - target.z) - g.yaw
+  const pitch = Math.atan2(
+    levelY(target) + cast[target.kind].h * 0.18 - g.y,
+    distance(g.player, target),
+  )
+  const dx = Math.round(Math.atan2(Math.sin(angle), Math.cos(angle)) / radiansPerPixel)
+  const dy = Math.round((g.pitch - pitch) / radiansPerPixel)
+  // Match the browser's integer mouse events, including floating-point accumulation.
+  const samples = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 96))
+  for (let i = 1; i <= samples; i++) {
+    const part = (d) => Math.round((d * i) / samples) - Math.round((d * (i - 1)) / samples)
+    g.yaw += part(dx) * radiansPerPixel
+    g.pitch = Math.max(-1.55, Math.min(1.32, g.pitch - part(dy) * radiansPerPixel))
+  }
+  return { dx, dy }
+}
+
+export function route() {
+  const options = { seed: 123, starter: 'driver', difficulty: 'loud' }
+  const run = createRun(options)
+  const g = newGame('jaw', run)
+  const frames = []
+  const events = {}
+  const record = (name) => {
+    events[name] = (events[name] ?? 0) + 1
+  }
+  let waypoint = 0,
+    lastDodge = 0,
+    maxLive = 0,
+    steps = 0,
+    offers = 0
+  for (let frame = 0; g.result === 'playing' && frame < ((duration + 120) * 120) / ticks; frame++) {
+    if (run.offer) {
+      const { cards } = run.offer
+      const card = priorities.find((id) => cards.includes(id)) ?? cards[0]
+      const index = cards.indexOf(card)
+      frames.push({ pick: index, card })
+      if (!pick(g, index, record)) throw new Error('Invalid upgrade ' + card)
+      offers++
+      continue
+    }
+    const a = g.player
+    let target,
+      score = Infinity,
+      live = 0
+    for (const foe of g.foes) {
+      if (!foe.live || foe.hp <= 0 || foe.spawn) continue
+      live++
+      const range = distance(a, foe)
+      const threat = range - (foe.kind === 'press' ? 9 : 0) - (foe.elite ? 3 : 0)
+      if (range < 42 && threat < score && clear(a, foe, true)) {
+        target = foe
+        score = threat
+      }
+    }
+    maxLive = Math.max(live, maxLive)
+    const look = aim(g, target)
+    if (distance(a, path[waypoint % path.length]) < 1.9) waypoint++
+    const goal = run.field.course(a, path[waypoint % path.length])
+    const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
+    const empty = !g.loaded && !g.reserve
+    const input = {
+      forward: Math.round(Math.cos(dir)),
+      side: Math.round(Math.sin(dir)),
+      sprint: (frame - offers) % 52 < 19,
+      fire: !!target && !empty,
+      dodge: !!target?.charge && distance(a, target) < 4 && g.time - lastDodge > 1.3,
+      jump: run.dangers.some(
+        (d) => d.kind === 'wave' && Math.abs(distance(a, d) - d.radius - 3) < 0.7,
+      ),
+      melee: empty && !!target && distance(a, target) < 2.8,
+      use: false,
+    }
+    if (empty && !g.cool && !g.reload && g.spare.reserve + g.spare.loaded > 0)
+      input.equip = g.weapon === 'jaw' ? 'shotgun' : 'jaw'
+    if (input.dodge) lastDodge = g.time
+    frames.push({ ...look, ...input })
+    const first = { ...neutral, ...input }
+    const held = { ...first, dodge: false, jump: false, melee: false, use: false, equip: undefined }
+    for (let i = 0; i < ticks && !run.offer && g.result === 'playing'; i++) {
+      step(g, i ? held : first, 1 / 120, record)
+      steps++
+    }
+  }
+  const stats = {
+    ...options,
+    result: g.result,
+    steps,
+    seconds: Math.round(g.time),
+    hp: g.hp,
+    offers,
+    kills: run.kills,
+    manual: run.manual,
+    shots: events.shot ?? 0,
+    precision: run.precision,
+    level: run.level,
+    maxLive,
+    wave: run.wave + 1,
+    chests: run.chests,
+    bank: run.bank,
+    damage: Math.round(run.damageDealt),
+    auto: Math.round(run.autoDamage),
+    bossDown: run.bossDown,
+    killer: run.killingBlow,
+    events,
+  }
+  return { frames, stats }
+}

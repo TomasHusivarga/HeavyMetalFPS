@@ -46,9 +46,9 @@ function leg(rig: Skeleton, side: string, waist: V) {
   function advanceShoe(g: Game, dt: number, yaw: number, speed: number) {
     const m = g.motion
     const cycle = (m.stride * 0.5 + (side === 'L' ? 0.5 : 0)) % 1
-    const stance = 0.355 - 0.058 * m.sprint - 0.064 * m.side
+    const stance = 0.34 - 0.065 * m.sprint - 0.071 * m.side * (1 - m.sprint)
     const swing = sat((cycle - stance) / (1 - stance))
-    const lift = Math.sin(swing * Math.PI)
+    const lift = Math.sin(swing * Math.PI) ** 1.32
     const arc =
       cycle < stance
         ? stance - 2 * cycle
@@ -61,7 +61,7 @@ function leg(rig: Skeleton, side: string, waist: V) {
     const reach = (arc * stepLength(m) * gait) / Math.max(1, speed)
     const target = new V(
       (-c * v.x - s * v.z) * reach,
-      lift * gait * (0.23 + 0.12 * m.sprint),
+      lift * gait * (0.19 + 0.11 * m.sprint),
       (s * v.x - c * v.z) * reach,
     )
     if (m.slide > 0 || m.dash > 0) target.set(sign * 0.064, 0, sign * 0.385)
@@ -75,7 +75,7 @@ function leg(rig: Skeleton, side: string, waist: V) {
     const idle = 1 - sat(speed / 1.5)
     rest.addToRef(stride, shoe)
     shoe.z += 0.245 + 0.07 * m.low + idle * (0.059 + sign * 0.095)
-    shoe.x += sign * (0.065 + 0.087 * m.low + 0.06 * m.side)
+    shoe.x += sign * (0.065 + 0.087 * m.low + 0.108 * m.side)
     return 0.14 * lift * gait
   }
   let facing = 0,
@@ -281,7 +281,7 @@ export async function roadie(scene: Scene, data: string) {
       const crouch = smooth(m.low)
       const rush = Math.sin((Math.PI * m.dash) / suit.burst)
       const compress = Math.sin((Math.PI * m.landing) / 0.25)
-      const moving = sat(Math.hypot(m.velocity.x, m.velocity.z) / suit.walk)
+      const moving = m.gait
       const stride = Math.sin(m.stride * Math.PI) * moving
       const offset = 0.432 + 0.15 * crouch
       root.position.set(
@@ -294,7 +294,7 @@ export async function roadie(scene: Scene, data: string) {
       hips.copyFrom(waist.position)
       hips.y -=
         0.028 + 0.5 * crouch + 0.102 * compress + 0.122 * rush + 0.13 * moving + 0.04 * stride ** 2
-      const twist = Q.RotationYawPitchRoll(0.115 * stride, 0, 0.038 * stride)
+      const twist = Q.RotationYawPitchRoll(0.085 * stride, 0, 0.022 * stride)
       waist.pose(twist, identity)
       chest.node.position.z = -0.145
       chest.node.scaling.z = 0.83
@@ -307,12 +307,12 @@ export async function roadie(scene: Scene, data: string) {
       )
       chest.pose(lean, twist)
       for (const p of freeArm) p.isVisible = g.weapon === 'jaw' && !g.reload && !g.draw
-      const raised = Q.RotationYawPitchRoll(0.072, -0.35 + 0.12 * stride - 0.12 * rush, 0.092)
+      const raised = Q.RotationYawPitchRoll(0.072, -0.35 + 0.065 * stride - 0.12 * rush, 0.092)
       grip.pose(raised, lean)
       free.pose(
         Q.RotationYawPitchRoll(
           -0.134,
-          -0.824 + 0.18 * stride - 0.16 * crouch + 0.018 * breath,
+          -0.824 + 0.104 * stride - 0.16 * crouch + 0.018 * breath,
           -0.1,
         ),
         raised,

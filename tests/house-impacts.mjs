@@ -9,6 +9,8 @@ const program = await build({
  import {NullEngine,Scene} from '@babylonjs/core'
  import {newGame} from './rules'
  import {impacts} from './impact'
+ import {createRun} from '../survival/run'
+ import {terrain} from '../survival/land'
  const engine=new NullEngine()
  const scene=new Scene(engine)
  const g=newGame('jaw')
@@ -42,8 +44,15 @@ const program = await build({
  const secondary=active('spatter').length
  fx.reset()
  const leaks=active('shard').length+active('spatter').length
+ const run=newGame('jaw',createRun())
+ const east={x:51,z:6}
+ fx.emit(run,'fall',east,terrain(east))
+ const eased=active('spatter')[0]
+ const uphill=eased?.rotation.z??0
+ const height=eased?.position.y??0
+ fx.reset()
  engine.dispose()
- export default {sparks,loose,initial,final,drop,peak,growth,stale,residue,flash,secondary,leaks}
+ export default {uphill,height,sparks,loose,initial,final,drop,peak,growth,stale,residue,flash,secondary,leaks}
  `,
   },
   format: 'cjs',
@@ -56,6 +65,14 @@ const scene = {}
 new Function('module', 'exports', program.outputFiles[0].text)(scene, {})
 const stats = scene.exports.default
 console.log(stats)
+assert.ok(
+  Math.abs(stats.height - ((7 * 5) / 24 + 0.009)) < 0.001,
+  'Blood must reach the eastern road',
+)
+assert.ok(
+  Math.abs(Math.tan(stats.uphill) - 5 / 24) < 0.001,
+  'Blood must lie against the cross slope',
+)
 assert.ok(stats.sparks > 0 && stats.loose === 0, 'A wall slam needs a brief spark burst')
 assert.ok(stats.final > stats.initial, 'A pool spreads after the body hits')
 assert.ok(Math.abs(stats.drop - 1.15) < 0.01, 'The lift must carry the stain')
