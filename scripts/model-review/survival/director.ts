@@ -1,5 +1,5 @@
 import { clear, distance, type Point, point } from '../house/map.ts'
-import type { Emit, Game, Session } from '../house/rules.ts'
+import type { Emit, Foe, Game, Session } from '../house/rules.ts'
 import { terrain } from './land.ts'
 import { heal, resupply, tell } from './rewards.ts'
 import { alternatives, cast, enemySlot, type Species, tank } from './roster.ts'
@@ -81,7 +81,14 @@ function place(g: Session, p: Point, kind: Species, elite = false) {
       : growth * (elite ? 2.45 : 1))
   f.recovery = 0.22
   g.foes[f.id] = f
-  return true
+  return f
+}
+function roomFor(g: Session, p: Point, kind: Species) {
+  const radius = cast[kind].r
+  return (
+    g.run.field.open(p, radius + 0.33) &&
+    !g.foes.some((f) => f.live && f.hp > 0 && distance(f, p) < cast[f.kind].r + radius + 0.24)
+  )
 }
 function reinforcement(g: Session, kind: Species, angle: number, range: number, elite = false) {
   const r = g.run
@@ -91,13 +98,7 @@ function reinforcement(g: Session, kind: Species, angle: number, range: number, 
     const a = angle + (i < 4 ? (r.random() - 0.5) * 0.8 : i * 2.39)
     const d = range + (r.random() - 0.5) * 7
     const p = point(g.player.x + Math.sin(a) * d, g.player.z - Math.cos(a) * d)
-    if (!r.field.open(p, cast[kind].r + 0.33)) continue
-    if (
-      g.foes.some(
-        (f) => f.live && f.hp > 0 && distance(f, p) < cast[f.kind].r + cast[kind].r + 0.24,
-      )
-    )
-      continue
+    if (!roomFor(g, p, kind)) continue
     if (wide && i < 12 && !clear(p, g.player, true)) continue
     if (!r.field.reachable(p, g.player)) continue
     return place(g, p, kind, elite)
@@ -132,6 +133,33 @@ function summonElite(g: Session, dir: number, emit: Emit) {
 }
 
 const districtEnemies: Species[] = ['razor', 'kiln', 'reliquary', 'snare', 'jaw-heavy']
+const undertowGuard = new WeakSet<Run>()
+const hookRange = 11
+
+function guardPumpHouse(g: Session, f: Foe) {
+  const r = g.run
+  if (r.district !== 3 || undertowGuard.has(r)) return
+  if (!r.cases.some((c) => c.zone === 3 && c.hidden && c.opened)) return
+  const amp = r.amps.find((a) => a.zone === 3)
+  if (!amp || distance(g.player, amp) > 8) return
+  // Keep the normal pack roll. Only move its first Snare if the hook has a clear lane.
+  for (const turn of [0, 0.4, -0.4, 0.7, -0.7]) {
+    const angle = g.yaw + turn
+    const p = point(
+      g.player.x + Math.sin(angle) * hookRange,
+      g.player.z - Math.cos(angle) * hookRange,
+    )
+    if (!roomFor(g, p, f.kind) || !r.field.sight(p, g.player, 0.1)) continue
+    if (!r.field.reachable(p, g.player)) continue
+    f.x = p.x
+    f.z = p.z
+    f.goal = p
+    f.angle = Math.atan2(g.player.x - p.x, g.player.z - p.z)
+    f.variant = 'hook'
+    undertowGuard.add(r)
+    return
+  }
+}
 
 function packMember(r: Run, wave: Species[], i: number, holding: boolean) {
   if (r.boss) return 'razorwire'
@@ -175,7 +203,9 @@ function summon(g: Session, emit: Emit) {
     else if (front) angle = facing + (r.random() - 0.5) * 0.24
     else if (i % 3 === 2 && index > 0) angle += 2.6
     const range = tank(kind) ? 19 : front ? 13 : 18 + (i % 3) * 3
-    if (!reinforcement(g, kind, angle, range)) reinforcement(g, 'razorwire', angle, 19)
+    const foe = reinforcement(g, kind, angle, range)
+    if (!foe) reinforcement(g, 'razorwire', angle, 19)
+    else if (holding && i === 0 && kind === 'snare') guardPumpHouse(g, foe)
   }
   r.pack++
   r.spawnTimer = interval
