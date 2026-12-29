@@ -7,7 +7,6 @@ from zipfile import ZipFile
 
 import yaml
 
-
 ROOT = Path(__file__).resolve().parents[1]
 BASH = Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Git/bin/bash.exe"
 

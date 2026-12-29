@@ -4,7 +4,6 @@ from pathlib import Path
 from unittest import TestCase, main
 from zipfile import ZipFile
 
-
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "outputs"
 
