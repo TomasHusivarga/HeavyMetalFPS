@@ -1,6 +1,7 @@
 import { fight, shoot, survivalHint } from '../survival/combat.ts'
+import { maxHealth } from '../survival/gear.ts'
 import { enemySlot, pool } from '../survival/roster.ts'
-import { type Run, formatTime, duration } from '../survival/run.ts'
+import { type Run, formatTime, remainingSeconds } from '../survival/run.ts'
 import {
   useField,
   breaker,
@@ -60,7 +61,7 @@ export function newGame(weapon: Weapon = 'shotgun', run?: Run) {
     motion: armorMotion(),
     feet: 0,
     vy: 0,
-    hp: 100,
+    hp: run ? maxHealth(run.rank) : 100,
     weapon,
     loaded: jaw ? 6 : 2,
     reserve: jaw ? 24 : 8,
@@ -137,9 +138,7 @@ export function objective(g: Game) {
   if (g.run)
     return g.run.boss
       ? 'Break the Last Press'
-      : g.run.endless
-        ? 'Encore  /  ' + formatTime(g.time)
-        : 'Survive   /   ' + formatTime(Math.max(0, duration - g.run.elapsed))
+      : (g.run.endless ? 'Encore  /  ' : 'Survive   /   ') + formatTime(remainingSeconds(g.run))
   if (!g.power)
     return chapter
       ? `${chapter.mission}   /   ${g.throws.filter(Boolean).length} of 2`
