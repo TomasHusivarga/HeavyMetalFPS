@@ -1,10 +1,10 @@
-import type { Game } from '../house/rules'
 import { modelURI } from '../house/assets'
+import type { Game } from '../house/rules'
 import { type Career, earnings, openCareer } from '../survival/career'
 import { finishes } from '../survival/finishes'
 import { gear, rigs, supports } from '../survival/gear'
-import { difficulties, formatTime, type Difficulty, waveCount } from '../survival/run'
 import { insignia } from '../survival/insignia'
+import { type Difficulty, difficulties, formatTime, waveCount } from '../survival/run'
 import { openLocker } from './locker'
 import { workbench } from './workshop'
 
@@ -205,7 +205,8 @@ export function navigation(
     select(next: Mode) {
       mode = next
       const run = mode === 'survival'
-      bench.disabled = browse.disabled = locker.disabled = button('loadout').disabled = true
+      bench.disabled = browse.disabled = locker.disabled = true
+      button('loadout').disabled = !run
       browse.textContent = run ? 'House Lights' : 'Survival'
       payout.hidden = true
       bench.hidden = button('loadout').hidden = !run
@@ -223,7 +224,7 @@ export function navigation(
         : 'You cut the power. The crowd vanished.\nThe applause never stopped.\n\nFind the breaker and ride the stage lift down.'
     },
     ready() {
-      bench.disabled = browse.disabled = locker.disabled = button('loadout').disabled = false
+      bench.disabled = browse.disabled = locker.disabled = false
     },
     stopped(g: Game) {
       const pause = g.result === 'playing',

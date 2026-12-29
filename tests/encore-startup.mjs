@@ -60,12 +60,26 @@ try {
     'Reuse pending sounds',
   )
   assert.equal(waiting, pending.length)
+  const loadout = page.locator('#loadout')
+  assert.ok(await loadout.isEnabled(), 'Pick a starting rig while the first stage loads')
+  await loadout.click()
+  await page.locator('[data-option="coil"]').click()
+  await page.locator('[data-option="road"]').click()
+  await page.locator('#back').click()
+  assert.ok(await button.isDisabled())
+  assert.ok(await page.locator('#loading').isVisible())
+  await snap('early-rig')
   release()
   await retry.waitFor({ timeout: 45000 })
   assert.equal(interrupted.size, 0)
   await retry.click()
   await page.locator('#play:enabled').waitFor({ timeout: 120000 })
   assert.equal(await button.textContent(), 'Start run')
+  assert.match(await loadout.textContent(), /Live Wire/)
+  assert.equal(
+    await page.locator('#setup [data-option="road"]').getAttribute('aria-pressed'),
+    'true',
+  )
   assert.ok(await page.locator('#hud').isHidden())
   for (const path of pending) {
     const count = events.filter((request) => request === path).length
@@ -76,6 +90,7 @@ try {
   assert.ok(await page.locator('#options').isEnabled())
   await button.click()
   await page.locator('#run-hud').waitFor()
+  await page.locator('#run-rigs > div:visible').getByText('Live Wire').waitFor({ timeout: 2000 })
   assert.ok(await page.locator('#hud').evaluate((hud) => !hud.inert && !hud.hidden))
   assert.equal(await page.locator('#damage').evaluate((el) => getComputedStyle(el).opacity), '0')
   await page.waitForFunction(() => document.getElementById('run-clock').textContent === '7:59')
