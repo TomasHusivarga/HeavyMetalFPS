@@ -21,8 +21,10 @@ import { airborne, cast, kinds, type Species } from './roster'
 import { equipment } from './variants'
 
 function batch(scene: Scene, source: Mesh, kind: Species, lights: DirectionalLight[]) {
-  const rendered = new Mesh(kind + ' / ' + source.name, scene)
-  source.geometry!.applyToMesh(rendered)
+  const rendered = new Mesh(`${kind} / ${source.name}`, scene)
+  const geometry = source.geometry
+  if (!geometry) throw new Error(`Missing geometry for ${source.name}`)
+  geometry.applyToMesh(rendered)
   rendered.material = source.material
   rendered.sideOrientation = source.sideOrientation
   rendered.isPickable = false
@@ -58,8 +60,8 @@ async function species(
 ) {
   const asset = await LoadAssetContainerAsync(url, scene, { pluginExtension: '.glb' })
   const base = asset.meshes[0]
-  if (!base) throw new Error('Empty model ' + id)
-  const root = new TransformNode('Mount ' + id, scene)
+  if (!base) throw new Error(`Empty model ${id}`)
+  const root = new TransformNode(`Mount ${id}`, scene)
   base.parent = root
   const min = new V(Infinity, Infinity, Infinity),
     max = new V(-Infinity, -Infinity, -Infinity)
@@ -85,22 +87,26 @@ async function species(
   )
   let last = 0
   scene.onDisposeObservable.addOnce(() => asset.dispose())
-  return (g: Game, preview: boolean, planes?: Plane[]) => {
+  const opacity = airborne(id) ? 0.51 : 0.89
+  function drawVisible(g: Game, planes?: Plane[]) {
     let used = 0
-    if (!preview)
-      for (const f of g.foes) {
-        if (!f.live || f.spawn > 0 || f.kind !== id || f.fall >= 1) continue
-        const y = terrain(f)
-        bounds.centerWorld.set(f.x, y + cast[id].y, f.z)
-        if (planes && !bounds.isInFrustum(planes)) continue
-        pose(f)
-        // Multiple actors share this rig within one render. Invalidate once per pose.
-        root.markAsDirty()
-        for (const part of parts) part.add(used)
-        dress?.(f)
-        darken[used](f.x, y, f.z, (airborne(id) ? 0.51 : 0.89) * (1 - f.fall ** 4), f.angle)
-        used++
-      }
+    for (const f of g.foes) {
+      if (!f.live || f.spawn > 0 || f.kind !== id || f.fall >= 1) continue
+      const y = terrain(f)
+      bounds.centerWorld.set(f.x, y + cast[id].y, f.z)
+      if (planes && !bounds.isInFrustum(planes)) continue
+      pose(f)
+      // Multiple actors share this rig within one render. Invalidate once per pose.
+      root.markAsDirty()
+      for (const part of parts) part.add(used)
+      dress?.(f)
+      darken[used](f.x, y, f.z, opacity * (1 - f.fall ** 4), f.angle)
+      used++
+    }
+    return used
+  }
+  return (g: Game, preview: boolean, planes?: Plane[]) => {
+    const used = preview ? 0 : drawVisible(g, planes)
     for (let j = used; j < last; j++) darken[j](0, 0, 0, 0)
     if (used || last) for (const part of parts) part.sync(used)
     last = used

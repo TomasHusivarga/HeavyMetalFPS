@@ -116,16 +116,18 @@ export function threats(scene: Scene) {
       glow(x, y + 0.12, z, boss ? 0.86 : 0.33, orange, 0.69)
     }
   }
-  function lane(g: Session, f: Foe, t: number) {
-    const hook = f.attack === 'hook',
-      charge = f.attack === 'charge'
-    const radius = cast[f.kind].r
-    const dx = Math.sin(f.angle),
-      dz = Math.cos(f.angle)
+  function laneReach(g: Session, f: Foe, dx: number, dz: number) {
+    if (f.attack === 'hook') return g.run.field.trace(f, dx, dz, 15, 0.054)
+    const charge = f.attack === 'charge'
     const rush = charge ? (f.kind === 'press' ? 0.72 : 0.45) : cleaver.rush
     const travel = Math.max(0, f.lunge - (charge ? 0 : 1.42)) * Math.min(1, f.charge / rush)
-    const reach = g.run.field.trace(f, dx, dz, hook ? 15 : travel + radius + 1.79, hook ? 0.054 : 0)
-    const width = hook ? 0.95 : radius + 0.72
+    return g.run.field.trace(f, dx, dz, travel + cast[f.kind].r + 1.79, 0)
+  }
+  function laneEdges(f: Foe, t: number, dx: number, dz: number, reach: number) {
+    const hook = f.attack === 'hook'
+    const width = hook ? 0.95 : cast[f.kind].r + 0.72
+    const taper = hook ? 0.83 : 1
+    const fade = hook ? 0.1 : 0.54
     const n = Math.ceil(reach / 0.75)
     for (let i = 0; i < n; i++) {
       const a = (reach * i) / n,
@@ -135,7 +137,7 @@ export function threats(scene: Scene) {
         const edge = side * width
         const x = f.x + dx * a + dz * edge,
           z = f.z + dz * a - dx * edge
-        const end = edge * (hook ? 0.83 : 1)
+        const end = edge * taper
         const ex = f.x + dx * b + dz * end,
           ez = f.z + dz * b - dx * end
         beam(
@@ -149,11 +151,19 @@ export function threats(scene: Scene) {
           0.023,
           red,
           0.51 + bright * 0.4,
-          hook ? 0.1 : 0.54,
+          fade,
         )
       }
     }
-    if (hook || charge) {
+  }
+  function lane(g: Session, f: Foe, t: number) {
+    const charge = f.attack === 'charge'
+    const radius = cast[f.kind].r
+    const dx = Math.sin(f.angle),
+      dz = Math.cos(f.angle)
+    const reach = laneReach(g, f, dx, dz)
+    laneEdges(f, t, dx, dz, reach)
+    if (f.attack === 'hook' || charge) {
       const x = f.x + dx * reach,
         z = f.z + dz * reach
       beam(f.x, levelY(f), f.z, x, altitude(x, z) + 0.16, z, 0.037, 0.018, red, 0.65, 0.25)
@@ -167,63 +177,87 @@ export function threats(scene: Scene) {
       0.43 + 0.51 * t,
     )
   }
+  function spit(f: Foe, t: number, y: number) {
+    const r = cast[f.kind].r
+    const half = f.attack === 'salvo' ? 2 : f.kind === 'press' ? 4 : f.elite ? 2 : 1
+    for (let i = -half; i <= half; i++) {
+      const a = f.angle + i * 0.24
+      ember(f.x + Math.sin(a) * (r + 0.58), y, f.z + Math.cos(a) * (r + 0.58), 0.11 + 0.26 * t)
+    }
+  }
+  function healing(f: Foe, t: number, y: number) {
+    const r = cast[f.kind].r
+    for (let i = 0; i < 9; i++) {
+      const a = t * tau + (i * tau) / 9
+      const x = f.x + Math.sin(a) * r * 1.45,
+        z = f.z + Math.cos(a) * r * 1.45
+      beam(x, y - 1, z, x, y + 1.1, z, 0.05, 0.024, choir, 0.58)
+      glow(x, y - 1 + 2.18 * t, z, 0.31, choir, 0.85)
+    }
+  }
+  function bombardment(f: Foe, t: number, y: number) {
+    const top = y + cast[f.kind].h * 0.52
+    ember(f.x, top, f.z, 0.38 + t * 0.54)
+    beam(f.x, top, f.z, f.x, top + 2.4 * t, f.z, 0.21, 0.03, orange, 0.74)
+  }
   function windup(g: Session, f: Foe) {
     const t = 1 - f.charge / f.wind
-    if (f.attack === 'claw' || f.attack === 'charge' || f.attack === 'hook') return lane(g, f, t)
-    const r = cast[f.kind].r
-    const y = levelY(f)
-    if (f.attack === 'spit' || (f.attack === 'salvo' && f.hp < f.max * 0.5)) {
-      const half = f.attack === 'salvo' ? 2 : f.kind === 'press' ? 4 : f.elite ? 2 : 1
-      for (let i = -half; i <= half; i++) {
-        const a = f.angle + i * 0.24
-        ember(f.x + Math.sin(a) * (r + 0.58), y, f.z + Math.cos(a) * (r + 0.58), 0.11 + 0.26 * t)
+    switch (f.attack) {
+      case 'claw':
+      case 'charge':
+      case 'hook':
+        return lane(g, f, t)
+      case 'spit':
+        return spit(f, t, levelY(f))
+      case 'heal':
+        return healing(f, t, levelY(f))
+      case 'fuse':
+        warning(g, f, 5.4, t)
+        return ember(f.x, levelY(f) + 0.73, f.z, 0.48 + t * 0.53)
+      case 'smash': {
+        const r = cast[f.kind].r
+        ring(f, r + 0.5 + 3 * (1 - t), 0.24, orange, 0.76, 0, 0.35, 4)
+        return ring(f, r + 0.37, 0.12, red, 0.91, 0.23 + t * 0.74, 0)
+      }
+      case 'salvo':
+      case 'shell': {
+        const y = levelY(f)
+        if (f.attack === 'salvo' && f.hp < f.max * 0.5) spit(f, t, y)
+        return bombardment(f, t, y)
       }
     }
-    if (f.attack === 'fuse') {
-      warning(g, f, 5.4, t)
-      ember(f.x, y + 0.73, f.z, 0.48 + t * 0.53)
-    } else if (f.attack === 'heal') {
-      for (let i = 0; i < 9; i++) {
-        const a = t * tau + (i * tau) / 9
-        const x = f.x + Math.sin(a) * r * 1.45,
-          z = f.z + Math.cos(a) * r * 1.45
-        beam(x, y - 1, z, x, y + 1.1, z, 0.05, 0.024, choir, 0.58)
-        glow(x, y - 1 + 2.18 * t, z, 0.31, choir, 0.85)
-      }
-    } else if (f.attack === 'smash') {
-      ring(f, r + 0.5 + 3 * (1 - t), 0.24, orange, 0.76, 0, 0.35, 4)
-      ring(f, r + 0.37, 0.12, red, 0.91, 0.23 + t * 0.74, 0)
-    } else if (f.attack === 'salvo' || f.attack === 'shell') {
-      const top = y + cast[f.kind].h * 0.52
-      ember(f.x, top, f.z, 0.38 + t * 0.54)
-      beam(f.x, top, f.z, f.x, top + 2.4 * t, f.z, 0.21, 0.03, orange, 0.74)
+  }
+  function enemyCues(g: Session) {
+    for (const f of g.foes) {
+      if (!f.live || f.hp <= 0) continue
+      if (f.spawn > 0) arrival(f)
+      else if (f.charge > 0) windup(g, f)
     }
+  }
+  function tether(g: Session) {
+    const { origin, time } = g.run.tether
+    if (time > 0)
+      beam(
+        origin.x,
+        terrain(origin) + cast.snare.y,
+        origin.z,
+        g.player.x,
+        g.y - 0.65,
+        g.player.z,
+        0.055,
+        0.036,
+        orange,
+        0.84,
+        0.69,
+      )
   }
   return (g: Session) => {
     begin(g)
     fire.begin()
     if (!g.run.bossDown) {
       for (const d of g.run.dangers) danger(g, d)
-      for (const f of g.foes) {
-        if (!f.live || f.hp <= 0) continue
-        if (f.spawn > 0) arrival(f)
-        else if (f.charge > 0) windup(g, f)
-      }
-      const { origin, time } = g.run.tether
-      if (time > 0)
-        beam(
-          origin.x,
-          terrain(origin) + cast.snare.y,
-          origin.z,
-          g.player.x,
-          g.y - 0.65,
-          g.player.z,
-          0.055,
-          0.036,
-          orange,
-          0.84,
-          0.69,
-        )
+      enemyCues(g)
+      tether(g)
     }
     fire.end()
     end()
