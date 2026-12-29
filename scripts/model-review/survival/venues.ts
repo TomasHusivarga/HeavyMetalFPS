@@ -7,6 +7,7 @@ type Form =
   | 'panel'
   | 'door'
   | 'pier'
+  | 'gateway'
   | 'amp'
   | 'console'
   | 'drum'
@@ -203,7 +204,7 @@ for (const zone of [1, 2, 3, 4]) {
       const x = (k === 2 ? 58 : k === 3 ? 66 : 34 + 11 * k) * s
       place(zone, x, out, kit[(k + zone + (s > 0 ? 1 : 0)) % 3], 6, 6, 5 + ((k + zone) % 4) * 2)
     }
-    place(zone, s * 18, 53, 'pier', 4, 4, 13)
+    place(zone, s * 18, 53, 'gateway', 4, 4, 13)
     place(zone, s * 8, 146, kit[1], 5, 6, 8)
   }
   place(zone, -hand * 13, 91, 'crate', 4, 2.6, 1.6)

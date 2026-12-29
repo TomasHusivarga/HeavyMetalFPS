@@ -1,10 +1,12 @@
 import type { Ironworks, Vec } from './castings'
 import { type Finishes, faceOf, outerWall, zoneLight } from './forges'
+import { gatepost } from './gateposts'
 import { crags } from './geology'
 import { altitude, extent, stream } from './land'
+import { still } from './stills'
 import { type Solid, solids } from './venues'
 
-type Piece = {
+export type Piece = {
   k: Ironworks
   s: Finishes
   w: number
@@ -216,36 +218,6 @@ function girder({ k, s, w, h, d, accent, zone }: Piece) {
   pipe(s.steel, [0, h - top * 0.23, 0], [0, h, 0], w * 0.46, 0.05, '#ffffff', 12)
 }
 
-function still({ k, s, h, w, d, zone, accent }: Piece, smoke: boolean) {
-  const { box, pipe } = k,
-    r = Math.min(w, d) * 0.48,
-    n = smoke ? 4 : 2
-  const core = zone === 3 ? s.cargo : s.steel
-  box(s.chain, 0, 0.61, 0, w, 1.25, d)
-  const top = smoke ? r * 0.58 : r
-  pipe(core, [0, 0.9, 0], [0, h - 0.3, 0], r, top, zone === 3 ? '#567063' : '#8d6555', 12)
-  for (let i = 0; i <= n; i++) {
-    const y = 1.38 + ((h - 1.6) * i) / n,
-      rad = r + ((top - r) * i) / n + 0.09
-    pipe(s.chain, [0, y - 0.15, 0], [0, y + 0.16, 0], rad, rad, '#cfc4b4', 12)
-  }
-  for (const a of [-1, 1])
-    for (const b of [-1, 1]) {
-      const x = r * 0.73 * a,
-        z = r * 0.72 * b
-      pipe(s.bronze, [x, 0.94, z], [(x * top) / r, h - 0.2, (z * top) / r], 0.17, 0.146, lip)
-      pipe(s.lamp, [x, 1.55, z], [x, 2.1, z], 0.2, 0.2, accent)
-    }
-  pipe(s.coal, [0, h - 0.24, 0], [0, h, 0], top, top, '#ffffff', 12)
-  pipe(s.lamp, [0, h, 0], [0, h + 0.04, 0], top * 0.84, top * 0.84, accent, 12)
-  if (smoke)
-    for (let i = 0; i < 9; i++) {
-      const a = (i / 9) * Math.PI * 2,
-        x = Math.sin(a) * top,
-        z = Math.cos(a) * top
-      pipe(s.steel, [x, h - 0.3, z], [x * 1.2, h + 0.93, z * 1.2], 0.23, 0.01)
-    }
-}
 function engine({ k, s, w, h, d, zone, accent }: Piece, hot: boolean) {
   const { box, pipe } = k
   box(s.chain, 0, h * 0.5, 0, w, h, d, soot)
@@ -473,6 +445,7 @@ function backstop(k: Ironworks, s: Finishes) {
 function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
   const { kind, zone, h } = b
   if (['door', 'rail'].includes(kind)) return
+  if (kind === 'gateway') return gatepost(k, s, b)
   if (kind === 'panel' || kind === 'pier') {
     k.at(b.x, b.y, b.z)
     outerWall(k, s, b)
@@ -502,7 +475,10 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
       return foundation(p)
     case 'stack':
     case 'tank':
-      return still(p, kind === 'stack')
+      return still(
+        { ...p, zone: zone || b.face, accent: zoneLight(zone || b.face) },
+        kind === 'stack',
+      )
   }
 }
 

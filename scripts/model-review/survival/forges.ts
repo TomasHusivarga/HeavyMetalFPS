@@ -4,6 +4,7 @@ import type { Surfaces } from '../house/vista'
 import { annex } from './annexes'
 import { type Ironworks, ironworks, type Vec } from './castings'
 import { weatherRock } from './geology'
+import { headworks } from './headworks'
 import { districts, terrain } from './land'
 import { buildings, gates, type House, type Solid } from './venues'
 
@@ -268,28 +269,13 @@ function works(k: Ironworks, s: Finishes, b: House, w: number, front: number) {
   const vault = -front + 7.5
   const gantry = b.h - 1.12
   const lamp = zoneLight(b.zone)
+  headworks(k, s, b.zone, vault)
   for (const a of [-1, 1]) {
     const flank = a * (w * 0.25 + 2)
     feedBank(k, s, b.zone, flank, front - 0.5)
     machinery(k, s, b.zone, flank, 7.64, front + 0.46)
     feedBank(k, s, b.zone, a * 6.7, vault)
     box(s.chain, a * 2.52, b.h / 2, vault, 1.02, b.h, 1.26)
-    for (let i = 0; i < 3; i++) {
-      const x = a * (3.74 + i * 1.37)
-      const end: Vec = [x, 6.2 + i * 1.46, vault + 0.8]
-      pipe(s.bronze, [x, 0, vault + 0.42], end, 0.26, 0.35, '#f4d0a6', 7, false)
-      pipe(
-        s.bronze,
-        end,
-        [a * (6.2 + i * 1.8), end[1] + 1.08, vault + 0.6],
-        0.35,
-        0.27,
-        '#f4d0a6',
-        7,
-      )
-      box(s.chain, x, 3.89, vault + 0.72, 0.94, 0.73, 0.94)
-      box(s.lamp, x, 3.92, vault + 1.2, 0.53, 0.1, 0.08, lamp)
-    }
     const rail = a * 3.26
     box(s.chain, rail, gantry, 0, 0.74, 0.72, 2 * front - 1)
     box(s.bronze, rail, gantry - 0.36, 0, 0.92, 0.13, 2 * front - 1)
