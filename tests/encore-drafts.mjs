@@ -147,7 +147,15 @@ test('The amp prompt includes the exact activation boundary and disappears beyon
   g.player.z = amp.z + 8
   assert.match(hint(g), /Crank/)
   collect(g, true, 1 / 120, none)
-  assert.match(hint(g), /Hold/)
+  assert.equal(amp.active, true)
+  assert.match(hint(g), /Stay in the ring.*0%/)
+  collect(g, false, 1, none)
+  assert.match(hint(g), /Stay in the ring.*10%/)
+  g.player.z = amp.z + 8.01
+  assert.equal(hint(g), '')
+  const charge = amp.charge
+  collect(g, false, 1, none)
+  assert.equal(amp.charge, charge)
 })
 
 test('The vault prompt starts within a single straight rush of each door', () => {
