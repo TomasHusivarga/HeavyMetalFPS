@@ -13,6 +13,7 @@ import type { Solid } from '../survival/venues'
 import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map.ts'
 import type { Emit, Game } from './rules'
 import { spatter } from './spatter.ts'
+import { droplet } from './spray.ts'
 import { workshop } from './steel.ts'
 
 type Particle = {
@@ -97,11 +98,10 @@ function backing(wall: Solid | undefined, normalX: boolean, edge: number, height
 }
 export function impacts(scene: Scene) {
   const { mat } = workshop(scene)
-  const red = mat('blood', '#630306'),
+  const red = mat('blood', '#4b0408'),
     wet = mat('pool', '#700409'),
     orange = mat('spark', '#ff8b27', 2),
     iron = mat('shrapnel', '#65534a')
-  red.specularColor.set(0.53, 0.27, 0.25)
   wet.specularColor.set(0.46, 0.28, 0.22)
   wet.specularPower = 91
   const sparkCount = 110,
@@ -114,13 +114,14 @@ export function impacts(scene: Scene) {
       sparkCount,
     )
   }
-  const sprayBatch = pieces(red),
+  const sprayBatch = batch(droplet(scene, red), red, sparkCount),
     steelBatch = pieces(iron),
     sparkBatch = pieces(orange)
   const sparks = Array.from({ length: sparkCount }, () => ({
     m: particle(sprayBatch),
     v: new V(),
     life: 0,
+    stretch: 0,
     drop: false,
   }))
   const marks = Array.from({ length: shapes }, (_, i) =>
@@ -225,6 +226,19 @@ export function impacts(scene: Scene) {
       stain(g, p, kill && !graze, angle + offset, height, slope)
     }
   }
+  function shape(s: (typeof sparks)[number], j: number, size: number) {
+    const metal = s.m.batch === sparkBatch
+    const width = metal ? size : size * 0.68
+    if (s.m.batch === sprayBatch) {
+      const strand = ((j * 7) % 11) / 10
+      s.m.rotation.z = index * 2.4
+      s.m.scaling.set(width * 0.83, width * (0.82 - 0.3 * strand), 0)
+      s.stretch = 0.16 + 0.36 * strand
+    } else {
+      s.m.rotation.z = 0
+      s.m.scaling.set(width, width * 0.82, size * (metal ? 9 : 2.45))
+    }
+  }
   function shard(
     p: Point,
     y: number,
@@ -241,8 +255,7 @@ export function impacts(scene: Scene) {
     s.m.isVisible = true
     s.m.batch = metal ? sparkBatch : kill && j % 6 === 0 ? steelBatch : sprayBatch
     s.m.position.set(p.x, y, p.z)
-    const width = metal ? size : size * 0.68
-    s.m.scaling.set(width, width * 0.82, size * (metal ? 9 : 2.45))
+    shape(s, j, size)
 
     s.v.set(
       dx + (Math.random() * 9 - 4.5) * spread,
@@ -410,7 +423,12 @@ export function impacts(scene: Scene) {
     s.life -= dt
     s.v.y -= 19 * dt
     s.v.scaleAndAddToRef(dt, s.m.position)
-    s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
+    const horizontal = Math.hypot(s.v.x, s.v.z)
+    s.m.rotation.x = -Math.atan2(s.v.y, horizontal)
+    if (s.m.batch === sprayBatch) {
+      const speed = Math.min(7, Math.sqrt(horizontal * horizontal + s.v.y * s.v.y))
+      s.m.scaling.z = s.m.scaling.x * (1.2 + speed * s.stretch * Math.max(0, s.life))
+    }
     const ground = elevation(s.m.position) + 0.03 - (onLift(s.m.position) ? drop : 0)
     if (s.m.position.y < ground) {
       if (s.drop) {
