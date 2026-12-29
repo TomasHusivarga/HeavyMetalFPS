@@ -1,5 +1,21 @@
 # AI Game Lab
 
+## B-Sides release · 2026-12-29
+
+[B-Sides](https://tomashusivarga.github.io/HeavyMetalFPS/) went live in place from `c9029b0` via [Pages run 52485069501](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52485069501). The retained archive `outputs/releases/showcase-c9029b0.zip` matches release asset 963926540 by SHA-256 `1b2c9246ffbdae4d1f1ce68a9b9b00b52f7cfdba2ed32fd3b73f5ecae41e87b5`. All 63 files on the website matched the package, 188,605,448 bytes uncompressed. All 14 muted live checks passed.
+
+Drop Hammer and Split Rail are optional fights in the northwest and southeast. Open the map with Tab, pin a B-side and press E on its stamped disc. Drop Hammer awards Stage Dive on landing. Split Rail awards Fork Shot on a gun hit. Each pays 25 scrap. The set clock and regular waves keep running. Both powers persist through Encores and clear on a new run.
+
+The seeded Loud route started with Stud Driver and no patch. It cleared both champions, all four amps and vaults and the Last Press in 490.72 seconds with 1,219 kills, 244 by hand, a 262-kill chain, 12 cases and 1,763 banked scrap. All six finishes were available. The CPU route, local Standard and Lite and live Standard agreed at level 28 with 167 HP. See `outputs/qa/encore/package-play-double-bill` and `package-lite-double-bill` and `live-play-double-bill`. The two-champion Road Crew check took 92.38 seconds and verified Fork Shot and Stage Dive.
+
+On this RTX 5070 in a muted browser at 1920 × 1080 the local opening averaged 60.01 FPS over 15 seconds after warmup. The 95th percentile frame took 18.2 ms and the slowest 29.2 ms. During the second Encore a real-time 12-second stretch from 2,320 to 2,405 kills averaged 59.92 FPS with p95 16.8 ms, worst 33.4 ms, 769.34 draws on average and a peak of 3,109,871 submitted triangles. The live opening averaged 60 FPS over 15 seconds after warmup, with p95 18.1 ms and a worst frame of 27.9 ms.
+
+The Snare and heavy Jawbreaker have new sculpts and attack poses. The Snare now drives its hook forwards instead of below the floor behind its body. The full 69 non-Razor slots now submit 2,307,354 body triangles, down 123,366. Their contact shadows share one batch. In matched crowd scenes Standard fell from 918 draws to 850 and Lite from 552 to 484 for that shadow change alone. See `outputs/qa/encore/cast-verified` and `contact-a`.
+
+Route planning now respects the body width of each enemy. Split Rail follows a northward retreat around the tank that previously blocked it. The boss entrance interrupts a champion's windup and clears its attack before a new warning. The kill mark survives a multi-target landing or a second hit in the same tick. The Workshop keeps controls reachable at narrow sizes and short heights.
+
+The candidate passed 339 simulation and geometry checks across 95 files, the six packaged glTF checks with zero errors and warnings, source asset tests, the portable build and the actual Pages archive extraction. The 44 release checks cover both graphics modes, two Encores, saves, Workshop, controls, mouse capture recovery, an interrupted download, sound events, House Lights, the Pit Razor duel and model showcase. Listening, hands-on feel, native capture and other hardware remain unverified.
+
 ## All Access release · 2026-12-29
 
 [All Access](https://tomashusivarga.github.io/HeavyMetalFPS/) went live in place from `2c39391` via [Pages run 52474201376](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52474201376). The retained archive `outputs/releases/showcase-2c39391.zip` matches release asset 963583357 by SHA-256 `2a2acee65e9fd9c8a51007099a77a0fc7c666c77cc649b550c3bd1e9f6a50654`. All 63 files on the website matched the package, 189,833,057 bytes uncompressed.
