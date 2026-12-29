@@ -1,5 +1,7 @@
 import type { AbstractMesh, Skeleton } from '@babylonjs/core'
 
+const mergeGapBytes = 4 * 1024
+
 function spring() {
   return { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }
 }
@@ -21,6 +23,8 @@ function bind(mesh: AbstractMesh, hair: boolean) {
   const base = Float32Array.from(positions)
   const data = base.slice()
   mesh.setVerticesData('position', data, true)
+  const engine = mesh.getScene().getEngine()
+  const spans: { start: number; end: number }[] = []
   const groups = Array.from({ length: hair ? 49 : 27 }, () => ({
     root: spring(),
     tip: spring(),
@@ -31,16 +35,22 @@ function bind(mesh: AbstractMesh, hair: boolean) {
   for (let i = 0; i < uv.length / 2; i++) {
     const id = Math.round(uv[i * 2] * 256)
     if (id === 0) continue
+    const start = i * 3
+    const previous = spans[spans.length - 1]
+    if (previous && (start - previous.end) * data.BYTES_PER_ELEMENT <= mergeGapBytes)
+      previous.end = start + 3
+    else spans.push({ start, end: start + 3 })
     const g = groups[id]
     const free = Math.max(0, (uv[i * 2 + 1] - 0.16) / 0.84)
-    g.indices.push(i * 3)
+    g.indices.push(start)
     g.weights.push(free)
-    g.center += base[i * 3]
+    g.center += base[start]
   }
   for (const g of groups.slice(1)) {
     if (!g.indices.length) throw new Error('Missing cloth or mane group')
     g.center /= g.indices.length
   }
+  const chunks = spans.map(({ start, end }) => data.subarray(start, end))
   function upload() {
     for (const { indices, weights, root, tip } of groups) {
       for (let i = 0; i < indices.length; i++) {
@@ -53,7 +63,10 @@ function bind(mesh: AbstractMesh, hair: boolean) {
         data[j + 2] = base[j + 2] + a * root.z + b * tip.z
       }
     }
-    mesh.updateVerticesData('position', data)
+    // VertexBuffer.updateDirectly discards the CPU copy needed for context restoration.
+    const buffer = mesh.getVertexBuffer('position')?.getBuffer()
+    if (buffer)
+      for (const chunk of chunks) engine.updateDynamicVertexBuffer(buffer, chunk, chunk.byteOffset)
   }
   return { groups, upload }
 }
