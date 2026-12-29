@@ -222,6 +222,25 @@ body > canvas { background: #100e10 }
 }
 #note, #cue { width: max-content; max-width: 88%; padding: .31em 1.76em; background: linear-gradient(90deg, transparent, #120e0de3 12%, #120e0de3 88%, transparent) }
 #cue { top: 65%; color: #ffe4a9 }
+#cue.cycling {
+  top: auto;
+  bottom: calc(max(2.7%, env(safe-area-inset-bottom)) + 95 * var(--unit));
+  left: calc(max(1.7%, env(safe-area-inset-left)) + 289 * var(--unit));
+  width: calc(132 * var(--unit));
+  transform: translateX(-50%);
+  padding: .3em 0;
+  font-size: max(13px, calc(16 * var(--unit)));
+  letter-spacing: .11em;
+}
+#cue.cycling:after {
+  content: "";
+  position: absolute;
+  inset: auto 5% 0;
+  height: max(2px, calc(3 * var(--unit)));
+  transform: scaleX(var(--cycle));
+  transform-origin: left;
+  background: linear-gradient(90deg, #aa2716, #ff6a17 55%, #ffe6ae);
+}
 #note { top: 17%; color: #ffbe76 }
 #cue:empty, #note:empty { display: none }
 

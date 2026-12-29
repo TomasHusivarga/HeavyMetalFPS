@@ -18,6 +18,10 @@ const program = await build({
     const display = instruments()
     window.readout = (mode) => {
       const g = newGame(mode === 'double'?'shotgun':'jaw')
+      if(mode==='loading'){
+        g.loaded=1
+        g.reload=.74
+      }
       if(mode==='spent') {
        g.loaded=0
        g.hp=12
@@ -78,6 +82,19 @@ try {
         const overlapY = Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top)
         if (overlapX > 0.5 && overlapY > 1) defects.push(`${a} overlaps ${b}`)
       }
+      function checkReload(mode) {
+        const cue = node('#cue')
+        if (mode !== 'loading') {
+          if (cue.classList.contains('cycling')) defects.push('Reload meter is still running')
+          return
+        }
+        const label = rect('#cue')
+        const ammo = rect('#current')
+        if (label.bottom > ammo.top || label.right < ammo.left || label.left > ammo.right)
+          defects.push('Reload covers the action or misses the ammunition readout')
+        if (cue.style.getPropertyValue('--cycle') !== '0.5')
+          defects.push('Reload timing does not match the mechanical halfway point')
+      }
       hud.hidden = true
       veil.hidden = false
       check('#models', 'footer')
@@ -87,7 +104,7 @@ try {
       veil.hidden = true
       hud.hidden = false
       const states = {}
-      for (const mode of ['new', 'spent', 'cache', 'double', 'exit', 'restart']) {
+      for (const mode of ['new', 'spent', 'cache', 'double', 'loading', 'exit', 'restart']) {
         window.readout(mode)
         check('#charge', '#drive')
         check('#hp', '#life b')
@@ -95,6 +112,7 @@ try {
         check('#current', '#count')
         check('#vitals', '#hp')
         check('#charge', '#hp')
+        checkReload(mode)
         const sight = rect('#reticle')
         if (
           Math.abs(sight.left + sight.width / 2 - innerWidth / 2) > 1 ||

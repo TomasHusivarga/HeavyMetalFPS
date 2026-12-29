@@ -1,5 +1,5 @@
 import { suit } from './roadie-motion'
-import { type Game, objective, prompt } from './rules'
+import { type Game, objective, prompt, jawReload, doubleReload } from './rules'
 import { maxHealth } from '../survival/gear.ts'
 import { type Action, bindingLabel } from '../tour/bindings.ts'
 
@@ -13,11 +13,12 @@ export function showBindings() {
   document.getElementById('charge')?.classList.toggle('long', bindingLabel('rush').length > 1)
 }
 
+const reloading = 'Reloading'
 function cue(g: Game) {
   if (g.exit) return ''
   const task = prompt(g, bindingLabel('use'), bindingLabel('rush'))
   if (task) return task
-  if (g.reload) return 'Reloading'
+  if (g.reload) return reloading
   return !g.loaded && !g.reserve ? bindingLabel('bash') + '  /  Bash' : ''
 }
 
@@ -54,7 +55,16 @@ export function instruments() {
     setText('reserve', g.run?.relics.has('feed') ? '/ ∞' : `/ ${g.reserve}`)
     find('job').hidden = !!g.exit
     setText('job', objective(g))
-    setText('cue', cue(g))
+    const hint = cue(g)
+    const cycle = hint === reloading
+    const message = find('cue')
+    message.classList.toggle('cycling', cycle)
+    if (cycle)
+      message.style.setProperty(
+        '--cycle',
+        String(1 - g.reload / (double ? doubleReload : jawReload)),
+      )
+    setText('cue', hint)
     setText('note', g.message ? g.notice : '')
     find('damage').style.opacity = String(g.hurt * 1.6)
     find('reticle').style.color = g.hit ? (g.kill ? '#ff4b21' : '#ffcf89') : 'ivory'
