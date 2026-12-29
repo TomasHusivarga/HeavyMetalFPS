@@ -16,7 +16,6 @@ const currency = (amount: number) => amount.toLocaleString('en-US') + ' scrap'
 function turntable(cannon: string, atlas: string) {
   const initialAngle = 0.91
   const box = field('turntable')
-  const canvas = box.querySelector('canvas')!
   const note = field('turntable-note')
   let view: ReturnType<typeof studio> | undefined
   let paint: ((id: FinishId) => void) | undefined
@@ -25,7 +24,7 @@ function turntable(cannon: string, atlas: string) {
   async function load() {
     note.textContent = 'Fitting the gun'
     try {
-      const current = studio(canvas)
+      const current = studio(box.querySelector('canvas')!)
       view = current
       const ready = await current.load(modelURI(cannon), true, async (scene, meshes) => {
         for (const mesh of meshes) if (/^(Loader|Grasp)_/.test(mesh.name)) mesh.setEnabled(false)
@@ -42,7 +41,7 @@ function turntable(cannon: string, atlas: string) {
       note.textContent = 'Preview unavailable'
     }
   }
-  canvas.onkeydown = (event) => {
+  box.onkeydown = (event) => {
     const delta = 16
     if (event.key === 'ArrowLeft') view?.orbit(-delta, 0)
     else if (event.key === 'ArrowRight') view?.orbit(delta, 0)
@@ -63,8 +62,13 @@ function turntable(cannon: string, atlas: string) {
       }
     },
     close() {
-      view?.dispose()
-      view = paint = undefined
+      if (view) {
+        view.dispose()
+        view = paint = undefined
+        // The studio releases its WebGL context along with the model.
+        const canvas = box.querySelector('canvas')!
+        canvas.replaceWith(canvas.cloneNode())
+      }
       box.hidden = true
     },
   }

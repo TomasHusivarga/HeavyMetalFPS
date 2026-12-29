@@ -3,8 +3,8 @@ import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { careerKey } from '../scripts/model-review/survival/career.ts'
 import { finishIds } from '../scripts/model-review/survival/finishes.ts'
-import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { archiveRoot, serveArchive } from './encore-archive.mjs'
 
 const packed = process.argv.includes('--package')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
@@ -58,9 +58,21 @@ try {
   await inspect()
   await snap('stock')
   const canvas = page.locator('#turntable canvas')
+  await click('suit-patches')
+  await inspect()
+  assert.equal(
+    await canvas.evaluate((el) =>
+      (el.getContext('webgl2') ?? el.getContext('webgl'))?.isContextLost(),
+    ),
+    false,
+    'Reopened preview must have a working graphics context',
+  )
   await canvas.focus()
+  const before = await canvas.screenshot()
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowUp')
+  assert.ok(!before.equals(await canvas.screenshot()), 'Reloaded model should rotate')
+  await snap('reopened')
   await row('noise').click()
   assert.ok(await el('fit-item').isDisabled())
   await snap('preview')
