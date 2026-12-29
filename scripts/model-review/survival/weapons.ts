@@ -87,6 +87,34 @@ function shotPower({ melee, shotgun }: Shot, { range, edge, headshot }: Target) 
   return headshot ? 145 : 69
 }
 
+export function stageDive(g: Session, emit: Emit) {
+  const origin = g.player
+  const reach = 8.5
+  g.run.dive = 3
+  emit('pulse', origin)
+  burst(g, 'dive', origin, terrain(origin) + 0.11, reach, 0.42)
+  for (const f of g.foes) {
+    if (!f.live || f.spawn || !f.hp || distance(origin, f) > reach || !clear(origin, f, true))
+      continue
+    hit(g, f, 112, 'bash', emit, origin, false, levelY(f), 14)
+    if (g.run.bossDown) break
+  }
+}
+
+function forkShot(g: Session, from: Foe, shotgun: boolean, emit: Emit) {
+  const nearby = g.foes.filter(
+    (o) =>
+      o !== from && o.live && !o.spawn && o.hp > 0 && distance(from, o) < 9 && clear(from, o, true),
+  )
+  nearby.sort((a, b) => distance(from, a) - distance(from, b))
+  if (nearby.length) emit('arc', from)
+  for (const f of nearby.slice(0, 2)) {
+    if (!f.hp || g.run.bossDown) continue
+    burst(g, 'arc', from, levelY(from), 0.082, 0.27, f, levelY(f))
+    hit(g, f, shotgun ? 72 : 46, 'gun', emit, from, false, levelY(f), 5)
+  }
+}
+
 function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
   const r = g.run,
     origin = g.player
@@ -95,7 +123,6 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
   const source = melee ? 'bash' : 'gun'
   const falloff = shotgun ? 0.85 : 0.78
   const boost = melee ? 1 : (r.boosted ? 2 : 1) * (1 + r.rank.slugs * 0.32)
-  const manualBefore = r.manual
   if (!melee) r.boosted = false
   let left = melee ? 2 : shotgun ? 4 + r.rank.slugs : 1 + r.rank.slugs
   let factor = 1
@@ -122,7 +149,6 @@ function resolveShot(g: Session, shot: Shot, targets: Target[], emit: Emit) {
     factor *= falloff
     if (!--left) break
   }
-  if (r.manual > manualBefore) g.kill = true
 }
 
 export function shoot(g: Session, melee: boolean, emit: Emit) {
@@ -135,7 +161,13 @@ export function shoot(g: Session, melee: boolean, emit: Emit) {
   const limit = Math.min(wall, melee ? 3.2 : shotgun ? 28 : 60)
   const shot = { x, z, slope, limit, melee, shotgun }
   const targets = shotTargets(g, shot)
+  const first = targets[0]?.f
+  const r = g.run
+  const fork = !melee && r.stages.some((a) => a.id === 'split' && a.claimed)
+  const manualBefore = r.manual
   resolveShot(g, shot, targets, emit)
+  if (fork && first && !r.bossDown) forkShot(g, first, shotgun, emit)
+  if (r.manual > manualBefore) g.kill = true
   if (!targets.length && wall <= limit)
     emit(
       'steel',

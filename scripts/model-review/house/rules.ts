@@ -133,6 +133,7 @@ export type EventName =
   | 'pickup'
   | 'bolt'
   | 'arc'
+  | 'rails'
   | 'blast'
   | 'alert'
   | 'reward'
@@ -545,11 +546,14 @@ export function step(g: Game, i: Input, dt: number, emit: Emit) {
   g.time += dt
   for (const k of ['message', 'kick', 'hit', 'cool', 'draw', 'hurt', 'bash'] as const)
     g[k] = Math.max(0, g[k] - dt)
+  const airborne = g.feet > 0
   const wasRushing = g.motion.dash > 0
   travel(g, i, dt, emit)
   if (survival(g)) {
+    const manual = g.run.manual
     weapon(g, i, dt, emit)
-    fight(g, i, !wasRushing && g.motion.dashed, dt, emit)
+    fight(g, i, !wasRushing && g.motion.dashed, dt, emit, airborne && !g.feet)
+    if (g.run.manual > manual) g.kill = true
     return
   }
   pickups(g, emit)

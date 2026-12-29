@@ -1,17 +1,28 @@
 import { chase, clear, distance, move, point } from '../house/map.ts'
 import { cleaver } from '../house/razor-action.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
+import { hammerRecovery, railRecovery } from './champion-lanes.ts'
 import { burst, type Contact, explode, hit, hurt } from './damage.ts'
-import { bombard, pressPhaseRange, shootFan, stomp } from './hazards.ts'
+import { bombard, pressPhaseRange, shootFan, shootRails, stomp } from './hazards.ts'
 import { local, terrain } from './land.ts'
 import { halfWidth, laneReach, reach, rushDuration, rushLength } from './lane.ts'
 import { tell } from './rewards.ts'
-import { type Attack, cast, enemyName, groundContact, levelY, pressFall, tank } from './roster.ts'
+import {
+  type Attack,
+  cast,
+  champion,
+  enemyName,
+  groundContact,
+  levelY,
+  pressFall,
+  tank,
+} from './roster.ts'
 import { caches } from './venues.ts'
 
 const jumpTaught = new WeakSet<Session>()
 
 function leadTime(g: Session, f: Foe, attack: Attack, duration: number) {
+  if (attack === 'split') return 0
   if (attack === 'hook') return 0.18
   if (attack === 'shell' || attack === 'salvo') return 1.31
   if (attack === 'spit') return Math.min(1.34, duration + distance(f, g.player) / 16)
@@ -21,6 +32,7 @@ function leadTime(g: Session, f: Foe, attack: Attack, duration: number) {
 function wind(g: Session, f: Foe, attack: Attack, duration: number, emit: Emit) {
   f.attack = attack
   f.wind = f.charge = duration
+  if (attack === 'split') tell(g, 'Split Rail   /   Stay between the lines', 1.45)
   if (attack === 'smash' && !jumpTaught.has(g)) {
     jumpTaught.add(g)
     tell(g, 'Shockwave   /   Jump the ring', 1.45)
@@ -28,7 +40,9 @@ function wind(g: Session, f: Foe, attack: Attack, duration: number, emit: Emit) 
   const v = g.motion.velocity
   const lead = leadTime(g, f, attack, duration)
   const mark = point(g.player.x + v.x * lead, g.player.z + v.z * lead)
-  f.mark = clear(g.player, mark, true) ? mark : point(g.player.x, g.player.z)
+  const forward = (mark.x - f.x) * (g.player.x - f.x) + (mark.z - f.z) * (g.player.z - f.z)
+  const overshot = attack === 'spit' && forward <= 0
+  f.mark = !overshot && clear(g.player, mark, true) ? mark : point(g.player.x, g.player.z)
   f.angle = Math.atan2(f.mark.x - f.x, f.mark.z - f.z)
   f.arm *= -1
   f.speed = 0
@@ -66,8 +80,18 @@ function pressAttack(f: Foe, d: number): Attack | undefined {
   return f.combo % 3 === 1 ? 'salvo' : 'spit'
 }
 
+function sideAttack(g: Session, f: Foe, d: number): Attack | undefined {
+  if (f.variant === 'hammer') {
+    if (d >= 13) return
+    if (f.combo % 2 === 0) return 'smash'
+    if (clawAvailable(g, f, d)) return 'claw'
+    return
+  }
+  if (d < 24) return f.combo % 2 ? 'spit' : 'split'
+}
 function chooseAttack(g: Session, f: Foe, d: number): Attack | undefined {
   if (!clear(f, g.player, true) || f.recovery > 0) return
+  if (champion(f)) return sideAttack(g, f, d)
   if (f.variant === 'fuse' && d < 4.2) return 'fuse'
   if (f.variant === 'hook' && d > 5 && d < 14) return 'hook'
   if (f.variant === 'choir' && f.combo % 2 === 0 && d < 26 && wounded(g, f).length) return 'heal'
@@ -80,6 +104,8 @@ function chooseAttack(g: Session, f: Foe, d: number): Attack | undefined {
 
 function attackDuration(f: Foe, attack: Attack) {
   switch (attack) {
+    case 'split':
+      return 1.2
     case 'fuse':
       return 0.74
     case 'hook':
@@ -94,7 +120,7 @@ function attackDuration(f: Foe, attack: Attack) {
       return f.kind === 'press' ? 1.58 : 1.08
     case 'salvo':
     case 'smash':
-      return 0.9
+      return f.variant === 'hammer' ? 1.05 : 0.9
     case 'claw':
       if (f.kind === 'razor') return cleaver.windup + cleaver.rush
       return f.kind === 'razorwire' ? 0.51 : 0.71
@@ -159,6 +185,9 @@ function rush(g: Session, f: Foe, d: number, radius: number, before: number, emi
 
 function release(g: Session, f: Foe, d: number, emit: Emit) {
   switch (f.attack) {
+    case 'split':
+      shootRails(g, f, emit)
+      break
     case 'hook':
       hook(g, f, emit)
       break
@@ -193,6 +222,8 @@ function release(g: Session, f: Foe, d: number, emit: Emit) {
 
 function recoveryTime(f: Foe, attack: Attack) {
   if (f.kind === 'press') return f.hp < f.max * 0.45 ? 0.51 : 0.94
+  if (attack === 'split') return railRecovery
+  if (attack === 'smash') return hammerRecovery
   if (attack === 'shell') return 3.8
   if (attack === 'spit' || attack === 'heal') return 2.31
   if (attack === 'hook') return 1.56
@@ -207,14 +238,21 @@ function advanceAttack(g: Session, f: Foe, d: number, radius: number, dt: number
   if (attack === 'claw' || attack === 'charge') rush(g, f, d, radius, before, emit)
   else if (!f.charge) release(g, f, d, emit)
   if (!f.charge) {
+    f.braced = false
+    if (f.kind === 'snare') f.struckAt = f.age
     f.recovery = recoveryTime(f, attack)
     f.delay = 0
   }
 }
+function planted(f: Foe, range: boolean) {
+  if (!f.recovery) return false
+  if (f.variant === 'split') return !f.combo || f.recovery > railRecovery - 0.28
+  return !range && f.kind !== 'press'
+}
 function walk(g: Session, f: Foe, radius: number, d: number, dt: number) {
   const kind = f.kind
   const range = kind === 'kiln' || kind === 'reliquary'
-  if (f.recovery > 0 && !range && kind !== 'press') return
+  if (planted(f, range)) return
   const sidestep = range && d < 16 && clear(f, g.player, true)
   f.delay -= dt
   if (f.delay <= 0) {
@@ -274,7 +312,7 @@ function wallStrike(g: Session, f: Foe, acrossX: boolean, emit: Emit) {
 function body(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
   const d = distance(g.player, f)
   const drive = g.motion.drive
-  if (f.hp > 0 && g.motion.dash > 0) {
+  if (f.hp > 0 && (g.motion.dashed || g.motion.dash > 0)) {
     if (
       !f.rammed &&
       d < radius + 1.18 &&
@@ -472,6 +510,8 @@ export function pursuit(g: Session, dt: number, emit: Emit) {
     if (f.kind === 'press') {
       if (pressTransition(g, f, d, dt, emit)) continue
     } else if (d > 68) {
+      const stage = g.run.stages.find((a) => a.slot === f.id)
+      if (stage) stage.slot = -1
       f.live = false
       continue
     }

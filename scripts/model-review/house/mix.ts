@@ -1,6 +1,6 @@
-import { binary } from './assets'
+import { binary } from './assets.ts'
 import type { Emit, EventName, Foe, Game } from './rules'
-import { score } from './score'
+import { score } from './score.ts'
 
 const beds = [
   ['stadium-wind'],
@@ -19,7 +19,7 @@ const hardware = [
 const arenaBed = ['stadium-wind', 'stamping-press']
 const sliderFade = 0.02
 const outcomeTailSeconds = 1.7
-type CrowdKey = EventName | 'hook' | 'fuse'
+type CrowdKey = EventName | 'hook' | 'fuse' | 'stageWindup' | 'stageRelease'
 
 function setLevel(node: GainNode, value: number, now: number) {
   const gain = node.gain
@@ -43,6 +43,7 @@ const crowdIntervals: Partial<Record<EventName, number>> = {
   windup: 0.14,
   alert: 0.15,
   blast: 0.11,
+  rails: 0.11,
   ram: 0.09,
   slam: 0.16,
   steel: 0.065,
@@ -237,7 +238,52 @@ export function mix(
     hit('iron', 1.64, 0.088 * quiet, 0.89 + run * 0.2, 0.14, 0.058)
   }
   type Hit = ReturnType<typeof emitter>
-  function crowded(g: Game, name: EventName, p: Source) {
+  function stageCue(name: EventName, p: Source) {
+    if (p.variant !== 'hammer' && p.variant !== 'split') return
+    if (name === 'windup') return p.attack
+    if (name === 'blast' && (p.hp ?? 0) > 0 && p.attack === 'smash') return 'drop'
+    if (name === 'rails') return 'rails'
+    if (name === 'slash') return p.attack === 'claw' ? 'swing' : 'volley'
+  }
+  function playStage(cue: NonNullable<ReturnType<typeof stageCue>>, hit: Hit) {
+    switch (cue) {
+      case 'smash':
+        hit('iron', 1.62, 0.72, 0.63, 0.37)
+        hit('scrape', 0.024, 0.67, 0.55, 0.56, 0.16)
+        break
+      case 'drop':
+        hit('crash', 0.04, 0.61, 0.59, 0.46)
+        hit('iron', 1.62, 0.45, 0.71, 0.41, 0.026)
+        break
+      case 'claw':
+        hit('scrape', 0.024, 0.74, 0.69, 0.32)
+        hit('iron', 1.62, 0.43, 0.83, 0.21, 0.061)
+        break
+      case 'swing':
+        hit('crash', 0.041, 0.48, 0.87, 0.22)
+        break
+      case 'split':
+        hit('iron', 0.408, 0.74, 1.53, 0.14)
+        hit('iron', 0.575, 0.43, 2.24, 0.21, 0.18)
+        break
+      case 'rails':
+        hit('shot', 0.064, 0.38, 1.47, 0.19)
+        hit('iron', 1.64, 0.38, 2.15, 0.17, 0.019)
+        break
+      case 'spit':
+        hit('iron', 0.408, 0.74, 1.53, 0.14)
+        hit('scrape', 0.028, 0.43, 1.58, 0.35, 0.045)
+        break
+      case 'volley':
+        hit('shot', 0.064, 0.48, 1.12, 0.22)
+        break
+    }
+  }
+  function crowdKey(name: EventName, p: Source, stage: boolean): CrowdKey {
+    if (stage) return name === 'windup' ? 'stageWindup' : 'stageRelease'
+    return name === 'windup' && (p.attack === 'hook' || p.attack === 'fuse') ? p.attack : name
+  }
+  function crowded(g: Game, name: EventName, p: Source, stage: boolean) {
     const interval = g.run && crowdIntervals[name]
     if (!interval || (name === 'slam' && p.kind === 'door')) return false
     const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
@@ -245,7 +291,7 @@ export function mix(
     if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return true
     const limits = distance > 10 && warning ? distant : near
     const now = ctx.currentTime
-    const key = name === 'windup' && (p.attack === 'hook' || p.attack === 'fuse') ? p.attack : name
+    const key = crowdKey(name, p, stage)
     if (now < (limits.get(key) ?? 0)) return true
     limits.set(key, now + interval)
     return false
@@ -455,7 +501,7 @@ export function mix(
     }
   }
   type Source = Game['player'] &
-    Partial<Pick<Foe, 'elite' | 'attack' | 'spawn' | 'charge'>> & {
+    Partial<Pick<Foe, 'elite' | 'attack' | 'spawn' | 'charge' | 'variant' | 'hp'>> & {
       kind?: Foe['kind'] | 'door'
     }
   function emit(g: Game, ...[name, point]: Parameters<Emit>) {
@@ -464,7 +510,9 @@ export function mix(
     const p: Source = arrival ? arrivalPoint(g, arrival) : point
     const press = p.kind === 'press'
     const priority = arrival || press || (p.elite && name === 'gib')
-    if (!priority && crowded(g, name, p)) return
+    const stage = stageCue(name, p)
+    if (!priority && crowded(g, name, p, !!stage)) return
+    if (stage) return playStage(stage, emitter(g, p))
     playCue(g, name, p, arrival)
   }
   function playCue(g: Game, name: EventName, p: Source, arrival: Game['run']) {

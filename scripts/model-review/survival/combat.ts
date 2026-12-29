@@ -1,13 +1,13 @@
 import { distance } from '../house/map.ts'
 import type { Emit, Input, Session } from '../house/rules.ts'
 import { burst } from './damage.ts'
-import { direct } from './director.ts'
+import { challenge, direct } from './director.ts'
 import { hazards } from './hazards.ts'
 import { terrain } from './land.ts'
 import { collapse, pursuit } from './pursuit.ts'
 import { collect } from './rewards.ts'
 import { stepShrapnel } from './shrapnel.ts'
-import { quake, support } from './weapons.ts'
+import { quake, stageDive, support } from './weapons.ts'
 
 export { hint as survivalHint } from './rewards.ts'
 export { shoot } from './weapons.ts'
@@ -22,9 +22,17 @@ function dashEffects(g: Session, emit: Emit) {
     if (f.live && f.hp > 0 && f.kind !== 'press' && distance(g.player, f) < 9) f.chill = 2.2
 }
 
-export function fight(g: Session, i: Input, startedRush: boolean, dt: number, emit: Emit) {
+export function fight(
+  g: Session,
+  i: Input,
+  startedRush: boolean,
+  dt: number,
+  emit: Emit,
+  landed = false,
+) {
   const r = g.run
   for (const key of [
+    'dive',
     'feedback',
     'freeze',
     'streak',
@@ -54,8 +62,18 @@ export function fight(g: Session, i: Input, startedRush: boolean, dt: number, em
   }
   direct(g, dt, emit)
   if (startedRush) dashEffects(g, emit)
+  if (
+    landed &&
+    !r.bossDown &&
+    r.dive <= 1e-8 &&
+    r.stages.some((a) => a.id === 'hammer' && a.claimed)
+  )
+    stageDive(g, emit)
   if (!r.bossDown) support(g, dt, emit)
   if (!r.bossDown) pursuit(g, dt, emit)
   if (g.result === 'playing' && !r.bossDown) hazards(g, dt, emit)
-  if (g.result === 'playing' && !r.bossDown) collect(g, i.use, dt, emit)
+  if (g.result === 'playing' && !r.bossDown) {
+    if (i.use) challenge(g, emit)
+    collect(g, i.use, dt, emit)
+  }
 }

@@ -38,7 +38,7 @@ function move(controls, input) {
     }
 }
 
-function drive(g, input, controls) {
+export function drive(g, input, controls) {
   if (input.pick !== undefined) {
     assert.equal(g.run.offer?.cards[input.pick], input.card)
     assert.ok(pick(g, input.pick, silent))

@@ -1,5 +1,6 @@
 import { clear, distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Game, Session } from '../house/rules.ts'
+import { type SideStage, stageUnderfoot } from './b-sides.ts'
 import { terrain } from './land.ts'
 import { ampRange, heal, resupply, tell } from './rewards.ts'
 import { alternatives, cast, enemySlot, type Species, tank } from './roster.ts'
@@ -56,7 +57,15 @@ export function beginEncore(g: Game): boolean {
   return true
 }
 
-function place(g: Session, p: Point, kind: Species, elite = false) {
+function health(r: Run, kind: Species, elite: boolean, stage?: SideStage) {
+  if (kind === 'press') {
+    const weight = r.difficulty === 'road' ? 0.71 : r.difficulty === 'brutal' ? 1.26 : 1
+    return cast.press.health * ((1 + 0.42 * escalation(r)) * weight)
+  }
+  const growth = 1 + Math.min(1.3, r.elapsed / 525) + 0.41 * escalation(r)
+  return stage ? stage.health * growth : cast[kind].health * (growth * (elite ? 2.45 : 1))
+}
+function place(g: Session, p: Point, kind: Species, elite = false, stage?: SideStage) {
   const r = g.run
   const slot = g.foes.find((f) => f.kind === kind && !f.live)
   if (!slot) return false
@@ -64,22 +73,17 @@ function place(g: Session, p: Point, kind: Species, elite = false) {
   f.awake = f.live = true
   f.angle = Math.atan2(g.player.x - p.x, g.player.z - p.z)
   const alt = alternatives[kind]
-  if (
+  if (stage) f.variant = stage.id
+  else if (
     alt &&
     (r.wave >= alt[2] || r.loops > 0) &&
     (elite || r.random() < (kind === 'razorwire' ? 0.17 : 0.38))
   )
     f.variant = alt[0]
   f.elite = elite
-  f.spawn = kind === 'press' ? 1.39 : elite ? 1 : 0.52
-  const growth = 1 + Math.min(1.3, r.elapsed / 525) + 0.41 * escalation(r)
-  f.hp = f.max =
-    cast[kind].health *
-    (kind === 'press'
-      ? (1 + 0.42 * escalation(r)) *
-        (r.difficulty === 'road' ? 0.71 : r.difficulty === 'brutal' ? 1.26 : 1)
-      : growth * (elite ? 2.45 : 1))
-  f.recovery = 0.22
+  f.spawn = stage ? 1.6 : kind === 'press' ? 1.39 : elite ? 1 : 0.52
+  f.hp = f.max = health(r, kind, elite, stage)
+  f.recovery = stage ? 0.15 : 0.22
   g.foes[f.id] = f
   return f
 }
@@ -90,6 +94,24 @@ function roomFor(g: Session, p: Point, kind: Species) {
     !g.foes.some((f) => f.live && f.hp > 0 && distance(f, p) < cast[f.kind].r + radius + 0.24)
   )
 }
+export function challenge(g: Session, emit: Emit) {
+  const site = stageUnderfoot(g)
+  if (!site) return
+  const p = site.deck
+  if (!roomFor(g, p, site.kind)) {
+    tell(g, 'Clear the hatch', 1)
+    return
+  }
+  const f = place(g, p, site.kind, true, site)
+  if (!f) {
+    tell(g, 'Thin the crowd', 1)
+    return
+  }
+  site.slot = f.id
+  emit('alert', f)
+  tell(g, site.name + '   /   ' + site.prize, 1.6)
+}
+
 function reinforcement(g: Session, kind: Species, angle: number, range: number, elite = false) {
   const r = g.run
   if (!g.foes.some((f) => !f.live && f.kind === kind)) return false
@@ -112,9 +134,19 @@ function callPress(g: Session, emit: Emit) {
   r.spawnTimer = 7
   for (const f of g.foes)
     if (f.live && f.kind !== 'press' && !f.elite && distance(f, g.player) > 17) f.live = false
+  const entrance = 2.4
+  for (const stage of r.stages) {
+    if (stage.slot < 0) continue
+    const rival = g.foes[stage.slot]
+    // Give the interrupted move its own warning after the entrance.
+    if (rival.charge) rival.combo--
+    rival.attack = 'claw'
+    rival.charge = rival.speed = rival.delay = 0
+    rival.recovery = entrance
+  }
   r.dangers = r.dangers.filter((b) => b.owner === -1)
   emit('alert', g.player)
-  tell(g, 'The Last Press   /   Break its jaws', 2.4)
+  tell(g, 'The Last Press   /   Break its jaws', entrance)
 }
 const elites = ['snare', 'jaw-heavy', 'reliquary', 'kiln'] as const
 function summonElite(g: Session, dir: number, emit: Emit) {

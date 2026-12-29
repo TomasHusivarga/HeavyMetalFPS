@@ -1,4 +1,5 @@
 import type { Point } from '../house/map.ts'
+import { type Champion, sideStages } from './b-sides.ts'
 import { terrain } from './land.ts'
 import type { StudImpact } from './stud.ts'
 
@@ -22,7 +23,7 @@ export const cast = {
 export type Species = keyof typeof cast
 export const groundContact = 0.68
 export const pressFall = { rate: 0.75, rest: 0.76, duration: 1.6 } as const
-export type Variant = 'base' | 'hook' | 'fuse' | 'guard' | 'choir' | 'cluster'
+export type Variant = Champion | 'base' | 'hook' | 'fuse' | 'guard' | 'choir' | 'cluster'
 export const alternatives: Partial<Record<Species, [Variant, string, number]>> = {
   razorwire: ['fuse', 'Fusewing', 1],
   'jaw-heavy': ['guard', 'Iron Curtain', 2],
@@ -30,11 +31,17 @@ export const alternatives: Partial<Record<Species, [Variant, string, number]>> =
   kiln: ['cluster', 'Scatterback', 5],
   snare: ['hook', 'Meathook', 4],
 }
+export const champion = (f: Actor) => f.variant === 'hammer' || f.variant === 'split'
 export function enemyName(f: Actor) {
-  return f.variant === 'base' ? cast[f.kind].name : (alternatives[f.kind]?.[1] ?? cast[f.kind].name)
+  if (f.variant === 'base') return cast[f.kind].name
+  return (
+    sideStages.find((a) => a.id === f.variant)?.name ??
+    alternatives[f.kind]?.[1] ??
+    cast[f.kind].name
+  )
 }
 export type Attack =
-  'hook' | 'fuse' | 'heal' | 'claw' | 'spit' | 'charge' | 'shell' | 'smash' | 'salvo'
+  'split' | 'hook' | 'fuse' | 'heal' | 'claw' | 'spit' | 'charge' | 'shell' | 'smash' | 'salvo'
 export type Source = 'gun' | 'support' | 'rush' | 'bash' | 'blast'
 export type Pin = StudImpact & { age: number; duration: number; start: Point; height: number }
 export const kinds = Object.keys(cast) as Species[]
@@ -48,6 +55,7 @@ export function enemySlot(p: Point, id: number, kind: Species = 'razor') {
     id,
     kind,
     variant: 'base' as Variant,
+    braced: false,
     angle: 0,
     awake: false,
     live: id < 5,
@@ -58,6 +66,7 @@ export function enemySlot(p: Point, id: number, kind: Species = 'razor') {
     lunge: 0,
     rammed: false,
     hitAt: -1,
+    struckAt: -1,
     fall: 0,
     pin: undefined as Pin | undefined,
     shattered: false,

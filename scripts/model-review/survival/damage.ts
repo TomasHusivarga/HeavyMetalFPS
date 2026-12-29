@@ -1,9 +1,10 @@
 import { clear, distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
+import { championScrap } from './b-sides.ts'
 import { gainPercent } from './gear.ts'
 import { terrain } from './land.ts'
 import { drop, heal, tell } from './rewards.ts'
-import { cast, levelY, pressFall, type Source, tank } from './roster.ts'
+import { cast, champion, levelY, pressFall, type Source, tank } from './roster.ts'
 import { type Burst, difficulties } from './run.ts'
 import { shardLimit, spawnShrapnel } from './shrapnel.ts'
 
@@ -89,10 +90,25 @@ function tallyKill(g: Session, f: Foe, emit: Emit) {
   }
 }
 
-function dropLoot(g: Session, f: Foe) {
+function dropLoot(g: Session, f: Foe, emit: Emit) {
   const r = g.run
   const xp = f.kind === 'razorwire' ? 2 : tank(f.kind) ? 9 : 4
   drop(r, f, 'xp', xp)
+  const stage = f.elite && r.stages.find((a) => a.slot === f.id)
+  if (stage) {
+    stage.slot = -1
+    stage.claimed = true
+    stage.prizeUntil = r.elapsed + 3
+    r.bank += championScrap
+    r.elites++
+    emit('reward', f)
+    tell(
+      g,
+      stage.id === 'hammer' ? 'Land a jump to send a shockwave' : 'Gun hits now throw lightning',
+      3,
+    )
+    return
+  }
   const chance = r.random()
   if (f.elite) {
     r.cases.push({ x: f.x, z: f.z, zone: r.district, hidden: false, opened: false, elite: true })
@@ -109,6 +125,7 @@ function silence(g: Session, press: Foe) {
   const r = g.run
   r.dangers.length = 0
   r.tether.time = 0
+  for (const a of r.stages) a.slot = -1
   r.fx = r.fx.filter((fx) => fx.kind !== 'hook')
   for (const f of g.foes) {
     if (!f.live) continue
@@ -135,7 +152,7 @@ function down(g: Session, f: Foe, emit: Emit) {
     emit('blast', f)
     return
   }
-  dropLoot(g, f)
+  dropLoot(g, f, emit)
   if (f.variant === 'fuse') explode(g, f, 5.5, 156, 'blast', emit)
   else if (f.precision && r.circuits.has(1)) explode(g, f, 5.3, 136, 'blast', emit)
   else if (f.killer === 'gun' && r.relics.has('chain')) explode(g, f, 4.7, 66, 'blast', emit)
@@ -208,9 +225,21 @@ function contact(f: Foe, from: Point, y: number, precision: boolean, shot?: Traj
   return { p, height, center }
 }
 
-function recoil(f: Foe, from: Point, direct: boolean, force: number, p: Contact) {
+function interruptChampion(g: Session, f: Foe) {
+  if (f.killer !== 'rush' && (f.killer !== 'bash' || f.braced)) return false
+  f.braced = f.killer === 'bash'
+  if (f.braced) tell(g, 'Counterattack next   /   Rush to interrupt', 1.8)
+  f.charge = f.speed = f.delay = 0
+  f.attack = 'claw'
+  f.stun = 0.56
+  f.recovery = 1.28
+  return true
+}
+
+function recoil(g: Session, f: Foe, from: Point, direct: boolean, force: number, p: Contact) {
   f.knock = Math.atan2(p.dx, p.dz) - f.angle
   f.twist = p.side
+  if (f.hp && f.charge && champion(f) && !interruptChampion(g, f)) return
   if (!tank(f.kind) && !f.elite && (direct || force >= 8 || !f.hp)) {
     f.stun = f.killer === 'rush' ? 0.62 : direct ? 0.26 : 0.15
     f.charge = f.recovery = f.delay = f.speed = 0
@@ -251,7 +280,7 @@ export function hit(
   f.killer = source
   f.precision = precision
   if (shot) breakArmor(g, f, p, height, y - center)
-  recoil(f, from, direct, force, p)
+  recoil(g, f, from, direct, force, p)
   if (direct) {
     g.hit = 0.19
     g.kill = f.hp === 0

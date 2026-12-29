@@ -1,6 +1,7 @@
 import { clear, distance, type Point } from '../house/map.ts'
 import { suit } from '../house/roadie-motion.ts'
 import type { Emit, Game, Session } from '../house/rules.ts'
+import { stageUnderfoot } from './b-sides.ts'
 import {
   type Choice,
   capacity,
@@ -176,7 +177,9 @@ export function hint(g: Session, use = 'E', rush = 'Q') {
     if (r.field.solid(gate) && Math.abs(gateDepth(g.player, gate)) <= reach)
       return `[ ${rush} ]   Rush the cracked steel`
   }
-  return amp ? `[ ${use} ]   Crank the amp` : ''
+  if (amp) return `[ ${use} ]   Crank the amp`
+  const site = stageUnderfoot(g)
+  return site ? `[ ${use} ]   Challenge ${site.name}` : ''
 }
 function openCases(g: Session, emit: Emit) {
   const r = g.run

@@ -1,4 +1,5 @@
 import type { Point } from '../house/map.ts'
+import { openStages } from './b-sides.ts'
 import { battlefield } from './field.ts'
 import { type Choice, loadout, type Reward, type Support } from './gear.ts'
 import { stream } from './land.ts'
@@ -47,6 +48,7 @@ export type Burst = Point & {
     | 'hook'
     | 'heal'
     | 'frost'
+    | 'dive'
   time: number
   life: number
   radius: number
@@ -54,6 +56,7 @@ export type Burst = Point & {
 export type Danger = Point & {
   kind: 'spit' | 'fire' | 'shell' | 'wave'
   rushedClear?: boolean
+  attacker?: string
   vx: number
   vz: number
   age: number
@@ -73,6 +76,8 @@ export function createRun(options: Partial<RunOptions> = {}) {
   const { seed = 1, starter = 'driver', difficulty = 'loud', rerolls = 2 } = options
   const run = {
     ...loadout(starter),
+    stages: openStages(),
+    dive: 0,
     seed,
     starter,
     difficulty,

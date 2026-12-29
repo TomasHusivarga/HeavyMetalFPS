@@ -1,8 +1,9 @@
 import { distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
+import { railLines, railReach } from './champion-lanes.ts'
 import { burst, explode, hit, hurt } from './damage.ts'
 import { terrain } from './land.ts'
-import { cast, levelY } from './roster.ts'
+import { cast, enemyName, levelY } from './roster.ts'
 import type { Danger } from './run.ts'
 import { warningSeconds } from './warning.ts'
 
@@ -31,10 +32,34 @@ export function shootFan(g: Session, f: Foe, n: number, emit: Emit) {
       y: levelY(f),
       vy: ((g.y - 0.57 - levelY(f)) * pace) / Math.max(3, distance(f, g.player)),
       owner: f.id,
+      attacker: enemyName(f),
     })
   }
   emit('slash', f)
 }
+export function shootRails(g: Session, f: Foe, emit: Emit) {
+  const pace = 18
+  for (const p of railLines(g, f)) {
+    g.run.dangers.push({
+      kind: 'spit',
+      x: p.x,
+      z: p.z,
+      y: p.y,
+      vx: p.dx * pace,
+      vz: p.dz * pace,
+      vy: p.slope * pace,
+      age: 0,
+      life: railReach / pace,
+      radius: 0.4,
+      damage: 18,
+      tick: 0,
+      owner: f.id,
+      attacker: enemyName(f),
+    })
+  }
+  emit('rails', f)
+}
+
 function shell(g: Session, f: Foe, p: Point, life: number, radius: number, damage: number) {
   if (!g.run.field.open(p, 0.01)) return
   g.run.dangers.push({
@@ -74,7 +99,8 @@ export function bombard(g: Session, f: Foe, emit: Emit) {
   emit('alert', f)
 }
 export function stomp(g: Session, f: Foe, emit: Emit) {
-  const life = (pressPhaseRange - waveStart) / waveSpeed
+  const hammer = f.variant === 'hammer'
+  const life = ((hammer ? 15 : pressPhaseRange) - waveStart) / waveSpeed
   g.run.dangers.push({
     kind: 'wave',
     x: f.x,
@@ -84,7 +110,8 @@ export function stomp(g: Session, f: Foe, emit: Emit) {
     age: 0,
     life,
     radius: waveStart,
-    damage: 26,
+    damage: hammer ? 22 : 26,
+    attacker: hammer ? enemyName(f) : 'Press shockwave',
     tick: 0,
     y: terrain(f),
     vy: 0,
@@ -127,7 +154,7 @@ function fly(g: Session, d: Danger, dt: number, emit: Emit) {
   const limit = speed * dt
   const travel = g.run.field.trace(d, dx, dz, limit, 0, d.y, slope)
   if (crossesSuit(g, d, dx, dz, slope, travel)) {
-    hurt(g, d, d.damage, cast[g.foes[d.owner].kind].name, emit)
+    hurt(g, d, d.damage, d.attacker ?? cast[g.foes[d.owner].kind].name, emit)
     return false
   }
   d.x += dx * travel
@@ -174,14 +201,14 @@ function update(g: Session, d: Danger, dt: number, emit: Emit) {
   else if (d.kind === 'spit') return fly(g, d, dt, emit)
   else if (d.kind === 'shell') mortar(g, d, dt, emit)
   else if (d.kind === 'wave') {
-    d.radius = Math.min(pressPhaseRange, waveStart + waveSpeed * d.age)
+    d.radius = waveStart + waveSpeed * Math.min(d.age, d.life)
     if (
       !d.tick &&
       Math.abs(distance(d, g.player) - d.radius) < 0.65 &&
       g.feet < 0.36 &&
       g.run.field.sight(d, g.player)
     ) {
-      hurt(g, d, d.damage, 'Press shockwave', emit)
+      hurt(g, d, d.damage, d.attacker ?? 'Press shockwave', emit)
       d.tick = 1
     }
   }
