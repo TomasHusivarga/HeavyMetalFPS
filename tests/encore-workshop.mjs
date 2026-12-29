@@ -36,16 +36,66 @@ const inspect = async () => {
   )
   assert.match(await el('turntable-note').textContent(), /Drag/)
 }
-async function size(width, height) {
+async function resize(width, height) {
   await page.setViewportSize({ width, height })
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   )
+}
+async function size(width, height) {
+  await resize(width, height)
   const { available, content } = await el('bench').evaluate((e) => ({
     available: e.clientWidth,
     content: e.scrollWidth,
   }))
   assert.ok(content <= available + 1, 'Dialog overflows at ' + width + '×' + height)
+}
+async function mapLayout() {
+  for (const [width, height] of [
+    [840, 500],
+    [812, 375],
+    [640, 360],
+    [1024, 600],
+    [1280, 720],
+  ]) {
+    await resize(width, height)
+    for (const tab of ['gear', 'amps']) {
+      await click('chart-' + tab)
+      const key = 'map-' + tab + '-' + width
+      await snap(key)
+      const clipped = await el('chart').evaluate((panel) => {
+        const nodes = panel.querySelectorAll(
+          '.chart-plan svg, .chart-tools button, #chart-pin, #close-chart',
+        )
+        return [...nodes]
+          .filter((node) => {
+            const r = node.getBoundingClientRect()
+            return (
+              !r.width ||
+              r.top < -1 ||
+              r.left < -1 ||
+              r.bottom > innerHeight + 1 ||
+              r.right > innerWidth + 1
+            )
+          })
+          .map((node) => node.id || node.tagName)
+      })
+      assert.deepEqual(clipped, [], key + ' cuts off controls')
+      if (width === 640) {
+        const list = el(tab === 'gear' ? 'chart-loadout' : 'chart-circuits')
+        const top = () => list.evaluate((node) => node.scrollTop)
+        const end = await list.evaluate((node) => node.scrollHeight - node.clientHeight)
+        if (end > 1) {
+          await page.keyboard.press('PageDown')
+          assert.ok((await top()) > 0, key + ' cannot scroll by keyboard')
+          await page.keyboard.press('End')
+          assert.ok(Math.abs((await top()) - end) <= 1, key + ' last row unreachable')
+          await page.keyboard.press('Home')
+          assert.equal(await top(), 0)
+        }
+      }
+    }
+  }
 }
 try {
   if (packed && !live) await serveArchive(page)
@@ -132,6 +182,7 @@ try {
     await click('chart-amps')
     await page.locator('.chart-amp:enabled').first().click()
     await snap('pin')
+    if (id === 'stock') await mapLayout()
     await page.keyboard.press('Tab')
     await el('run-pin').waitFor()
     assert.match(await el('run-pin').textContent(), /Amp/)

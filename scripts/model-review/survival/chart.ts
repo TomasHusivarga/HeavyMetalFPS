@@ -160,6 +160,18 @@ function equipment({ run, hp }: Session) {
     ${run.boost ? `<h3>Gain Stage · +${gainPercent(run.boost)}% damage</h3>` : ''}`
 }
 
+function pageList(list: HTMLElement, event: KeyboardEvent) {
+  if (list.scrollHeight <= list.clientHeight || event.ctrlKey || event.altKey || event.metaKey)
+    return
+  const page = list.clientHeight * 0.88
+  if (event.key === 'PageDown') list.scrollTop += page
+  else if (event.key === 'PageUp') list.scrollTop -= page
+  else if (event.key === 'Home') list.scrollTop = 0
+  else if (event.key === 'End') list.scrollTop = list.scrollHeight
+  else return
+  event.preventDefault()
+}
+
 export function chart() {
   const panel = document.createElement('section')
   panel.id = 'chart'
@@ -212,7 +224,8 @@ export function chart() {
     find('#chart-gear').setAttribute('aria-pressed', String(open))
   }
   panel.onkeydown = (event) => {
-    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key))
+      return pageList(amps.hidden ? loadout : amps, event)
     event.preventDefault()
     const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button:enabled')).filter(
       (button) => !button.closest('[hidden]'),
@@ -281,6 +294,7 @@ export function chart() {
       }
       panel.hidden = false
       panel.scrollTop = 0
+      amps.scrollTop = 0
     },
     hide() {
       panel.hidden = true

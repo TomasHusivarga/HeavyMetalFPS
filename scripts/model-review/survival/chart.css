@@ -61,6 +61,17 @@
 }
 .chart-power b { font-weight: inherit }
 .chart-plan { position: relative }
+.chart-notes {
+  display: flex;
+  flex-direction: column;
+  max-height: 95vh;
+}
+#chart-circuits, #chart-loadout {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #aa8561 #201510;
+}
+#chart .chart-amp:focus-visible { outline-offset: -2px }
 #chart button:where(:not(#close-chart)) {
   background: none;
   border: 0;
@@ -113,7 +124,7 @@
   color: #ffcb4b;
   border-color: currentColor;
 }
-#chart-pin { min-height: 30px; color: #ffcb4b }
+#chart-pin { flex-shrink: 0; min-height: 30px; color: #ffcb4b }
 .chart-notes small { display: block; color: #dec8ab; letter-spacing: .05em }
 #chart button.chart-marker {
   position: absolute;
@@ -164,20 +175,30 @@
   clip-path: polygon(50% 0, 94% 95%, 50% 74%, 6% 95%);
 }
 #close-chart {
+  align-self: flex-start;
+  flex-shrink: 0;
   margin: .65em .3em .3em;
   font-size: 1.45em;
   min-height: 40px;
 }
 @media (max-height: 660px) and (orientation: landscape) {
-  .chart-sheet { grid-template-columns: min(92vh, 53vw) min(39vw, 460px) }
-  .chart-plan { position: sticky; top: 0; align-self: start }
+  .chart-sheet { grid-template-columns: min(92vh, 53vw) min(460px, max(39vw, 100vw - 100vh)) }
   #chart-title { font-size: 2em }
-  .chart-power, .chart-amp { margin-top: .5em }
+  .chart-power { margin-top: .3em; font-size: 1.35em }
+  #chart-loadout h3 { margin: .45em 0 .2em }
+  .chart-list {
+    margin-top: .35em;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+    gap: .25em .6em;
+  }
+  #chart button.chart-amp { margin-top: .3em }
+  .chart-tools, #chart-pin { margin-top: .3em }
+  #chart-pin { column-gap: .5em; font-size: .92em }
+  #close-chart { margin-top: .45em }
 }
-@media (max-aspect-ratio: 11/10), (max-width: 660px) {
+@media (max-aspect-ratio: 11/10), (max-width: 639px) {
   .chart-sheet { grid-template-columns: min(92vw, 68vh); gap: 1em }
-  .chart-plan { position: relative }
-  .chart-notes { display: flex; flex-direction: column }
+  .chart-notes { max-height: none }
   #chart-title { font-size: 2.35em }
   #close-chart { position: sticky; bottom: .4em; align-self: center }
 }
