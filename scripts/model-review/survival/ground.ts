@@ -16,12 +16,14 @@ const groundLayer = `
 vec2 groundXZ=vPositionW.xz;
 
 vec2 roadCoord=abs(groundXZ);
-vec2 grimeUv=mat2(.108,.065,-.065,.108)*groundXZ;
+float drift=groundXZ.x*groundXZ.y*.00017;
+vec2 grimeUv=mat2(.108,.065,-.065,.108)*groundXZ+vec2(drift,.39);
 vec3 cracks=texture2D(gravel,grimeUv).rgb;
-vec3 grit=texture2D(gravel,groundXZ*.46).rgb;
-vec3 old=texture2D(gravel,groundXZ*.018).rgb;
+vec3 grit=texture2D(gravel,mat2(.43,-.19,.17,.48)*groundXZ+vec2(.17,.63)).rgb;
+vec3 old=texture2D(gravel,mat2(.011,-.006,.005,.014)*groundXZ+vec2(.61,.27),2.).rgb;
 vec3 masks=texture2D(exposure,vec2(.5+groundXZ.x/320.,.5-groundXZ.y/320.)).rgb;
-float dirt=clamp(.65*old.r+.44*cracks.r+.23*grit.b-.16,0.,1.);
+float deposit=smoothstep(.22,.425,old.r);
+float dirt=clamp(.19*deposit+.42*cracks.r+.23*grit.b-.038,0.,1.);
 float border=max(roadCoord.x,roadCoord.y);
 float width=min(roadCoord.x,roadCoord.y);
 float lanes=1.-smoothstep(3.55,3.8,width+1.1*(grit.r-.5));
@@ -32,32 +34,39 @@ float boreal=smoothstep(-9.,9.,groundXZ.x);
 float north=1.-smoothstep(-9.,9.,groundXZ.y);
 vec4 zones=cross*vec4((1.-side)*north,side*boreal,(1.-side)*(1.-north),side*(1.-boreal));
 vec3 tint=vec3(.62,.42,.35)*zones.x+vec3(.6,.81,1.08)*zones.y+vec3(.34,.45,.32)*zones.z+vec3(.56,.34,.29)*zones.w;
-float frost=smoothstep(.22,.58,dirt)*zones.y;
-float puddle=1.-smoothstep(.225,.285,dirt+cracks.b*.1);
-float flooded=max(puddle*.64,zones.z*(1.-smoothstep(.28,.61,dirt)));
+float track=abs(width-1.42+.18*(cracks.g-.31));
+float rubber=(1.-smoothstep(.15,.31,track))*smoothstep(3.,7.,border)*(.5+grit.r);
+float frost=smoothstep(.226,.404,dirt+.06*(1.-masks.r))*zones.y;
+float basin=dirt+.04*grit.b+1.6*(1.-vNormalW.y)-.093*zones.z;
+float puddle=1.-smoothstep(.174,.236,basin);
+float flooded=puddle*(.52+.45*zones.z)*(1.-.73*masks.g);
 float chips=mix(.35,1.,smoothstep(.08,.51,dirt));
 vec3 stone=(.4*grit+.78*cracks+.24*old)*tint*chips;
-stone=mix(stone,vec3(.57,.72,.83)*(.76+.4*grit.g),frost);
-vec3 deck=baseColor.rgb*vec3(.91,.83,.76)*(.55+.73*dirt);
+float silt=smoothstep(.17,.225,basin)*(1.-smoothstep(.225,.27,basin));
+stone+=silt*grit.g*(zones.z*vec3(.125,.16,.046)+zones.w*vec3(.25,.095,.044));
+stone=mix(stone,vec3(.52,.67,.81)*(.72+.68*grit.g),frost);
+vec3 deck=baseColor.rgb*vec3(.91,.83,.76)*(.64+.55*dirt-.24*rubber);
+deck+=vec3(.15,.061,.019)*smoothstep(.38,.57,cracks.r)*deposit;
 float seam=abs(width-3.1);
-float stripe=(1.-smoothstep(.055,.105,seam))*step(1.65,mod(border,3.85))*step(.15,grit.r);
+float stripe=(1.-smoothstep(.055,.105,seam))*step(1.65,mod(border,3.85))*smoothstep(.12,.29,grit.r);
 deck=mix(deck,vec3(.8,.42,.056)*(.5+old.r),stripe*.7);
 float rust=smoothstep(.23,.52,dirt);
-float mixMetal=clamp(pavement*(.36+.7*rust)+(1.-cross)*.12,0.,1.);
+float mixMetal=clamp(pavement*(.49+.54*rust)+(1.-cross)*.13+.2*rubber,0.,1.);
 vec3 grime=mix(stone,deck,mixMetal);
 grime=mix(grime,grime*.36+vec3(.043,.056,.065),flooded*.78);
-float rimGround=pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),4.);
 vec3 reflectionGround=vec3(.23,.19,.175)+vec3(-.06,.07,.17)*zones.y+vec3(-.055,.052,-.08)*zones.z;
-float fissure=(1.-smoothstep(.048,.105,cracks.r))*zones.x*(1.-mixMetal)*step(.26,old.r);
+float fissure=(1.-smoothstep(.048,.105,cracks.r))*zones.x*(1.-mixMetal)*smoothstep(.21,.32,old.r);
 baseColor.rgb=grime;
 vec2 eps=vec2(.0016,0.);
 vec2 bumpD=vec2(texture2D(gravel,grimeUv+eps).r-cracks.r,texture2D(gravel,grimeUv+eps.yx).r-cracks.r);
-normalW=normalize(mix(normalW,normalize(vNormalW+vec3(bumpD.x,0.,bumpD.y)*1.12),1.-mixMetal));
-normalW=normalize(mix(normalW,vNormalW,flooded*.91));
+vec2 slopeGround=mat2(-.96,.58,-.58,-.96)*bumpD;
+vec3 rockNormal=vNormalW+vec3(slopeGround.x,0.,slopeGround.y)*(1.-.45*frost);
+normalW=normalize(mix(mix(rockNormal,normalW,mixMetal),vNormalW,flooded*.91));
+float rimGround=pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),4.);
 `
 const gloss = `
 color.rgb*=masks.r;
-color.rgb+=rimGround*(.22+flooded*1.63)*reflectionGround*clamp(masks.r*1.2,0.,1.);
+color.rgb+=rimGround*(.17+flooded*1.63+.21*frost+.12*rubber)*reflectionGround*clamp(masks.r*1.2,0.,1.);
 color.rgb+=vec3(.99,.16,.012)*fissure;
 color.rgb+=masks.b*mix(vec3(.4,.1,.036),vec3(.05,.24,.31),zones.y);
 `
@@ -88,6 +97,8 @@ class Strata extends MaterialPluginBase {
   }
 }
 export function floor(scene: Scene, shop: Shop, s: Surfaces) {
+  const gravel = s.slag?.diffuseTexture
+  if (!gravel) throw new Error('Missing festival slag texture')
   const shadow = shop.paint('Baked indirect', 2048, 2048, (c) => {
     c.fillStyle = '#ff0000'
     c.fillRect(0, 0, 2048, 2048)
@@ -140,7 +151,7 @@ export function floor(scene: Scene, shop: Shop, s: Surfaces) {
   s.deck.diffuseColor.set(0.81, 0.8, 0.86)
   s.deck.specularColor.set(0.26, 0.26, 0.24)
   s.deck.backFaceCulling = false
-  new Strata(s.deck, [shadow, s.slag!.diffuseTexture!])
+  new Strata(s.deck, [shadow, gravel])
   ground.material = s.deck
   ground.receiveShadows = true
   ground.freezeWorldMatrix()
