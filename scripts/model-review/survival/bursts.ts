@@ -14,7 +14,7 @@ const gold = 0xffad39,
   venom = 0x9dff52
 
 const fragmentStyles = {
-  blast: { size: 0.105, tail: 0.17, count: 22 },
+  blast: { size: 0.052, tail: 0.19, count: 29 },
   blood: { size: 0.091, tail: 0.38, count: 7 },
   spark: { size: 0.056, tail: 0.38, count: 4 },
   guard: { size: 0.056, tail: 0.38, count: 7 },
@@ -39,8 +39,6 @@ function waveColor(kind: Burst['kind']) {
       return ice
     case 'pulse':
       return 0xff8623
-    case 'blast':
-      return ember
     default:
       return 0xffd776
   }
@@ -188,13 +186,12 @@ export function bursts(scene: Scene) {
 
   function wave(f: Burst, t: number) {
     const frost = f.kind === 'frost',
-      pulse = f.kind === 'pulse',
-      blast = f.kind === 'blast'
+      pulse = f.kind === 'pulse'
     const color = waveColor(f.kind)
     const radius = f.radius * (1 - 0.94 * (1 - t) ** 3)
     const step = turn / 40
     const fade = (1 - t) * energy
-    const y = blast ? 0.18 : f.y - terrain(f)
+    const y = f.y - terrain(f)
     for (let i = 0; i < 40; i++) {
       const a = i * step,
         b = a + step * (pulse ? 0.65 : 1)
@@ -203,7 +200,7 @@ export function bursts(scene: Scene) {
       const u = f.x + Math.sin(b) * radius,
         w = f.z + Math.cos(b) * radius
       const floor = altitude(x, z) + y
-      light.line(x, floor, z, u, altitude(u, w) + y, w, (blast ? 0.19 : 0.115) * fade, color, fade)
+      light.line(x, floor, z, u, altitude(u, w) + y, w, 0.115 * fade, color, fade)
       if (frost && i % 2 === 0)
         light.line(x, floor, z, u, floor + 0.71 * fade, w, 0.13 * fade, ice, fade)
     }
@@ -249,15 +246,6 @@ export function bursts(scene: Scene) {
     }
   }
 
-  function blastCore(f: Burst, t: number, range: number) {
-    if (range <= 1.3) return
-    const fade = 1 - t
-    const heat = fade ** 3 * energy * Math.min(1, (range - 1.3) * 0.65)
-    const core = Math.min(f.radius * 0.4, 2.1) * (0.51 + Math.sin(t * Math.PI))
-    light.line(f.x, f.y - core * 0.3, f.z, f.x, f.y + core, f.z, core, ember, 0.54 * heat)
-    light.line(f.x - core, f.y, f.z, f.x + core, f.y, f.z, 0.4 * core, hot, 0.6 * heat)
-  }
-
   return (g: Session) => {
     orbit(g)
     for (const f of g.run.fx) {
@@ -279,10 +267,6 @@ export function bursts(scene: Scene) {
           wave(f, t)
           break
         case 'blast':
-          wave(f, t)
-          fragments(f, t)
-          blastCore(f, t, range)
-          break
         case 'spark':
         case 'blood':
           fragments(f, t)

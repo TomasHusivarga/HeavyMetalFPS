@@ -233,9 +233,23 @@ export function threats(scene: Scene) {
     }
   }
   function bombardment(f: Foe, t: number, y: number) {
-    const top = y + cast[f.kind].h * 0.52
-    ember(f.x, top, f.z, 0.38 + t * 0.54)
-    beam(f.x, top, f.z, f.x, top + 2.4 * t, f.z, 0.21, 0.03, orange, 0.74)
+    const top = y + cast[f.kind].h * 0.46
+    const count = f.kind === 'press' ? 6 : f.variant === 'cluster' ? 5 : f.elite ? 4 : 2
+    const radius = cast[f.kind].r * 0.36
+    const spread = 0.94 - 0.57 * t
+    for (let i = 0; i < count; i++) {
+      const a = (i * tau) / count + 0.28
+      const dx = Math.sin(a) * radius,
+        dz = Math.cos(a) * radius
+      const x = f.x + dx * spread,
+        z = f.z + dz * spread
+      const high = top + 0.32 + t * (1.12 + 0.29 * Math.sin(i * 7.9))
+      beam(f.x + dx, top - 0.24, f.z + dz, x, high, z, 0.063, 0.017, red, 0.86, 0.46)
+      glow(x, high, z, 0.18 + t * 0.11, orange, 0.89)
+      glow(x, high, z, 0.079 + t * 0.05, core, 0.8)
+    }
+    ember(f.x, top, f.z, 0.22 + 0.22 * t, 0.76)
+    beam(f.x, top, f.z, f.x, top + 2.4 * t, f.z, 0.16, 0.015, orange, 0.76)
   }
   function windup(g: Session, f: Foe) {
     const t = 1 - f.charge / f.wind
@@ -296,6 +310,7 @@ export function threats(scene: Scene) {
       enemyCues(g)
       tether(g)
     }
+    for (const fx of g.run.fx) if (fx.kind === 'blast') fire.blast(g, fx)
     fire.end()
     end()
   }

@@ -43,7 +43,7 @@ window.begin=async function(){
   if(id.startsWith('gold'))g.run.cases.push({x:0,z:-5,zone:0,opened:false,hidden:false,elite:true})
   g.run.dangers.length=0
   if(id==='blaze')g.run.dangers.push({kind:'fire',age:1.75,life:5,radius:5.3,x:0,z:16,y:0,owner:-1})
-  if(id==='boss')g.run.dangers.push({kind:'shell',age:.61,life:1.25,radius:4.7,x:-2,z:16,y:0,owner:73})
+  if(id==='boss')g.run.dangers.push({kind:'shell',age:1.04,life:1.25,radius:3.8,x:-2,z:16,y:3.3,vx:.4,vz:7,owner:73})
 
   Object.assign(g.player,{x,z})
   g.yaw=Math.atan2(tx-x,z-tz)
@@ -64,25 +64,31 @@ window.begin=async function(){
     const location=id==='straight'?[0,0,0]:boss?[-32,-30,.75]:[-40,-37,5.6]
     Object.assign(f,{live:true, x:location[0],z:location[1],angle:location[2],hp:1000,max:1000,wind,charge:wind*.68,attack:'charge',lunge:boss?18:10,speed:0})
   }
+  if (id==='salvo'||id==='salvoLit'||id==='stillPress'){
+    const f=g.foes.find(v=>v.kind==='press')
+    Object.assign(f,{live:true,x:-7.9,z:17,angle:.79,hp:600,max:1380,attack:'salvo',charge:id==='stillPress'?0:id==='salvo'?.96:.18,wind:1.25,speed:0})
+  }
   fx.reset()
-  if (['stance','hitLeft','hitRight','glanceGuard','stagger','skullHit','recovery','blastKill'].includes(id)) {
+  const blasts={blastKill:.18,blastStart:.042,blastLate:.305,blastNear:.12,blastMiddle:.101}
+  const exploding=id in blasts
+  if (exploding||['stance','hitLeft','hitRight','glanceGuard','stagger','skullHit','recovery'].includes(id)) {
     const f = g.foes.find(v=>v.kind==='jaw-heavy')
     const guard = id==='glanceGuard'
     Object.assign(f,{live:true,x:0,z:18,hp:256,max:256,speed:0,walk:0,recovery:guard?0:.62,age:4.7,angle:0,variant:guard?'guard':'base'})
     if (id !== 'stance') {
-      const age = id==='stagger'?.135:id==='recovery'?.31:id==='blastKill'?.18:.054
+      const age = id==='stagger'?.135:id==='recovery'?.31:exploding?blasts[id]:.054
       const events=[]
       const emit=(...e)=>{events.push(e[0]);fx.emit(g,...e)}
       const original=Math.random
       Math.random=stream(793)
-      if(id==='blastKill') explode(g,{x:-1.6,z:18},7,430,'blast',emit)
+      if(exploding) explode(g,{x:-1.6,z:18},7,430,'blast',emit)
       else {
         const offset=id==='skullHit'?0:id==='hitLeft'?-.74:.74
         g.yaw=Math.atan2(offset,z-18)
         g.pitch=Math.atan2((id==='skullHit'?2.54:1.55)-g.y,Math.hypot(offset,z-18))
         shoot(g,false,emit)
       }
-      if(!events.includes(guard?'steel':id==='blastKill'?'gib':'blood'))throw new Error('Review shot missed '+id+': '+events)
+      if(!events.includes(guard?'steel':exploding?'gib':'blood'))throw new Error('Review shot missed '+id+': '+events)
       for(let elapsed=0;elapsed<age;elapsed+=1/120){
         const dt=Math.min(1/120,age-elapsed)
         pursuit(g,dt,emit)
@@ -176,6 +182,15 @@ const shots = {
   skullHit: [0, 23, 0, 18, 1.66],
   recovery: [0, 23, 0, 18, 1.66],
   blastKill: [0, 23, 0, 18, 1.66],
+  blastStart: [0, 23, 0, 18, 1.66],
+  blastMiddle: [0, 23, 0, 18, 1.66],
+  blastLate: [0, 23, 0, 18, 1.66],
+  blastNear: [-1.6, 19.56, 0, 18, 1.66],
+  stillPress: [0, 26, -7.9, 17, 3.8, 2.74, 489],
+  salvo: [0, 26, -7.9, 17, 3.8, 2.74, 489],
+  salvoLit: [0, 26, -7.9, 17, 3.8, 2.74, 489],
+  sunArch: [-6, 9, -50, -11, 30],
+  sunHaze: [0, 27, -44, 7, 30, 2.74, 489],
   straight: [0, 18, 0, 0, 2.4],
   glance: [-19.7305, -16.8296, -32, -30, 2.4],
   glanceLow: [-19.7305, -16.8296, -32, -30, -3],

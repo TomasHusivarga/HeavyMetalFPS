@@ -1,7 +1,7 @@
 import { RawTexture, type Scene, Texture } from '@babylonjs/core'
 import type { Session } from '../house/rules'
 import { altitude, stream } from './land'
-import type { Danger } from './run'
+import type { Burst, Danger } from './run'
 import { quadBatch, type threatGeometry } from './threat-geometry'
 
 const fragmentSource = `
@@ -12,6 +12,23 @@ uniform sampler2D turbulence;
 void main(){
  float t=tint.x;
  vec2 origin=vec2(tint.y,tint.y*.37);
+ if(tint.z>1.5){
+  vec2 p=radial*(3.52-1.11*t)-vec2(.13,.96)*t;
+  vec2 swell=texture2D(turbulence,origin+p/64.).rg-.5;
+  p+=swell*.91;
+  vec2 clouds=texture2D(turbulence,origin+(p*2.9-swell*1.14-vec2(0.,2.8)*t)/64.).rg-.5;
+  float sparks=texture2D(turbulence,origin+(p*8.6+clouds-vec2(.6,6.)*t)/64.).r-.5;
+  float billow=dot(vec2(.63,.39),swell)+dot(vec2(.28,.11),clouds)+.12*sparks;
+  float edge=length(radial);
+  float mask=(1.-smoothstep(.65,.97,edge))*smoothstep(-.05,.24,.68-edge+billow*.61);
+  float fuel=1.28-edge*.69-t*1.61+billow*1.46;
+  vec3 smoke=mix(vec3(.092,.066,.075),vec3(.39,.29,.26),.58+billow*.83+radial.y*.26);
+  vec3 flash=mix(vec3(.54,.054,.009),vec3(1.,.38,.026),smoothstep(.08,.51,fuel));
+  flash=mix(flash,vec3(1.,.97,.65),smoothstep(.46,1.04,fuel));
+  float lit=smoothstep(-.16,.33,fuel);
+  gl_FragColor=vec4(mix(smoke,flash,lit),mask*tint.w*(.68+.26*lit));
+  return;
+ }
  if(tint.z<.5){
   vec2 swell=texture2D(turbulence,origin+radial*.14+vec2(.014,-.009)*t).rg-.5;
   vec2 grain=texture2D(turbulence,origin+radial*.54+swell*.038).rg;
@@ -37,6 +54,12 @@ void main(){
  float smoke=.15*smoothstep(.08,.72,y)*(.58+wind.y+.36*eddy.g);
  gl_FragColor=vec4(mix(vec3(.21,.14,.12),flame,body),rim*tint.w*(body*.79+smoke));
 }`
+
+const plumes = Array.from({ length: 6 }, (_, i) => ({
+  spread: i ? 1 : 0,
+  width: i ? 0.46 + 0.13 * Math.cos(i * 13.2) : 0.89,
+  rise: 0.34 * Math.sin(i * 3.49),
+}))
 
 export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>) {
   const { begin, end, write, material } = quadBatch(scene, 'Stage Pyro', fragmentSource, false)
@@ -94,6 +117,46 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
       dz = nz
     }
   }
+  function blast(g: Session, f: Burst) {
+    const range = Math.hypot(f.x - g.player.x, f.z - g.player.z)
+    if (range > 75) return
+    const age = f.time / f.life,
+      fade = 1 - age
+    const ring = f.radius * (1 - 0.94 * fade ** 3)
+    const glow = (reduced ? 0.31 : 0.62) * fade * fade
+    cues.clip(f, ring, g.run.field)
+    cues.ring(f, ring, 0.17, 0xff8134, glow, 0, 0)
+    cues.ring(f, ring, 0.44, 0xff4b12, 0.47 * glow, 0.19, 0, 5)
+    if (range < 1.3) return
+    const radius = Math.min(2.28, f.radius * 0.35, range * 0.4) * (0.46 + 0.63 * (1 - fade ** 3))
+    const strength = Math.min(1, (range - 1.3) * 0.51) * (reduced ? 0.48 : 1)
+    const opacity = strength * (1 - age * age)
+    const dx = Math.cos(g.yaw),
+      dz = Math.sin(g.yaw)
+    const key = f.x * 0.21 + f.z * 0.831
+    const count = reduced || lite ? 3 : plumes.length
+    for (let i = 0; i < count; i++) {
+      const angle = key + i * 2.4
+      const plume = plumes[i]
+      const spread = plume.spread * radius * (0.47 + 0.28 * age)
+      const x = f.x + Math.sin(angle) * spread,
+        z = f.z + Math.cos(angle) * spread
+      if (i && !g.run.field.sight(f, { x, z }, 0, f.y)) continue
+      const w = radius * plume.width
+      const y = f.y + radius * (0.06 + age * 0.63 + plume.rise)
+      const id = key + i * 0.618,
+        t = age * (i ? 0.85 + 0.25 * Math.abs(Math.sin(angle)) : 1)
+      const sx = dx * w,
+        sz = dz * w
+      write(x - sx, y - w, z - sz, t, id, 2, opacity, -1, -1)
+      write(x + sx, y - w, z + sz, t, id, 2, opacity, 1, -1)
+      write(x + sx, y + w, z + sz, t, id, 2, opacity, 1, 1)
+      write(x - sx, y + w, z - sz, t, id, 2, opacity, -1, 1)
+    }
+    const heat = fade ** 2 * strength
+    cues.glow(f.x, f.y + radius * 0.17, f.z, radius * 1.92, 0xff560a, 0.91 * heat)
+    cues.glow(f.x, f.y, f.z, radius * 0.92, 0xffd75a, 0.79 * heat)
+  }
   function draw(g: Session, d: Danger, fade: number) {
     const count = lite ? 22 : 36
     const rightX = Math.cos(g.yaw),
@@ -140,5 +203,5 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
       cues.beam(px, py, pz, px - 0.015, py - 0.105 * power, pz, 0.014, 0.003, 0xffc257, power)
     }
   }
-  return { begin, draw, end }
+  return { begin, draw, blast, end }
 }
