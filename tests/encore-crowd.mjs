@@ -105,6 +105,45 @@ for (const kind of new Set(roster)) {
     if (poses.length > 1) assert.notDeepEqual(poses[0].m, poses.at(-1).m, part.name)
   }
 }
+// Babylon caches thinInstanceGetWorldMatrices across direct buffer uploads.
+const matrices = (mesh) => mesh._thinInstanceDataStorage.matrixData
+for (const [kind, socket, attachment, pivots] of [
+  ['razorwire', 'Blind skull', 'Fusewing', 5],
+  ['snare', 'Cast shoulder', 'Meathook', 26],
+]) {
+  const root = scene.getTransformNodeByName(`Mount ${kind}`)
+  const pair = foes
+    .filter((f) => f.kind === kind)
+    .slice(0, 2)
+    .map((f) => ({ ...f, elite: false }))
+  const [first, second] = pair
+  Object.assign(first, { hitAt: first.age, precision: true, knock: 0.6 })
+  Object.assign(second, { wind: 1, charge: 0.25, angle: -0.5 })
+  draw({ foes: pair })
+  const body = active().filter((m) => m.name.startsWith(`${kind} / `))
+  const gear = active().filter((m) => m.name.startsWith(attachment))
+  assert.ok(gear.length)
+  const sources = [...body, ...gear].map((mesh) => [
+    mesh,
+    body.includes(mesh)
+      ? root.getChildMeshes().find((m) => m.geometry === mesh.geometry)
+      : root.getDescendants().find((n) => n.name === socket),
+  ])
+  for (const visible of [pair, [second], [second, first]]) {
+    const expected = visible.map((foe) => {
+      draw({ foes: [foe] })
+      return sources.map(([, source]) => source.computeWorldMatrix(true).m.slice())
+    })
+    draw({ foes: visible })
+    for (const [index, [mesh]] of sources.entries()) {
+      assert.equal(mesh.thinInstanceCount, visible.length)
+      expected.forEach((frame, i) => {
+        assert.deepEqual(matrices(mesh).slice(i * 16, i * 16 + 16), frame[index], mesh.name)
+      })
+    }
+  }
+  assert.equal(new Set(body.map(matrices)).size, pivots, `${kind} rigid pose buffers`)
+}
 aim(10)
 draw(game)
 assert.equal(active().length, 0, 'A reversed view must drop every distant body and attachment')

@@ -21,7 +21,26 @@ import { terrain } from './land'
 import { airborne, cast, groundContact, kinds, type Species } from './roster'
 import { equipment } from './variants'
 
-function batch(scene: Scene, source: Mesh, kind: Species, lights: DirectionalLight[]) {
+function poseNode(source: Mesh, kind: Species): TransformNode {
+  if (kind !== 'razorwire' && kind !== 'snare') return source
+  // Multi-material glTF meshes have an extra primitive node below the rigid shell.
+  let shell: TransformNode = source
+  if (/_primitive\d+$/.test(source.name) && source.parent instanceof TransformNode) {
+    if (!source._localMatrix.isIdentity()) return source
+    shell = source.parent
+  }
+  return shell.parent instanceof TransformNode && shell._localMatrix.isIdentity()
+    ? shell.parent
+    : shell
+}
+
+function batch(
+  scene: Scene,
+  source: Mesh,
+  kind: Species,
+  lights: DirectionalLight[],
+  data: Float32Array,
+) {
   const rendered = new Mesh(`${kind} / ${source.name}`, scene)
   const geometry = source.geometry
   if (!geometry) throw new Error(`Missing geometry for ${source.name}`)
@@ -37,19 +56,13 @@ function batch(scene: Scene, source: Mesh, kind: Species, lights: DirectionalLig
   skin.enableSpecularAntiAliasing = true
   for (const l of lights) l.includedOnlyMeshes.push(rendered)
   for (const l of scene.lights) if (l.name === 'Stage') l.excludedMeshes.push(rendered)
-  const data = new Float32Array(16 * cast[kind].count)
   rendered.thinInstanceSetBuffer('matrix', data, 16, false)
   rendered.setEnabled(false)
-  return {
-    add(i: number) {
-      source.getWorldMatrix().copyToArray(data, i * 16)
-    },
-    sync(used: number) {
-      if (rendered.isEnabled() !== !!used) rendered.setEnabled(used !== 0)
-      if (!used) return
-      rendered.thinInstanceCount = used
-      rendered.thinInstanceBufferUpdated('matrix')
-    },
+  return (used: number) => {
+    if (rendered.isEnabled() !== !!used) rendered.setEnabled(used !== 0)
+    if (!used) return
+    rendered.thinInstanceCount = used
+    rendered.thinInstanceBufferUpdated('matrix')
   }
 }
 
@@ -67,6 +80,7 @@ async function species(
   base.parent = root
   const min = new V(Infinity, Infinity, Infinity),
     max = new V(-Infinity, -Infinity, -Infinity)
+  const buffers = new Map<TransformNode, Float32Array>()
   const parts = asset.meshes
     .filter((m): m is Mesh => m instanceof Mesh && !!m.getTotalVertices())
     .map((m) => {
@@ -74,8 +88,15 @@ async function species(
       const bounds = m.getBoundingInfo().boundingBox
       min.minimizeInPlace(bounds.minimumWorld)
       max.maximizeInPlace(bounds.maximumWorld)
-      return batch(scene, m, id, lights)
+      const node = poseNode(m, id)
+      let data = buffers.get(node)
+      if (!data) {
+        data = new Float32Array(16 * cast[id].count)
+        buffers.set(node, data)
+      }
+      return batch(scene, m, id, lights, data)
     })
+  const poses = Array.from(buffers, ([node, data]) => ({ node, data }))
   const furnace =
     id === 'press'
       ? asset.materials.map((m) => {
@@ -111,7 +132,7 @@ async function species(
       pose(f)
       // Multiple actors share this rig within one render. Invalidate once per pose.
       root.markAsDirty()
-      for (const part of parts) part.add(used)
+      for (const { node, data } of poses) node.getWorldMatrix().copyToArray(data, used * 16)
       dress?.(f)
       darken[used](f.x, y, f.z, opacity * (1 - f.fall ** 4), f.angle)
       used++
@@ -121,7 +142,7 @@ async function species(
   return (g: Game, preview: boolean, planes?: Plane[]) => {
     const used = preview ? 0 : drawVisible(g, planes)
     for (let j = used; j < last; j++) darken[j](0, 0, 0, 0)
-    if (used || last) for (const part of parts) part.sync(used)
+    if (used || last) for (const sync of parts) sync(used)
     last = used
   }
 }
