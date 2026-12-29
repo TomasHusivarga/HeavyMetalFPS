@@ -50,33 +50,18 @@ function controlledClock(ticks) {
   const canvas = document.querySelector('canvas')
   const key = (code, on) =>
     window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code }))
-  window.drive = ({
-    dx = 0,
-    dy = 0,
-    forward = 0,
-    side = 0,
-    sprint,
-    fire,
-    dodge,
-    jump,
-    melee,
-    use,
-    equip,
-    pick,
-    card,
-  } = {}) => {
+  function pickCard(pick, card) {
     const offer = document.getElementById('draft')
-    if (pick !== undefined) {
-      const choice = document.querySelectorAll('#cards button')[pick]
-      if (!offer.open || choice?.dataset.card !== card)
-        throw new Error(
-          'Expected ' + card + ', saw ' + (offer.open ? choice?.dataset.card : 'no draft'),
-        )
-      const code = 'Digit' + (pick + 1)
-      key(code, true)
-      key(code, false)
-      return
-    }
+    const choice = document.querySelectorAll('#cards button')[pick]
+    if (!offer.open || choice?.dataset.card !== card)
+      throw new Error(
+        'Expected ' + card + ', saw ' + (offer.open ? choice?.dataset.card : 'no draft'),
+      )
+    const code = 'Digit' + (pick + 1)
+    key(code, true)
+    key(code, false)
+  }
+  function move({ dx = 0, dy = 0, forward = 0, side = 0, sprint, dodge, jump, melee, use, equip }) {
     const samples = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 96))
     for (let i = 1; i <= samples; i++) {
       const part = (d) => Math.round((d * i) / samples) - Math.round((d * (i - 1)) / samples)
@@ -105,6 +90,11 @@ function controlledClock(ticks) {
         key(code, false)
       }
     }
+  }
+  window.drive = (input = {}) => {
+    const { fire, pick, card } = input
+    if (pick !== undefined) return pickCard(pick, card)
+    move(input)
     if (fire) canvas.dispatchEvent(new MouseEvent('mousedown'))
     now += (ticks * 1000) / 120
     const frame = next
@@ -119,6 +109,7 @@ async function tour() {
   assert.equal(stats.result, 'won')
   const start = performance.now()
   let seen = 0
+  let warning = false
   for (let i = 0; i < frames.length; ) {
     const n = frames[i].pick !== undefined ? 1 : Math.min(20, frames.length - i)
     const end = frames.slice(i, i + n).findIndex((f) => f.pick !== undefined)
@@ -137,10 +128,15 @@ async function tour() {
           read('run-level'),
           read('run-kills'),
           read('run-health'),
+          !document.getElementById('run-mortar').hidden,
         ]
       },
       frames.slice(i, i + count),
     )
+    if (status.pop() && !warning) {
+      warning = true
+      await snap('mortar')
+    }
     if (i % 400 < count || i >= frames.length - 1 || (i >= 6440 && i % 60 < count)) {
       console.log(i, Math.round((performance.now() - start) / 1000), ...status)
       await snap('wave-' + i)
@@ -149,6 +145,7 @@ async function tour() {
     if (errors.length) throw Error(errors[0])
   }
   assert.equal(seen, stats.offers)
+  assert.ok(warning, 'Expected a visible mortar warning during the run')
   assert.equal(await text('hp'), String(stats.hp))
   assert.equal(await text('run-kills'), stats.kills + ' kills')
   assert.equal(await page.locator('h1').textContent(), 'Set clear')
