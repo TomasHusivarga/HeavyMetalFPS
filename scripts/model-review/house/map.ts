@@ -87,8 +87,7 @@ function slide(p: Point, axis: 'x' | 'z', delta: number, r: number, power: boole
   const other = axis === 'x' ? 'z' : 'x'
   let next = p[axis] + delta
   for (const b of field?.near(p) ?? walls(power)) {
-    if (field && 'secret' in b && typeof b.secret === 'number' && field.broken.has(b.secret))
-      continue
+    if (field && !field.solid(b)) continue
     const width = (axis === 'x' ? b.w : b.d) / 2 + r,
       span = (axis === 'x' ? b.d : b.w) / 2 + r
     if (

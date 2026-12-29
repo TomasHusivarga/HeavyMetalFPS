@@ -1,6 +1,16 @@
 import type { Point } from '../house/map.ts'
-import { altitude, extent, terrainHit } from './land.ts'
-import { gates, overlaps, pillar, type Solid, solids, stageCover } from './venues.ts'
+import { altitude, districtAt, extent, terrainHit } from './land.ts'
+import { cast, type Species } from './roster.ts'
+import {
+  altars,
+  barrels,
+  gates,
+  overlaps,
+  pillar,
+  type Solid,
+  solids,
+  stageCover,
+} from './venues.ts'
 
 const cell = 10,
   count = (2 * extent) / cell
@@ -31,8 +41,33 @@ for (const b of solids) {
     register({ ...panel, y: altitude(panel.x, panel.z), h: railHeight })
   }
 }
+for (const a of altars) {
+  const [w, d] = a.zone % 2 ? [2.36, 1.11] : [1.11, 2.36]
+  register({ ...a, kind: 'console', w, d, h: 1.54, y: altitude(a.x, a.z), face: a.zone })
+}
 const shotBins = bins.map((bin) => bin.slice())
 for (const b of stageCover) register(b, shotBins)
+// Weapons target the drum itself. A solid surface in shotBins would hide that target.
+const drumCells = new Set<number>()
+const drumRadius = 0.55,
+  pathRadius = 0.62,
+  clearance = drumRadius + pathRadius
+for (const [drum, p] of barrels.entries()) {
+  register({
+    ...p,
+    kind: 'drum',
+    drum,
+    w: drumRadius * 2,
+    d: drumRadius * 2,
+    h: 1.62,
+    y: altitude(p.x, p.z),
+    face: 0,
+    zone: districtAt(p),
+  })
+  for (let x = offset(p.x - clearance); x <= offset(p.x + clearance); x++)
+    for (let z = offset(p.z - clearance); z <= offset(p.z + clearance); z++)
+      drumCells.add(x + z * side)
+}
 const near = (p: Point) => bins[bucket(p.x) + count * bucket(p.z)]
 // Match slide() in house/map.ts. Flush contact allows retreat and tangential movement.
 const contactTolerance = 1e-8
@@ -116,10 +151,20 @@ function entryDistance(
   return eye + start * slope > top ? Infinity : start
 }
 
-export function battlefield() {
+export function battlefield(props = { barrels: barrels.map((p) => ({ ...p, lit: true })) }) {
   const broken = new Set<number>()
-  function solid(b: { secret?: number }) {
+  function solid(b: Point & { secret?: number; drum?: number }) {
+    if (b.drum !== undefined) {
+      const drum = props.barrels[b.drum]
+      if (drum?.x === b.x && drum.z === b.z) return drum.lit
+      return props.barrels.some((p) => p.lit && p.x === b.x && p.z === b.z)
+    }
     return b.secret === undefined || !broken.has(b.secret)
+  }
+  function blocks(b: Solid, target?: Point) {
+    if (b.kind === 'drum' && target) return false
+    if (b.kind === 'console' && target?.x === b.x && target.z === b.z) return false
+    return solid(b)
   }
   function open(p: Point, r: number) {
     return legal(p, r) && near(p).every((b) => !solid(b) || !overlaps(p, b, r - contactTolerance))
@@ -132,6 +177,7 @@ export function battlefield() {
     r: number,
     eye?: number,
     slope = 0,
+    target?: Point,
   ) {
     // Cardinal yaw can leave a tiny sine or cosine pointing into a touching wall.
     if (Math.abs(x) <= Number.EPSILON) x = 0
@@ -146,7 +192,7 @@ export function battlefield() {
       if (candidates === previous) continue
       previous = candidates
       for (const b of candidates) {
-        if (!solid(b)) continue
+        if (!blocks(b, target)) continue
         hit = Math.min(hit, entryDistance(b, p, x, z, r, eye, slope))
       }
     }
@@ -156,14 +202,23 @@ export function battlefield() {
     const dx = b.x - a.x,
       dz = b.z - a.z,
       dist = Math.hypot(dx, dz) || 0.001
-    return trace(a, dx / dist, dz / dist, dist, r, eye, slope) >= dist - 1e-6
+    const target = !r && eye === undefined ? b : undefined
+    return trace(a, dx / dist, dz / dist, dist, r, eye, slope, target) >= dist - 1e-6
   }
   const blocked = new Uint8Array(side ** 2)
   const next = new Int32Array(side ** 2)
   const todo = new Int32Array(side ** 2)
   let origin = -1
+  function blockedCell(k: number) {
+    const p = spot(k)
+    return near(p).some(
+      (b) => solid(b) && overlaps(p, b, b.kind === 'console' ? cast.kiln.r : pathRadius),
+    )
+      ? 1
+      : 0
+  }
   function bake() {
-    for (let k = 0; k < blocked.length; k++) blocked[k] = open(spot(k), 0.62) ? 0 : 1
+    for (let k = 0; k < blocked.length; k++) blocked[k] = blockedCell(k)
     origin = -1
   }
   function breach(id: number) {
@@ -192,12 +247,17 @@ export function battlefield() {
     return nearest
   }
   function flood(goal: Point) {
+    if (closest(goal) === origin) return
+    // Direct movement already sees destroyed drums. Refresh detours on the next flood.
+    for (const k of drumCells) blocked[k] = blockedCell(k)
     const seed = closest(goal)
-    if (seed === origin) return
     origin = seed
     next.fill(-1)
     next[seed] = seed
     todo[0] = seed
+    expand()
+  }
+  function expand() {
     let size = 1
     for (let i = 0; i < size; i++) {
       const k = todo[i],
@@ -220,15 +280,24 @@ export function battlefield() {
       }
     }
   }
-  function course(a: Point, goal: Point) {
-    if (sight(a, goal, 0.499)) return goal
+  function course(a: Point & { kind?: Species }, goal: Point, radius = 0.499) {
+    if (a.kind) {
+      const body = cast[a.kind].r
+      if (
+        near(a).some(
+          (b) => b.kind === 'console' || (b.kind === 'drum' && body <= pathRadius && solid(b)),
+        )
+      )
+        radius = body
+    }
+    if (sight(a, goal, radius)) return goal
     flood(goal)
     let k = closest(a)
     let dest = spot(k)
     for (let n = 0; n < 6 && next[k] >= 0 && k !== origin; n++) {
       k = next[k]
       const q = spot(k)
-      if (!sight(a, q, 0.499)) break
+      if (!sight(a, q, radius)) break
       dest = q
     }
     return dest

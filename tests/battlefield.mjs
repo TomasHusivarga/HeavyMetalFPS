@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { chase, distance, move, useField } from '../scripts/model-review/house/map.ts'
+import { suit, travel } from '../scripts/model-review/house/roadie-motion.ts'
+import { neutral, newGame } from '../scripts/model-review/house/rules.ts'
 import { battlefield } from '../scripts/model-review/survival/field.ts'
 import {
   altitude,
   extent,
-  terrain,
-  terrainHit,
+  local,
   regions,
   stream,
+  terrain,
+  terrainHit,
 } from '../scripts/model-review/survival/land.ts'
 import {
   altars,
@@ -18,9 +22,6 @@ import {
   overlaps,
   solids,
 } from '../scripts/model-review/survival/venues.ts'
-import { chase, distance, move, useField } from '../scripts/model-review/house/map.ts'
-import { suit, travel } from '../scripts/model-review/house/roadie-motion.ts'
-import { newGame, neutral } from '../scripts/model-review/house/rules.ts'
 
 const start = { x: 0, z: 27 }
 test('Both orders through every venue with real sprint and a closed vault', () => {
@@ -45,13 +46,17 @@ test('Both orders through every venue with real sprint and a closed vault', () =
     assert.equal(buildings.length, 12)
     for (const c of caches) assert.equal(field.reachable(c, start), !c.hidden)
     for (const a of altars) {
-      check(a)
+      const front = local(a.zone, 0, -2)
+      const back = local(a.zone, 0, 2)
+      check({ x: a.x + front.x, z: a.z + front.z })
+      assert.ok(field.sight(g.player, a))
+      check({ x: a.x + back.x, z: a.z + back.z })
       const door = gates.find((gate) => gate.zone === a.zone)
       const hidden = caches.find((c) => c.hidden && c.zone === a.zone)
-      assert.equal(field.sight(a, hidden), false)
+      assert.equal(field.sight(g.player, hidden), false)
       assert.ok(field.breach(door.secret))
       assert.ok(!field.breach(door.secret))
-      assert.equal(field.sight(a, hidden), true)
+      assert.equal(field.sight(g.player, hidden), true)
       check(hidden)
       check(start)
     }
@@ -59,8 +64,11 @@ test('Both orders through every venue with real sprint and a closed vault', () =
       check(cache)
       check(start)
     }
-    for (const p of [...barrels, ...caches, ...altars])
-      assert.ok(field.open(p, 0.8), JSON.stringify(p))
+    for (const p of caches) assert.ok(field.open(p, 0.8), JSON.stringify(p))
+    for (const p of [...barrels, ...altars]) {
+      assert.ok(!field.open(p, 0.8), JSON.stringify(p))
+      assert.ok(!solids.some((b) => overlaps(p, b, 0.8)), JSON.stringify(p))
+    }
   } finally {
     useField()
   }

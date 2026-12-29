@@ -17,7 +17,16 @@ const none = () => {}
 function finish(g) {
   const boss = g.foes.at(-1)
   assert.ok(boss.live && boss.spawn > 1)
-  for (let i = 0; i < 180 && boss.spawn; i++) step(g, neutral, 1 / 120, none)
+  for (let i = 0; i < 180 && boss.spawn; i++) {
+    if (g.run.offer) {
+      const remaining = boss.spawn
+      step(g, neutral, 1 / 120, none)
+      assert.equal(boss.spawn, remaining)
+      assert.ok(pick(g, 0))
+    }
+    step(g, neutral, 1 / 120, none)
+  }
+  assert.equal(boss.spawn, 0)
   const bank = g.run.bank
   hit(g, boss, boss.max, 'gun', none)
   assert.equal(g.run.bossDown, true)

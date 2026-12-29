@@ -1,3 +1,4 @@
+import { suit } from '../scripts/model-review/house/roadie-motion.ts'
 import { radiansPerPixel } from '../scripts/model-review/look.ts'
 import { clear, distance, point } from '../scripts/model-review/house/map.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
@@ -76,15 +77,22 @@ function findTarget(g) {
 
 function move(g, target, waypoint, elapsed, lastDodge) {
   const { player: a, run } = g
-  const goal = run.field.course(a, path[waypoint % path.length])
+  const loot = run.cases.find(
+    (b) => b.elite && !b.opened && distance(a, b) < 15 && clear(a, b, true),
+  )
+  const goal = run.field.course(a, loot ?? path[waypoint % path.length], suit.radius)
   const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
   const empty = !g.loaded && !g.reserve
+  const threatened = run.dangers.some(
+    (d) => d.kind === 'shell' && d.life - d.age < 0.42 && distance(a, d) < d.radius + 0.35,
+  )
   const input = {
     forward: Math.round(Math.cos(dir)),
     side: Math.round(Math.sin(dir)),
-    sprint: elapsed % 52 < 19,
+    sprint: threatened || elapsed % 52 < 19,
     fire: !!target && !empty,
-    dodge: !!target?.charge && distance(a, target) < 4 && g.time - lastDodge > 1.3,
+    dodge:
+      (threatened || (!!target?.charge && distance(a, target) < 4)) && g.time - lastDodge > 1.3,
     jump: run.dangers.some(
       (d) => d.kind === 'wave' && Math.abs(distance(a, d) - d.radius - 3) < 0.7,
     ),

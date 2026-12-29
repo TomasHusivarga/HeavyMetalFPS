@@ -37,7 +37,7 @@ function excursion() {
     assert.ok(run.field.reachable(g.player, goal))
     for (let i = 0; i < 30 / dt; i++) {
       if (distance(g.player, goal) < 0.1) return
-      const next = run.field.course(g.player, goal)
+      const next = run.field.course(g.player, goal, suit.radius)
       g.yaw = Math.atan2(next.x - g.player.x, g.player.z - next.z)
       advance({ forward: 1, sprint: true })
     }
@@ -69,12 +69,16 @@ test('Load-in halls have separate roofs and a clear sprint through each bay', ()
 })
 
 test('Each main entrance leaves a clear center lane to see and reach the amp', () => {
-  const { field } = createRun()
+  const { field, amps } = createRun()
   for (const hall of buildings.filter((b) => b.chapel)) {
+    const amp = amps.find((a) => a.zone === hall.zone)
+    const near = local(hall.face, 0, -2)
+    const approach = { x: amp.x + near.x, z: amp.z + near.z }
     for (const side of [-3, 0, 3]) {
       const offset = local(hall.face, side, -42)
       const from = { x: hall.x + offset.x, z: hall.z + offset.z }
-      assert.ok(field.sight(from, hall, suit.radius), JSON.stringify({ hall, side }))
+      assert.ok(field.sight(from, approach, suit.radius), JSON.stringify({ hall, side }))
+      assert.ok(field.sight(from, amp))
     }
   }
 })
@@ -128,7 +132,7 @@ for (const gate of gates) {
     const { g, run, sprint, start, advance, rewards } = excursion()
     const amp = run.amps.find((a) => a.zone === gate.zone)
     const box = run.cases.find((c) => c.zone === gate.zone && c.hidden)
-    sprint(amp)
+    sprint({ x: amp.x - 2 * x, z: amp.z - 2 * z })
     for (let i = 0; i < 10 / dt; i++) advance({ use: i === 0 })
     assert.ok(amp.done && run.circuits.has(gate.zone))
     const offset = gate.zone % 2 ? 1.8 : -1.8

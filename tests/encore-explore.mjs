@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { distance } from '../scripts/model-review/house/map.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
-import { createRun } from '../scripts/model-review/survival/run.ts'
 import { hint, pick } from '../scripts/model-review/survival/rewards.ts'
+import { createRun } from '../scripts/model-review/survival/run.ts'
 import { gates } from '../scripts/model-review/survival/venues.ts'
 import { ticks } from './encore-route.mjs'
 
@@ -56,8 +56,10 @@ export function explore() {
   until('pit', () => p.z <= -27, forward)
   until('pass', () => p.x <= -23, { ...forward, side: -1 })
   until('approach', () => p.z <= -91, forward)
-  until('aligned', () => p.x <= gate.x, { side: -1 })
+  until('aligned', () => p.x <= gate.x - 3, { side: -1 })
   until('entry', () => p.z <= -98, forward)
+  until('pastAmp', () => p.z <= amp.z - 3, forward)
+  until('aim', () => p.x >= gate.x, { side: 1 })
   until('door', () => distance(p, gate) < 1.3, forward)
   advance(forward)
   assert.ok(run.field.solid(gate) && !box.opened)
@@ -67,7 +69,7 @@ export function explore() {
   marks.breach = frames.length
   until('vault', () => box.opened, forward)
   assert.equal(run.hidden, 1)
-  until('console', () => distance(p, amp) < 1, back)
+  until('console', () => distance(p, amp) < 2, back)
   assert.match(hint(g), /E/)
   assert.ok(!amp.active)
   advance({ use: true })
@@ -85,8 +87,8 @@ export function explore() {
   assert.equal(chargeTicks, 10 * 120)
   until(
     'center',
-    () => Math.abs(p.x - amp.x) < 1 && !g.motion.dash,
-    () => ({ side: Math.sign(amp.x - p.x) }),
+    () => Math.abs(p.x - (amp.x - 3)) < 0.5 && !g.motion.dash,
+    () => ({ side: Math.sign(amp.x - 3 - p.x) }),
   )
   until('outside', () => p.z >= -92, back)
   until('return', () => p.x >= -23, { side: 1 })

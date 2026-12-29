@@ -8,6 +8,8 @@ type Form =
   | 'door'
   | 'pier'
   | 'amp'
+  | 'console'
+  | 'drum'
   | 'stack'
   | 'outcrop'
   | 'pylon'
@@ -26,6 +28,7 @@ export type Solid = Point & {
   zone: number
   face: number
   secret?: number
+  drum?: number
   pillar?: boolean
 }
 export type House = Point & {
@@ -207,7 +210,11 @@ for (const zone of [1, 2, 3, 4]) {
   place(zone, -hand * 43, 83, 'trailer', 7, 14, 6)
   place(zone, hand * 54, 114, 'pylon', 3.6, 3.6, 14)
   place(zone, -hand * 79, 126, 'crate', 3.8, 3, 2.5)
-  barrels.push(local(zone, hand * 8, 65), local(zone, -hand * 19, 99), local(zone, outpost, 101))
+  barrels.push(
+    local(zone, hand * 8, 65),
+    local(zone, -hand * 19, 99),
+    local(zone, outpost + 5, 101),
+  )
 }
 
 export const overlaps = (a: Point, b: { x: number; z: number; w: number; d: number }, r: number) =>

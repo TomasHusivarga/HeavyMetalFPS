@@ -68,12 +68,11 @@ export type RunOptions = { seed: number; starter: Support; difficulty: Difficult
 export const xpCost = (lv: number) => Math.min(560, 5 + lv * 3 + Math.floor(lv * lv * 0.81))
 export function createRun(options: Partial<RunOptions> = {}) {
   const { seed = 1, starter = 'driver', difficulty = 'loud', rerolls = 2 } = options
-  return {
+  const run = {
     ...loadout(starter),
     seed,
     starter,
     difficulty,
-    field: battlefield(),
     random: stream(seed),
     drops: [] as Scrap[],
     barrels: barrels.map((p) => ({ ...p, lit: true })),
@@ -136,5 +135,6 @@ export function createRun(options: Partial<RunOptions> = {}) {
     banked: false,
     paid: 0,
   }
+  return Object.assign(run, { field: battlefield(run) })
 }
 export type Run = ReturnType<typeof createRun>
