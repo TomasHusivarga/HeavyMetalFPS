@@ -20,7 +20,7 @@ import { gates, type Solid } from './venues.ts'
 
 const contactTolerance = 1e-8
 const rushMargin = 0.15
-const ampRange = 8
+export const ampRange = 8
 const shieldSeconds = 10
 const jawReserve = 96
 const shotgunReserve = 36
@@ -169,18 +169,14 @@ function gateDepth(player: Point, gate: Solid) {
 }
 export function hint(g: Session, use = 'E', rush = 'Q') {
   const r = g.run
+  const amp = r.amps.find((a) => !a.done && distance(g.player, a) <= ampRange)
+  if (amp?.active) return `Stay in the ring   /   ${Math.floor(amp.charge * 100)}%`
   for (const gate of gates) {
     const reach = gateContact(gate) + suit.dashSpeed * suit.burst - rushMargin
     if (r.field.solid(gate) && Math.abs(gateDepth(g.player, gate)) <= reach)
       return `[ ${rush} ]   Rush the cracked steel`
   }
-  for (const amp of r.amps)
-    if (!amp.done && distance(g.player, amp) <= ampRange) {
-      return amp.active
-        ? `Stay in the ring   /   ${Math.floor(amp.charge * 100)}%`
-        : `[ ${use} ]   Crank the amp`
-    }
-  return ''
+  return amp ? `[ ${use} ]   Crank the amp` : ''
 }
 function openCases(g: Session, emit: Emit) {
   const r = g.run

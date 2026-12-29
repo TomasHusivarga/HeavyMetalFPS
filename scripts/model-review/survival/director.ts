@@ -1,7 +1,7 @@
 import { clear, distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Game, Session } from '../house/rules.ts'
 import { terrain } from './land.ts'
-import { heal, resupply, tell } from './rewards.ts'
+import { ampRange, heal, resupply, tell } from './rewards.ts'
 import { alternatives, cast, enemySlot, type Species, tank } from './roster.ts'
 import { difficulties, duration, type Run, setTime, waveCount, waveSeconds } from './run.ts'
 
@@ -141,7 +141,7 @@ function guardPumpHouse(g: Session, f: Foe) {
   if (r.district !== 3 || undertowGuard.has(r)) return
   if (!r.cases.some((c) => c.zone === 3 && c.hidden && c.opened)) return
   const amp = r.amps.find((a) => a.zone === 3)
-  if (!amp || distance(g.player, amp) > 8) return
+  if (!amp || distance(g.player, amp) > ampRange) return
   // Keep the normal pack roll. Only move its first Snare if the hook has a clear lane.
   for (const turn of [0, 0.4, -0.4, 0.7, -0.7]) {
     const angle = g.yaw + turn
@@ -175,7 +175,7 @@ function packPlan(g: Session) {
     62,
     Math.ceil((10 + 35 * heat + 5 * escalation(r)) * difficulties[r.difficulty].count),
   )
-  const holding = r.amps.some((a) => a.active && !a.done && distance(a, g.player) < 10)
+  const holding = r.amps.some((a) => a.active && !a.done && distance(a, g.player) <= ampRange)
   const burst = r.pack % 6 === 5
   const count = Math.ceil(
     (r.boss ? 3 : 2 + heat * 7 + (burst ? 6 : 0) + (holding ? 3 : 0)) *
