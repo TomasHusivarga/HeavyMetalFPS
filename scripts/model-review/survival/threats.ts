@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core'
 import type { Point } from '../house/map'
 import type { Foe, Session } from '../house/rules'
+import { entrances } from './arrival'
 import { stageFire } from './fire'
 import { altitude, terrain } from './land'
 import { halfWidth, laneReach } from './lane'
@@ -99,23 +100,7 @@ export function threats(scene: Scene) {
       ember(d.x, d.y, d.z, d.radius)
     }
   }
-  function arrival(f: Foe) {
-    const boss = f.kind === 'press'
-    const t = 1 - Math.min(1, f.spawn / (boss ? 1.6 : f.elite ? 1 : 0.52))
-    const r = cast[f.kind].r * (1.56 - 0.55 * t)
-    ring(f, r, 0.16, orange, 0.87, 0, 0.44, 3)
-    ring(f, r, 0.34, red, 0.74, 0.54, 0)
-    const count = boss ? 18 : 7
-    for (let i = 0; i < count; i++) {
-      const a = (i * tau) / count + 0.54 * t,
-        rise = (0.47 + 0.53 * Math.cos(i * 4.2 + t) ** 2) * (0.51 + t)
-      const x = f.x + r * Math.sin(a),
-        z = f.z + r * Math.cos(a),
-        y = altitude(x, z) + 0.08
-      beam(x, y, z, x, y + rise * (boss ? 4 : 1.55), z, boss ? 0.19 : 0.077, 0.016, red, 0.84)
-      glow(x, y + 0.12, z, boss ? 0.86 : 0.33, orange, 0.69)
-    }
-  }
+  const arrival = entrances(cues, fire)
   function laneEdges(f: Foe, t: number, dx: number, dz: number, reach: number) {
     const hook = f.attack === 'hook'
     const width = halfWidth(f)
@@ -281,7 +266,7 @@ export function threats(scene: Scene) {
   function enemyCues(g: Session) {
     for (const f of g.foes) {
       if (!f.live || f.hp <= 0) continue
-      if (f.spawn > 0) arrival(f)
+      if (f.spawn > 0) arrival(g, f)
       else if (f.charge > 0) windup(g, f)
     }
   }

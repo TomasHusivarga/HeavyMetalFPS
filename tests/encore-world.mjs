@@ -130,6 +130,19 @@ window.begin=async function(withRazor){
     Object.assign(f,{live:true,x:-7.9,z:17,angle:.79,hp:600,max:1380,attack:'salvo',charge:id==='stillPress'?0:id==='salvo'?.96:.18,wind:1.25,speed:0})
   }
   fx.reset()
+  if(id.startsWith('forge')) {
+    const press = g.foes.at(-1)
+    const again = id === 'forgeReturn'
+    const life = again?1.6:1.39
+    Object.assign(press,{live:true, x:0,z:10,angle:0,hp:1950,max:1950,age:again?72:0,walk:0,spawn:Math.max(0,life-time)})
+    g.run.boss=true
+  }
+  if(id.startsWith('assembly')) {
+    for (const [i,name] of ['snare','jaw-heavy','razorwire'].entries()) {
+      const f=g.foes.find(v=>v.kind===name)
+      Object.assign(f,{live:true,elite:i===1,hp:370,max:370,x:(i-1)*3.8,z:17,angle:0,age:0,walk:0,spawn:(i===1?1:.52)*(1-time)})
+    }
+  }
   if (id.startsWith('death')) {
     const press = g.foes.at(-1)
     Object.assign(press,{live:true, x:0,z:10,angle:0,hp:1,max:1770,attack:'charge',age:12,charge:.2,wind:1.6,speed:8})
@@ -304,6 +317,18 @@ await page.route('**/*', (route) => {
   return route.abort()
 })
 const shots = {
+  assembly0: [0, 25, 0, 17, 1.2, 2.74, 0],
+  assembly1: [0, 25, 0, 17, 1.2, 2.74, 0.52],
+  assembly2: [0, 25, 0, 17, 1.2, 2.74, 0.958],
+  assembly3: [0, 25, 0, 17, 1.2, 2.74, 1],
+  forge0: [0, 25, 0, 10, 3.8, 2.74, 0],
+  forge1: [0, 25, 0, 10, 3.8, 2.74, 0.29],
+  forge2: [0, 25, 0, 10, 3.8, 2.74, 0.74],
+  forge3: [0, 25, 0, 10, 3.8, 2.74, 1.25],
+  forge4: [0, 25, 0, 10, 3.8, 2.74, 1.38],
+  forge5: [0, 25, 0, 10, 3.8, 2.74, 1.4],
+  forgeReturn: [0, 17.4, 0, 10, 3.6, 2.74, 0.8],
+  forgePass: [0, 12, 0, 8, 1.75, 2.74, 0.8],
   death0: [0, 25, 0, 10, 3.8, 2.74, 0],
   death1: [0, 25, 0, 10, 3.8, 2.74, 0.085],
   death2: [0, 25, 0, 10, 3.8, 2.74, 0.24],

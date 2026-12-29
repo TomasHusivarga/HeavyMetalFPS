@@ -14,6 +14,32 @@ uniform sampler2D turbulence;
 void main(){
  float t=tint.x;
  vec2 origin=vec2(tint.y,tint.y*.37);
+ if(tint.z>3.5){
+  vec2 p=radial*vec2(4.,3.)-vec2(.31,2.4)*t;
+  vec2 roll=texture2D(turbulence,origin+p/64.).rg-.5;
+  float grain=texture2D(turbulence,origin+(p*3.1+roll-vec2(0.,2.8)*t)/64.).r-.5;
+  float eddy=.77*roll.x+.54*roll.y+.43*grain;
+  float air=length(vec2(radial.x,radial.y*.96))-.31*eddy;
+  float smoke=smoothstep(.03,.46,.88-air)*(1.-smoothstep(.72,1.,abs(radial.y)));
+  vec3 soot=mix(vec3(.048,.031,.042),vec3(.23,.175,.157),clamp(.42+eddy+.18*radial.y,0.,1.));
+  float heat=smoothstep(.25,1.05,-radial.y+.67*eddy);
+  gl_FragColor=vec4(mix(soot,vec3(.98,.15,.014),heat),smoke*tint.a);
+  return;
+ }
+ if(tint.z>2.5){
+  vec2 cut=radial*vec2(4.,10.);
+  vec2 chips=texture2D(turbulence,origin+cut/64.).rg;
+  float scratches=texture2D(turbulence,origin+(cut*3.4+chips)/64.).r;
+  float edge=smoothstep(.83,.96,abs(radial.x)+.135*chips.x);
+  float heel=smoothstep(.0,.44,.28-radial.y+.17*chips.y);
+  float ridge=smoothstep(-.03,.03,radial.x+.066*chips.y);
+  float spec=.055+.23*ridge+.09*chips.x+.081*scratches;
+  vec3 iron=vec3(.08,.069,.094)+spec*vec3(.57,.48,.45) + vec3(.32,.23,.17)*smoothstep(.88,.996,1.-abs(radial.x));
+  float crust=smoothstep(.14,.41,heel+(.65*chips.y+.35*scratches)*.24);
+  vec3 coal=mix(vec3(.82,.047,.006),vec3(1.,.51,.045),.52*heel+.44*chips.x);
+  gl_FragColor=vec4(mix(iron,coal,max(edge,crust)),tint.a);
+  return;
+ }
  if(tint.z>1.5){
   vec2 p=radial*(3.52-1.11*t)-vec2(.13,.96)*t;
   vec2 swell=texture2D(turbulence,origin+p/64.).rg-.5;
@@ -206,5 +232,5 @@ export function stageFire(scene: Scene, cues: ReturnType<typeof threatGeometry>)
       cues.beam(px, py, pz, px - 0.015, py - 0.105 * power, pz, 0.014, 0.003, 0xffc257, power)
     }
   }
-  return { begin, draw, blast, end }
+  return { begin, draw, blast, end, write }
 }
