@@ -65,7 +65,8 @@ normalW=normalize(mix(mix(rockNormal,normalW,mixMetal),vNormalW,flooded*.91));
 float rimGround=pow(1.-clamp(dot(viewDirectionW,normalW),0.,1.),4.);
 `
 const gloss = `
-color.rgb*=masks.r;
+float occluded=clamp((1.-aggShadow)*numLights,0.,1.);
+color.rgb*=masks.r*(1.-occluded*smoothstep(.55,.95,masks.r)*vec3(.55,.42,.29));
 color.rgb+=rimGround*(.17+flooded*1.63+.21*frost+.12*rubber)*reflectionGround*clamp(masks.r*1.2,0.,1.);
 color.rgb+=vec3(.99,.16,.012)*fissure;
 color.rgb+=masks.b*mix(vec3(.4,.1,.036),vec3(.05,.24,.31),zones.y);

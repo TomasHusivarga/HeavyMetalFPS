@@ -184,7 +184,8 @@ function sunlightShadows(scene: Scene, sun: DirectionalLight, wide: boolean) {
   shadows.usePoissonSampling = true
   shadows.bias = 0.00088
   shadows.normalBias = 0.054
-  shadows.setDarkness(0.29)
+  shadows.setDarkness(wide ? 0.19 : 0.29)
+  if (wide) shadows.frustumEdgeFalloff = 0.48
   for (const m of scene.meshes) {
     if (
       m.name === 'spatter' ||

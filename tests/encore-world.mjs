@@ -30,10 +30,12 @@ window.begin=async function(){
  const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
  const cues=[salvage(scene),threats(scene),bursts(scene)]
  const air=atmosphere(scene,camera,true)
- window.at=async function(id,x,z,tx,tz,dy=2.74,height=2.74,time=4.5,stopped=false){
+ window.at=async function(disableShadows,id,x,z,tx,tz,dy=2.74,height=2.74,time=4.5,stopped=false){
   if(height<10&&!g.run.field.open({x,z},.52))throw new Error('Review camera inside a solid at '+id)
   const monsters=['group','attack','reverseCast','sideCast','snare','kiln','press','brute','variants','elite','back','choir','guard','hook','cluster','fuse','blaze','boss'].includes(id)
   const variant=['variants','elite','back','choir','guard','hook','cluster','fuse'].includes(id)
+  g.run.cases=g.run.cases.filter(c=>!c.elite)
+  if(id.startsWith('gold'))g.run.cases.push({x:0,z:-5,zone:0,opened:false,hidden:false,elite:true})
   g.run.dangers.length=0
   if(id==='blaze')g.run.dangers.push({kind:'fire',age:1.75,life:5,radius:5.3,x:0,z:16,y:0,owner:-1})
   if(id==='boss')g.run.dangers.push({kind:'shell',age:.61,life:1.25,radius:4.7,x:-2,z:16,y:0,owner:73})
@@ -56,6 +58,7 @@ window.begin=async function(){
   env(g)
   play(g)
   air(g)
+  if(disableShadows)scene.shadowsEnabled=false
   scene.render()
   await scene.whenReadyAsync()
   scene.render()
@@ -189,6 +192,19 @@ const shots = {
   flakes: [74, 30, 118, 30, 12, 2.74, 9.4],
   crossing: [98, -108, 132, -98, 6],
   annex: [-98, 108, -132, 98, 6],
+  blast: [-9, -56, -9, -81, 8],
+  slag: [92, -103, 98, -132, 8],
+  wire: [56, 9, 80, 9, 8],
+  uplink: [101, -92, 132, -98, 8],
+  siphon: [2, 55, 9, 81, 4],
+  filter: [-98, 107, -98, 132, 6],
+  loft: [-56, -9, -81, -9, 4],
+  mill: [-102, 102, -132, 98, 8],
+  stack: [15, 2, -11, -21, 0],
+  ramp: [23, -38, 6, -63, 2],
+  gold: [0, 27, 0, -5, 1],
+  goldNear: [3, 0, 0, -5, 1.2],
+  goldSide: [30, -14, 0, -5, 1],
 }
 const args = process.argv.slice(2)
 const stop = setTimeout(() => browser.close(), 135000)
@@ -203,7 +219,10 @@ try {
       tris,
       error,
       image: data,
-    } = await page.evaluate((p) => window.at(...p), [s, ...shots[s]])
+    } = await page.evaluate(
+      (p) => window.at(...p),
+      [Boolean(process.env.NO_SHADOWS), s, ...shots[s]],
+    )
     console.log(s, visible + ' visible, ' + tris + ' tris, ' + draws + ' draws')
     assert.ok(!error, 'WebGL error ' + error + ' at ' + s)
     writeFileSync(
