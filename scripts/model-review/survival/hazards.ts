@@ -1,4 +1,4 @@
-import { clear, distance, type Point, point } from '../house/map.ts'
+import { distance, type Point, point } from '../house/map.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
 import { burst, explode, hit, hurt } from './damage.ts'
 import { terrain } from './land.ts'
@@ -92,40 +92,71 @@ export function stomp(g: Session, f: Foe, emit: Emit) {
   burst(g, 'blast', f, terrain(f) + 0.6, 6, 0.45)
   emit('blast', f)
 }
+function burn(g: Session, d: Danger, emit: Emit) {
+  if (!d.tick) explode(g, d, d.radius, d.damage * 1.6, 'support', emit)
+  if (d.age < d.tick || g.run.bossDown) return
+  d.tick += 0.4
+  for (const f of g.foes)
+    if (f.live && f.hp > 0 && distance(f, d) < d.radius && g.run.field.sight(f, d))
+      hit(g, f, d.damage, 'support', emit, d, false, levelY(f), 0)
+}
+
+const spitReach = 0.83
+function crossesSuit(g: Session, d: Danger, dx: number, dz: number, slope: number, travel: number) {
+  const x = g.player.x - d.x,
+    z = g.player.z - d.z
+  const side = x * dz - z * dx
+  if (Math.abs(side) >= spitReach) return false
+  // Check height only along the part of the flight inside the suit's footprint.
+  const along = x * dx + z * dz
+  const half = Math.sqrt(spitReach ** 2 - side ** 2)
+  const start = Math.max(0, along - half),
+    end = Math.min(travel, along + half)
+  if (start >= end) return false
+  const a = d.y + slope * start,
+    b = d.y + slope * end
+  return Math.min(a, b) < g.y + 0.35 && Math.max(a, b) > terrain(g.player) + g.feet - 0.1
+}
+
+function fly(g: Session, d: Danger, dt: number, emit: Emit) {
+  const speed = Math.hypot(d.vx, d.vz)
+  const dx = d.vx / speed,
+    dz = d.vz / speed,
+    slope = d.vy / speed
+  const limit = speed * dt
+  const travel = g.run.field.trace(d, dx, dz, limit, 0, d.y, slope)
+  if (crossesSuit(g, d, dx, dz, slope, travel)) {
+    hurt(g, d, d.damage, cast[g.foes[d.owner].kind].name, emit)
+    return false
+  }
+  d.x += dx * travel
+  d.z += dz * travel
+  d.y += slope * travel
+  if (travel < limit) {
+    burst(g, 'spark', d, d.y, 1, 0.2)
+    return false
+  }
+  return d.age < d.life
+}
+
 function update(g: Session, d: Danger, dt: number, emit: Emit) {
   d.age += dt
   if (d.age < 0) return true
-  const range = distance(d, g.player)
-  const shooter = g.foes[d.owner]
-  if (d.kind === 'fire') {
-    if (!d.tick) explode(g, d, d.radius, d.damage * 1.6, 'support', emit)
-    if (d.age >= d.tick) {
-      d.tick += 0.4
-      for (const f of g.foes)
-        if (f.live && f.hp > 0 && distance(f, d) < d.radius && clear(f, d, true))
-          hit(g, f, d.damage, 'support', emit, d, false, levelY(f), 0)
-    }
-  } else if (d.kind === 'spit') {
-    const old = point(d.x, d.z),
-      height = d.y
-    d.x += d.vx * dt
-    d.z += d.vz * dt
-    d.y += d.vy * dt
-    if (!clear(old, d, true, 0, height, d.vy / Math.hypot(d.vx, d.vz)) || d.y < terrain(d)) {
-      burst(g, 'spark', d, d.y, 1, 0.2)
-      return false
-    }
-    if (range < 0.83 && d.y < g.y + 0.35 && d.y > terrain(g.player) + g.feet - 0.1) {
-      hurt(g, old, d.damage, cast[shooter.kind].name, emit)
-      return false
-    }
-  } else if (d.kind === 'shell' && d.age >= d.life) {
-    if (range < d.radius && clear(d, g.player, true)) hurt(g, d, d.damage, 'Mortar salvo', emit)
+  if (d.kind === 'fire') burn(g, d, emit)
+  else if (d.kind === 'spit') return fly(g, d, dt, emit)
+  else if (d.kind === 'shell' && d.age >= d.life) {
+    if (distance(d, g.player) < d.radius && g.run.field.sight(d, g.player))
+      hurt(g, d, d.damage, 'Mortar salvo', emit)
     burst(g, 'blast', d, terrain(d) + 0.5, d.radius, 0.34)
     emit('blast', d)
   } else if (d.kind === 'wave') {
-    d.radius = waveStart + waveSpeed * d.age
-    if (!d.tick && Math.abs(range - d.radius) < 0.65 && g.feet < 0.36 && clear(d, g.player, true)) {
+    d.radius = Math.min(pressPhaseRange, waveStart + waveSpeed * d.age)
+    if (
+      !d.tick &&
+      Math.abs(distance(d, g.player) - d.radius) < 0.65 &&
+      g.feet < 0.36 &&
+      g.run.field.sight(d, g.player)
+    ) {
       hurt(g, d, d.damage, 'Press shockwave', emit)
       d.tick = 1
     }
@@ -134,8 +165,12 @@ function update(g: Session, d: Danger, dt: number, emit: Emit) {
 }
 export function hazards(g: Session, dt: number, emit: Emit) {
   const list = g.run.dangers
-  for (let i = list.length - 1; i >= 0; i--) {
-    if (!update(g, list[i], dt, emit)) list.splice(i, 1)
-    if (g.run.bossDown || g.result !== 'playing') return
+  // Resolve support before hostile impacts, even if a newer salvo was added after the fire.
+  for (const friendly of [true, false]) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      if ((list[i].kind === 'fire') !== friendly) continue
+      if (!update(g, list[i], dt, emit)) list.splice(i, 1)
+      if (g.run.bossDown || g.result !== 'playing') return
+    }
   }
 }
