@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core'
 import type { Shop } from '../house/steel'
 import type { Surfaces } from '../house/vista'
+import { annex } from './annexes'
 import { type Ironworks, ironworks, type Vec } from './castings'
 import { weatherRock } from './geology'
 import { districts, terrain } from './land'
@@ -33,7 +34,6 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
   const { pipe, box } = k,
     lamp = zoneLight(b.zone),
     y = b.h
-  const size = b.chapel ? 1 : 0.56
   const mast = (
     bottom: number,
     top: number,
@@ -41,7 +41,7 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
     t: number,
     m: Finishes['steel'],
     tint = '#ffffff',
-  ) => pipe(m, [x, y + bottom * size, z], [x, y + top * size, z], r * size, t * size, tint, 8)
+  ) => pipe(m, [x, y + bottom, z], [x, y + top, z], r, t, tint, 8)
   mast(-1, 2.4, 1.72, 1.32, s.chain)
   mast(1.7, 2.13, 1.58, 1.58, s.bronze)
   if (b.zone === 1) {
@@ -52,8 +52,8 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
     for (const a of [-1, 1])
       pipe(
         s.bronze,
-        [x + a * 1.27 * size, y + 2 * size, z],
-        [x + a * size, y + 7.58 * size, z],
+        [x + a * 1.27, y + 2, z],
+        [x + a, y + 7.58, z],
         0.13,
         0.13,
         '#fff2dc',
@@ -64,10 +64,10 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
     mast(2.4, 5.6, 1.22, 0.44, s.pale)
     mast(5.6, 12, 0.31, 0.05, s.steel)
     for (const level of [6, 8, 10]) {
-      const spread = (13 - level) * size
-      box(s.chain, x, y + level * size, z, spread, 0.21, 0.23)
+      const spread = 13 - level
+      box(s.chain, x, y + level, z, spread, 0.21, 0.23)
       for (const a of [-1, 1])
-        box(s.lamp, x + a * spread * 0.46, y + level * size, z, 0.17, 0.45, 0.26, lamp)
+        box(s.lamp, x + a * spread * 0.46, y + level, z, 0.17, 0.45, 0.26, lamp)
     }
   } else if (b.zone === 3) {
     mast(2.4, 5.5, 1.34, 1.34, s.cargo, '#96ac92')
@@ -77,17 +77,9 @@ function tower(k: Ironworks, s: Finishes, b: House, x: number, z: number) {
     mast(4.5, 4.74, 1.37, 1.37, s.lamp, lamp)
   } else {
     const side = Math.sign(x)
-    const joint: Vec = [x + side * 2.35 * size, y + 6.1 * size, z]
-    pipe(s.pale, [x, y + 2 * size, z], joint, 1.29 * size, 0.68 * size, '#ffeccf', 7)
-    pipe(
-      s.pale,
-      joint,
-      [x + side * 1.82 * size, y + 10 * size, z - 0.84 * size],
-      0.69 * size,
-      0.025,
-      '#ffeccf',
-      7,
-    )
+    const joint: Vec = [x + side * 2.35, y + 6.1, z]
+    pipe(s.pale, [x, y + 2, z], joint, 1.29, 0.68, '#ffeccf', 7)
+    pipe(s.pale, joint, [x + side * 1.82, y + 10, z - 0.84], 0.69, 0.025, '#ffeccf', 7)
     mast(2.24, 2.55, 1.34, 1.34, s.lamp, lamp)
   }
 }
@@ -134,14 +126,24 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       pipe(s.steel, [x, h - 0.46, z], [x, (apex + h) * 0.5, z], 0.15, 0.15, shade, 5, false)
       pipe(s.bronze, [x, h - 0.46, z], [peak, apex, z], 0.14, 0.14, '#efe0c7', 5, false)
     }
-    tower(k, s, b, a * (half - 1.42), front - 1.35)
-    if (b.chapel) tower(k, s, b, a * (half - 1.42), -front + 1.35)
+    if (b.chapel) {
+      tower(k, s, b, a * (half - 1.42), front - 1.35)
+      tower(k, s, b, a * (half - 1.42), -front + 1.35)
+    }
     const x = edge * 0.44
     k.cable(s.coal, [x, h - 0.5, bays[2]], [x, h - 0.5, bays[3]], 1.37, 0.086, '#ffffff', 8)
     box(s.chain, x, h - 1.94, (bays[2] + bays[3]) * 0.5, 0.61, 0.32, 3.8)
     box(s.lamp, x, h - 2.12, (bays[2] + bays[3]) * 0.5, 0.42, 0.09, 3.44, lamp)
   }
   for (const z of bays) box(s.steel, 0, h - 0.46, z, w - 0.79, 0.68, 0.57, shade)
+  const inset = (half - ridge) / 4
+  const rise = (apex - h) / 4
+  const gableUV: Parameters<typeof quad>[9] = [
+    [0, 0],
+    [w / 4, 0],
+    [w / 4 - inset, rise],
+    [inset, rise],
+  ]
   for (const a of [-1, 1]) {
     const z = a * front
     quad(
@@ -154,6 +156,7 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       w / 4,
       (apex - h) / 4,
       0.53,
+      gableUV,
     )
     quad(
       s.steel,
@@ -164,6 +167,8 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       '#978883',
       w / 4,
       (apex - h) / 4,
+      1,
+      gableUV,
     )
     box(s.chain, 0, h - 0.36, z, w + 0.45, 1.05, 0.86)
     box(s.bronze, 0, h + 0.075, z, w + 0.51, 0.16, 0.95)
@@ -182,7 +187,7 @@ function truss(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
     }
   }
   box(s.steel, 0, apex, 0, 2 * ridge, 0.32, d + 0.34, shade)
-  if (b.zone === 3) {
+  if (b.zone === 3 && b.chapel) {
     pipe(s.cargo, [0, apex + 0.37, -front], [0, apex + 0.37, front], 1.19, 1.19, '#9fbea8', 10)
     for (const z of bays)
       pipe(s.bronze, [0, apex + 0.37, z - 0.11], [0, apex + 0.37, z + 0.11], 1.31, 1.31)
@@ -358,6 +363,7 @@ function portal(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
     box(s.lamp, x, 3.15, front + 0.36, 0.13, 2.27, 0.065, lamp)
     box(s.chain, x, 0.66, front - 0.47, 1.55, 1.32, 1.55)
     box(s.bronze, x, 1.27, front - 0.47, 1.58, 0.22, 1.59)
+    if (!b.chapel) continue
     pipe(
       casing,
       [x, lintel - 0.85, front + 0.15],
@@ -376,7 +382,6 @@ function portal(k: Ironworks, s: Finishes, b: House, w: number, d: number) {
       '#fff4d8',
       5,
     )
-    if (!b.chapel) continue
     for (const z of [front - 0.5, -front + 0.5])
       box(s.steel, a * (w * 0.5 - 1.39), h - 0.71, z, 2.67, 1.62, 1.53)
   }
@@ -487,7 +492,7 @@ export function venues(scene: Scene, shop: Shop, s: Finishes, k: Ironworks) {
     const signboard = portal(k, s, b, w, d)
     const [x, level, z] = k.project([0, signboard.y, d * 0.5 + 0.635])
     const sign = shop.label(
-      b.chapel ? districts[b.zone].name.toUpperCase() : 'LOAD IN',
+      b.chapel ? districts[b.zone].name.toUpperCase() : annex(k, s, b, w, d * 0.5),
       x,
       level,
       z,
