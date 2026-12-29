@@ -1,5 +1,21 @@
 # AI Game Lab
 
+## All Access release · 2026-12-29
+
+[All Access](https://tomashusivarga.github.io/HeavyMetalFPS/) went live in place from `2c39391` via [Pages run 52474201376](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52474201376). The retained archive `outputs/releases/showcase-2c39391.zip` matches release asset 963583357 by SHA-256 `2a2acee65e9fd9c8a51007099a77a0fc7c666c77cc649b550c3bd1e9f6a50654`. All 63 files on the website matched the package, 189,833,057 bytes uncompressed.
+
+All 38 release checks and ten checks on the live site passed. The Loud route with Stud Driver on seed 123 powered all four circuits, looted all four vaults and beat the Last Press at 489.94 seconds, level 27, 140 HP and 1,230 kills, 265 by hand. The CPU route, packaged Standard and Lite and live Standard agreed. See `outputs/qa/encore/live-play-headliner`.
+
+On the RTX 5070 at 1920 × 1080 the 15-second live opening sample averaged 60.01 FPS. The 95th percentile frame took 19.1 ms, the worst 33.9 ms. A separate local 12-second real-time sample during the second Encore recorded 60 FPS, p95 and worst frame 16.8 ms, 776 draws on average and a peak of 3,236,526 submitted triangles. These samples use a muted background browser on this machine. Listening, hands-on feel and other hardware remain unverified.
+
+Power all four district amps and beat the Last Press to earn All Access. Result swatches equip the finish for the next run. Four glowing gun inlays respond to those circuits and briefly flare when the cylinder fires. A partial reload now ejects only spent rounds. A dry trigger leaves the muzzle still. See the close views under `outputs/qa/encore/brass-final` and `access-inlay1`. The Workshop waits for the current model before revealing its finish, including when you change selections during loading.
+
+The Pump House has four gauges that follow the amp. Smoke follows the wind from 28 open stacks. Stage trailers carry the repair hoist and spinning generator, with rebuilt wheels and hubs. Pickup silhouettes, XP crystal facets and ground reflections make it easier to follow a route across the Pit. Standard traces short reflections in wet metal, ice and puddles. Lite skips that pass and starts with shadows disabled. See `outputs/qa/encore/details-m3`, `deck-final`, `lite-headliner` and `package-play-headliner`.
+
+The moving fabric and mane on an active Razor now transfer 327,156 bytes per update instead of 1,363,764. GPU readback matched the CPU pose in Standard and Lite. Rigid Snare and Razorwing parts share transforms, with matching draw counts and only two pixels changing by one channel step in 20 matched views. Reusing the packed stage texture reduced the delay when opening the first upgrade on this machine. A player hit twice by mortars gets a longer Rush prompt until they evade a shell.
+
+There were 291 passing checks across 81 game and geometry test files. All six packed enemy models passed the glTF validator with zero errors and warnings. Verification also covered the two Encore sets, controls, interrupted startup, Workshop, hand-cannon alignment, Lite and Standard shotgun handling, House Lights, the original duel and the model showcase. The 63-file package passed the actual Pages extraction step and byte comparison.
+
 ## Forged in the Pit release · 2026-12-29
 
 [Forged in the Pit](https://tomashusivarga.github.io/HeavyMetalFPS/) went live in place from `35a6ce9` via [Pages run 52464382245](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52464382245). The retained archive `outputs/releases/showcase-35a6ce9.zip` matches release asset 963275005 by SHA-256 `f0ade4541b55cd5737abcdb74812f6ad1fc8a27b540694fbb319a1b5dddea8c8`. All 63 files on the website matched the package, 189,825,077 bytes uncompressed.
