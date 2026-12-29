@@ -1,8 +1,53 @@
-import { MeshBuilder as B, type Scene, Vector3 as V } from '@babylonjs/core'
+import {
+  Matrix,
+  type Mesh,
+  MeshBuilder as B,
+  Quaternion,
+  type Scene,
+  type StandardMaterial,
+  Vector3 as V,
+} from '@babylonjs/core'
 import type { Contact } from '../survival/damage'
 import { elevation, field, gantry, liftDrop, onLift, type Point, ray, walls } from './map.ts'
 import type { Emit, Game } from './rules'
 import { workshop } from './steel.ts'
+
+type Particle = {
+  position: V
+  rotation: V
+  scaling: V
+  isVisible: boolean
+  batch: ReturnType<typeof batch>
+}
+
+function particle(batch: Particle['batch']): Particle {
+  return { position: new V(), rotation: new V(), scaling: new V(), isVisible: false, batch }
+}
+
+function batch(mesh: Mesh, material: StandardMaterial, capacity: number) {
+  const transforms = new Float32Array(16 * capacity)
+  const matrix = new Matrix()
+  const q = new Quaternion()
+  mesh.material = material
+  mesh.isVisible = false
+  mesh.isPickable = false
+  mesh.alwaysSelectAsActiveMesh = true
+  mesh.thinInstanceSetBuffer('matrix', transforms, 16, false)
+  let used = 0
+  return {
+    add({ scaling, rotation, position }: Particle) {
+      Quaternion.RotationYawPitchRollToRef(rotation.y, rotation.x, rotation.z, q)
+      Matrix.ComposeToRef(scaling, q, position, matrix)
+      matrix.copyToArray(transforms, 16 * used++)
+    },
+    sync() {
+      mesh.isVisible = used > 0
+      mesh.thinInstanceCount = used
+      if (used) mesh.thinInstanceBufferUpdated('matrix')
+      used = 0
+    },
+  }
+}
 
 function directed(p: Point): p is Contact {
   return 'dx' in p && 'dz' in p && 'side' in p && 'slope' in p
@@ -16,16 +61,30 @@ export function impacts(scene: Scene) {
   red.specularColor.set(0.53, 0.27, 0.25)
   wet.specularColor.set(0.46, 0.28, 0.22)
   wet.specularPower = 91
-  const sparks = Array.from({ length: 110 }, () => {
-    const m = B.CreateIcoSphere('shard', { radius: 0.5, subdivisions: 1, flat: false }, scene)
-    m.isVisible = false
-    return { m, v: new V(), life: 0, drop: false }
-  })
-  const stains = Array.from({ length: 96 }, () => {
+  const sparkCount = 110,
+    stainCount = 96,
+    shapes = 4
+  function pieces(material: StandardMaterial) {
+    return batch(
+      B.CreateIcoSphere('shard', { radius: 0.5, subdivisions: 1, flat: false }, scene),
+      material,
+      sparkCount,
+    )
+  }
+  const sprayBatch = pieces(red),
+    steelBatch = pieces(iron),
+    sparkBatch = pieces(orange)
+  const sparks = Array.from({ length: sparkCount }, () => ({
+    m: particle(sprayBatch),
+    v: new V(),
+    life: 0,
+    drop: false,
+  }))
+  const marks = Array.from({ length: shapes }, (_, i) => {
     const m = B.CreateSphere('spatter', { diameter: 1, segments: 10 }, scene)
     const vertices = m.getVerticesData('position')
     if (vertices) {
-      const phase = Math.random() * Math.PI * 2
+      const phase = (i / shapes) * Math.PI * 2
       for (let i = 0; i < vertices.length; i += 3) {
         const x = vertices[i],
           y = vertices[i + 1],
@@ -38,10 +97,15 @@ export function impacts(scene: Scene) {
       }
       m.setVerticesData('position', vertices)
     }
-    m.material = wet
-    m.isVisible = false
-    return { m, diameter: 0, age: 0, lift: false }
+    return batch(m, wet, Math.ceil(stainCount / shapes))
   })
+  const stains = Array.from({ length: stainCount }, (_, i) => ({
+    m: particle(marks[i % shapes]),
+    diameter: 0,
+    age: 0,
+    lift: false,
+  }))
+  const batches = [sprayBatch, steelBatch, sparkBatch, ...marks]
   let index = 0,
     ink = 0
   function emit(g: Game, ...[name, p, y = 1]: Parameters<Emit>) {
@@ -117,7 +181,7 @@ export function impacts(scene: Scene) {
     const s = sparks[index++ % sparks.length],
       size = metal ? 0.014 : Math.random() ** 1.5 * (kill ? 0.125 : 0.074) + 0.018
     s.m.isVisible = true
-    s.m.material = metal ? orange : kill && j % 6 === 0 ? iron : red
+    s.m.batch = metal ? sparkBatch : kill && j % 6 === 0 ? steelBatch : sprayBatch
     s.m.position.set(p.x, y, p.z)
     const width = metal ? size : size * 0.68
     s.m.scaling.set(width, width * 0.82, size * (metal ? 9 : 2.45))
@@ -126,7 +190,7 @@ export function impacts(scene: Scene) {
     s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
     s.m.rotation.y = Math.atan2(s.v.x, s.v.z)
     s.life = metal ? 0.14 + Math.random() * 0.18 : 1
-    s.drop = !metal && j % 3 === 0 && s.m.material === red
+    s.drop = !metal && j % 3 === 0 && s.m.batch === sprayBatch
   }
   function pool(p: Point, size: number) {
     if (
@@ -228,34 +292,41 @@ export function impacts(scene: Scene) {
       m.scaling.set(extent, 0.015, extent * 0.72)
     }
   }
+  function fly(s: (typeof sparks)[number], dt: number, drop: number) {
+    s.life -= dt
+    s.v.y -= 19 * dt
+    s.v.scaleAndAddToRef(dt, s.m.position)
+    s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
+    const ground = elevation(s.m.position) + 0.03 - (onLift(s.m.position) ? drop : 0)
+    if (s.m.position.y < ground) {
+      if (s.drop) {
+        pool(s.m.position, Math.random() ** 2 * 0.22 + 0.042)
+        s.life = 0
+      }
+      s.v.y = Math.abs(s.v.y) * 0.3
+      s.v.x *= 0.48
+      s.v.z *= 0.48
+      s.m.position.y = ground
+    }
+  }
   return {
     emit,
     reset() {
       for (const s of sparks) s.m.isVisible = false
       for (const { m } of stains) m.isVisible = false
+      for (const group of batches) group.sync()
     },
     update(dt: number, exit: number) {
       const drop = liftDrop(exit)
       spread(dt, drop)
       for (const s of sparks) {
         if (!s.m.isVisible) continue
-        s.life -= dt
-        s.v.y -= 19 * dt
-        s.v.scaleAndAddToRef(dt, s.m.position)
-        s.m.rotation.x = -Math.atan2(s.v.y, Math.hypot(s.v.x, s.v.z))
-        const ground = elevation(s.m.position) + 0.03 - (onLift(s.m.position) ? drop : 0)
-        if (s.m.position.y < ground) {
-          if (s.drop) {
-            pool(s.m.position, Math.random() ** 2 * 0.22 + 0.042)
-            s.life = 0
-          }
-          s.v.y = Math.abs(s.v.y) * 0.3
-          s.v.x *= 0.48
-          s.v.z *= 0.48
-          s.m.position.y = ground
-        }
+        fly(s, dt, drop)
         if (s.life <= 0) s.m.isVisible = false
+        else s.m.batch.add(s.m)
       }
+      for (const { m } of stains) if (m.isVisible) m.batch.add(m)
+      for (const group of batches) group.sync()
     },
   }
 }

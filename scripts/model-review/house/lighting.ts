@@ -189,6 +189,7 @@ function sunlightShadows(scene: Scene, sun: DirectionalLight, wide: boolean) {
   for (const m of scene.meshes) {
     if (
       m.name === 'spatter' ||
+      m.name === 'shard' ||
       (wide &&
         (m.name.startsWith('Horizon') ||
           m.name.startsWith('Loot') ||

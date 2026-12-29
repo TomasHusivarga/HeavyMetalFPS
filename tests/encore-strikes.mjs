@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
+import { impactState } from './impact-state.mjs'
 import { impacts } from '../scripts/model-review/house/impact.ts'
 import { newGame } from '../scripts/model-review/house/rules.ts'
 import { articulation } from '../scripts/model-review/survival/articulation.ts'
@@ -66,11 +67,14 @@ test('A side blast strikes the near flank and ejects fragments away from the sou
     assert.equal(p.dz, 0)
     assert.equal(f.push.x, -13 * side)
     fx.emit(g, ...event)
-    const shards = scene.meshes.filter((m) => m.name === 'shard' && m.isVisible)
-    assert.ok(shards.length && shards.every((m) => m.position.x === p.x && m.position.z === p.z))
+    fx.update(0, 0)
+    const shards = impactState(scene, 'shard')
+    assert.ok(shards.length && shards.every((m) => Math.abs(m.x - p.x) < 1e-6 && m.z === p.z))
     fx.update(0.03, 0)
-    assert.ok(shards.filter((m) => (m.position.x - p.x) * side < 0).length > shards.length / 2)
-    assert.ok(shards.every((m) => m.position.z === p.z))
+    const moving = impactState(scene, 'shard')
+    assert.equal(moving.length, shards.length)
+    assert.ok(moving.filter((m) => (m.x - p.x) * side < 0).length > shards.length / 2)
+    assert.ok(moving.every((m) => m.z === p.z))
     fx.reset()
   }
 })
@@ -88,8 +92,8 @@ test('Guard glances deflect to the struck side, while headshots bypass the plate
     const deflected = f.reaction
     fx.emit(g, ...events[0])
     fx.update(0.03, 0)
-    const shard = scene.meshes.find((m) => m.name === 'shard' && m.isVisible)
-    assert.ok(shard.position.x * x < 0 && shard.position.z > events[0][1].z)
+    const [shard] = impactState(scene, 'shard')
+    assert.ok(shard.x * x < 0 && shard.z > events[0][1].z)
     fx.reset()
     g.y = 2.48
     shoot(g, false, emit)
@@ -108,9 +112,10 @@ test('Side spray lands on the crate behind the target at impact height and clear
   explode(g, { x: 5, z: 5 }, 4, 200, 'blast', emit)
   const gib = events.find(([name]) => name === 'gib')
   fx.emit(g, ...gib)
-  const stain = scene.meshes.find((m) => m.name === 'spatter' && m.isVisible)
-  assert.ok(stain && Math.abs(stain.position.x - (11 - 3.3 / 2)) < 0.04)
-  assert.ok(Math.abs(stain.position.y - gib[2]) < 1e-6)
+  fx.update(0, 0)
+  const [stain] = impactState(scene, 'spatter')
+  assert.ok(stain && Math.abs(stain.x - (11 - 3.3 / 2)) < 0.04)
+  assert.ok(Math.abs(stain.y - gib[2]) < 1e-6)
   fx.reset()
   assert.ok(scene.meshes.every((m) => !m.isVisible))
 })
@@ -121,9 +126,29 @@ test('House Lights keeps its existing camera-relative spray for ordinary points'
   const g = newGame()
   g.yaw = Math.PI / 2
   fx.emit(g, 'blood', { x: 2, z: 8 }, 1.4)
-  const shards = scene.meshes.filter((m) => m.name === 'shard' && m.isVisible)
+  fx.update(0, 0)
+  const shards = impactState(scene, 'shard')
   assert.equal(shards.length, 16)
-  assert.ok(shards.every((m) => m.position.x === 2 - 0.34 && m.position.z === 8))
+  assert.ok(shards.every((m) => Math.abs(m.x - (2 - 0.34)) < 1e-6 && m.z === 8))
+})
+
+test('A crowd kill keeps the full spray and surface marks in a handful of batches', (t) => {
+  const scene = stage(t)
+  const fx = impacts(scene)
+  const { g } = target(0)
+  const p = { x: 0, z: 13 }
+  for (let i = 0; i < 96; i++) fx.emit(g, 'fall', p, 0)
+  for (let i = 0; i < 4; i++) fx.emit(g, 'gib', p, 1.8)
+  fx.emit(g, 'slam', p, 1.8)
+  fx.update(1 / 120, 0)
+  const batches = scene.meshes.filter((m) => m.isVisible)
+  const count = (name) =>
+    batches.filter((m) => m.name === name).reduce((n, m) => n + (m.thinInstanceCount || 1), 0)
+  assert.equal(count('shard'), 110)
+  assert.equal(count('spatter'), 96)
+  assert.ok(batches.length <= 8, 'Too many impact draws: ' + batches.length)
+  fx.reset()
+  assert.ok(scene.meshes.every((m) => !m.isVisible))
 })
 
 test('A flying target tilts away from a blast, then its shared pose returns to neutral', (t) => {

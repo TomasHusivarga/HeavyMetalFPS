@@ -9,6 +9,7 @@ const program = await build({
  import {NullEngine,Scene} from '@babylonjs/core'
  import {newGame} from './rules'
  import {impacts} from './impact'
+ import {impactState} from '../../../tests/impact-state.mjs'
  import {createRun} from '../survival/run'
  import {terrain} from '../survival/land'
  const engine=new NullEngine()
@@ -16,22 +17,24 @@ const program = await build({
  const g=newGame('jaw')
  const fx=impacts(scene)
  const target={x:0,z:-16}
- const active=name=>scene.meshes.filter(m=>m.name===name&&m.isVisible)
+ const active=name=>impactState(scene,name)
  const advance=(n,exit=0)=>{for(let i=0;i<n;i++)fx.update(1/60,exit)}
  const count=scene.meshes.length
  fx.emit(g,'slam',target,1.35)
+ fx.update(0,0)
  const sparks=active('shard').length
  advance(30)
  const loose=active('shard').length
  fx.emit(g,'fall',target,0)
- const pool=active('spatter')[0]
- const initial=pool?.scaling.x
+ fx.update(0,0)
+ const initial=active('spatter')[0]?.width
  advance(60)
- const final=pool?.scaling.x
- const y=pool?.position.y
+ const final=active('spatter')[0]?.width
+ const y=active('spatter')[0]?.y
  advance(60,2.1)
- const drop=y-pool?.position.y
+ const drop=y-active('spatter')[0]?.y
  for(let j=0;j<20;j++)fx.emit(g,'gib',{x:0,z:16},1.6)
+ fx.update(0,2.1)
  const peak=active('shard').length
  const growth=scene.meshes.length-count
  advance(87)
@@ -39,6 +42,7 @@ const program = await build({
  fx.reset()
  const residue=active('spatter').length
  fx.emit(g,'blood',{x:0,z:13},1.2)
+ fx.update(0,0)
  const flash=active('spatter').length
  advance(60)
  const secondary=active('spatter').length
@@ -47,9 +51,10 @@ const program = await build({
  const run=newGame('jaw',createRun())
  const east={x:51,z:6}
  fx.emit(run,'fall',east,terrain(east))
+ fx.update(0,0)
  const eased=active('spatter')[0]
- const uphill=eased?.rotation.z??0
- const height=eased?.position.y??0
+ const uphill=eased?.bank??0
+ const height=eased?.y??0
  fx.reset()
  engine.dispose()
  export default {uphill,height,sparks,loose,initial,final,drop,peak,growth,stale,residue,flash,secondary,leaks}
