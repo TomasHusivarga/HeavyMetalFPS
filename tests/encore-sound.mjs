@@ -100,6 +100,67 @@ async function render(files) {
   }
 }
 
+async function renderLevels(files) {
+  const rate = 48000
+  const ctx = new OfflineAudioContext(2, 6 * rate, rate)
+  const { mix, createRun, newGame } = window.arena
+  const audio = mix(files, ctx)
+  const game = newGame('jaw', createRun())
+  await audio.ready
+  await audio.prepare('survival', {})
+  const emit = (event) => audio.emit(game, event, game.player)
+  const cue = (time, action) =>
+    ctx.suspend(time).then(() => {
+      action()
+      return ctx.resume()
+    })
+  audio.levels(1, 0)
+  audio.start()
+  emit('step')
+  emit('shot')
+  emit('reward')
+  const cues = [
+    cue(1, () => audio.levels(0, 1)),
+    cue(1.7, () => emit('step')),
+    cue(2.2, () => emit('shot')),
+    cue(3, () => {
+      audio.draft(true)
+      emit('rank')
+    }),
+    cue(3.6, () => {
+      audio.mute()
+      audio.levels(1, 0)
+      audio.draft(false)
+      audio.update(game)
+    }),
+    cue(4, () => audio.mute()),
+    cue(4.7, () => audio.levels(0, 0)),
+    cue(5, () => {
+      audio.reset()
+      audio.start()
+      audio.update(game)
+      emit('shot')
+      emit('rank')
+    }),
+  ]
+  const pcm = await ctx.startRendering()
+  await Promise.all(cues)
+  const rms = (start, end) => {
+    const data = pcm.getChannelData(0).subarray(start * rate, end * rate)
+    return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length)
+  }
+  return {
+    silentStart: rms(0, 0.95),
+    wind: rms(1.1, 1.65),
+    step: rms(1.7, 2),
+    shot: rms(2.2, 2.6),
+    rank: rms(3, 3.35),
+    muted: rms(3.7, 3.95),
+    score: rms(4.1, 4.65),
+    silentReset: rms(4.85, 6),
+  }
+}
+
 test('survival mix under crowd load, drafting, mute and restart', {
   skip: process.env.NODE_TEST_CONTEXT ? 'Run separately with node tests/encore-sound.mjs' : false,
 }, async () => {
@@ -134,6 +195,18 @@ test('survival mix under crowd load, drafting, mute and restart', {
     assert.ok(levels.rank > levels.draft && levels.final > 0.001)
     assert.equal(levels.muted, 0)
     assert.ok(levels.restart > levels.calm * 0.85 && levels.restart < levels.calm * 1.15)
+    const sliders = await page.evaluate(renderLevels, {
+      ...files,
+      'stadium-wind': load('arsenal/audio/weather/stadium-wind.mp3'),
+    })
+    console.log(sliders)
+    assert.equal(sliders.silentStart, 0)
+    assert.equal(sliders.muted, 0)
+    assert.equal(sliders.silentReset, 0)
+    assert.ok(sliders.wind > 0.00001 && sliders.score > 0.001)
+    assert.ok(
+      sliders.step > sliders.wind && sliders.shot > sliders.wind && sliders.rank > sliders.wind,
+    )
   } finally {
     await browser.close()
   }

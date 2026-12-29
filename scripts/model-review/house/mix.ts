@@ -1,4 +1,4 @@
-import type { Emit, EventName, Game } from './rules'
+import type { Emit, EventName, Foe, Game } from './rules'
 import { score } from './score'
 
 const beds = [
@@ -16,6 +16,20 @@ const hardware = [
   'freight-lift',
 ]
 const arenaBed = ['stadium-wind', 'stamping-press']
+const sliderFade = 0.02
+
+function setLevel(node: GainNode, value: number, now: number) {
+  const gain = node.gain
+  const current = gain.value
+  gain.cancelScheduledValues(now)
+  if (!now) {
+    gain.setValueAtTime(value, now)
+    return
+  }
+  gain.setValueAtTime(current, now)
+  gain.linearRampToValueAtTime(value, now + sliderFade)
+}
+
 const crowdIntervals: Partial<Record<EventName, number>> = {
   fall: 0.24,
   gib: 0.12,
@@ -58,7 +72,11 @@ export function mix(
     drafting = active
     world.gain.setTargetAtTime(active ? 0.28 : 1, ctx.currentTime, active ? 0.06 : 0.12)
   }
-  const music = score(ctx, backing)
+  const soundtrack = ctx.createGain(),
+    ambience = ctx.createGain()
+  soundtrack.connect(backing)
+  ambience.connect(backing)
+  const music = score(ctx, soundtrack)
   let bed = beds[0]
   let air: AudioBufferSourceNode | undefined
   let fetchExtras: (() => Promise<void>) | undefined
@@ -96,7 +114,7 @@ export function mix(
     const level = ctx.createGain()
     level.gain.setValueAtTime(0, ctx.currentTime)
     level.gain.setTargetAtTime(bed[0] === 'transmitter-storm' ? 0.36 : 0.15, ctx.currentTime, 0.32)
-    air.connect(level).connect(backing)
+    air.connect(level).connect(ambience)
     air.start()
   }
   let muted = false
@@ -104,6 +122,13 @@ export function mix(
   let rewards = ctx.createGain()
   effects.connect(world)
   rewards.connect(bus)
+  let effectsLevel = 1
+  function levels(music: number, effectsVolume: number) {
+    const now = ctx.currentTime
+    effectsLevel = Math.max(0, Math.min(1, effectsVolume))
+    setLevel(soundtrack, Math.max(0, Math.min(1, music)), now)
+    for (const node of [ambience, effects, rewards]) setLevel(node, effectsLevel, now)
+  }
   const near = new Map<EventName, number>(),
     distant = new Map<EventName, number>()
   function start() {
@@ -188,35 +213,27 @@ export function mix(
     hit('boots', 6.609, 0.39 * quiet, 0.81 + 0.13 * run, 0.22, 0.022)
     hit('iron', 1.64, 0.088 * quiet, 0.89 + run * 0.2, 0.14, 0.058)
   }
-  function emit(g: Game, ...[name, p]: Parameters<Emit>) {
-    if (muted) return
-    const arrival = name === 'alert' && p === g.player ? g.run : undefined
-    if (arrival) {
-      const entrant = g.foes.find(
-        (f) => f.live && f.spawn > 0 && !f.age && (arrival.boss ? f.kind === 'press' : f.elite),
-      )
-      if (entrant) p = entrant
-    }
-    const press = 'kind' in p && p.kind === 'press'
-    const elite = 'elite' in p && p.elite
-    const attack = 'attack' in p ? p.attack : undefined
+  type Hit = ReturnType<typeof emitter>
+  function crowded(g: Game, name: EventName, p: Game['player']) {
     const interval = g.run && crowdIntervals[name]
-    if (interval && !arrival && !press && !(elite && name === 'gib')) {
-      const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
-      const warning = name === 'alert' || name === 'windup'
-      if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return
-      const limits = distance > 10 && warning ? distant : near
-      const now = ctx.currentTime
-      if (now < (limits.get(name) ?? 0)) return
-      limits.set(name, now + interval)
-    }
-    const confirmation = name === 'rank' || name === 'reward' || name === 'amp'
-    const hit = emitter(
-      g,
-      p,
-      confirmation ? rewards : effects,
-      press || arrival || name === 'alert' ? 0.68 : 0,
+    if (!interval) return false
+    const distance = Math.hypot(p.x - g.player.x, p.z - g.player.z)
+    const warning = name === 'alert' || name === 'windup'
+    if (distance > 29 && !warning && name !== 'blast' && name !== 'steel') return true
+    const limits = distance > 10 && warning ? distant : near
+    const now = ctx.currentTime
+    if (now < (limits.get(name) ?? 0)) return true
+    limits.set(name, now + interval)
+    return false
+  }
+  function arrivalPoint(g: Game, run: NonNullable<Game['run']>) {
+    return (
+      g.foes.find(
+        (f) => f.live && f.spawn > 0 && !f.age && (run.boss ? f.kind === 'press' : f.elite),
+      ) ?? g.player
     )
+  }
+  function progressCue(name: EventName, hit: Hit, local: boolean) {
     switch (name) {
       case 'xp':
         hit('iron', 1.64, 0.19, 2.45, 0.092)
@@ -231,7 +248,7 @@ export function mix(
         hit('iron', 1.64, 0.48, 1.64, 0.31, 0.23)
         break
       case 'amp':
-        if (p === g.player) {
+        if (local) {
           hit('roar', 0.275, 0.46, 1.53, 0.47)
           hit('iron', 1.64, 0.48, 1.22, 0.26, 0.086)
           break
@@ -240,25 +257,16 @@ export function mix(
         hit('iron', 0.16, 0.67, 0.74, 0.44)
         hit('scrape', 0.02, 0.38, 0.77, 0.68, 0.067)
         break
-      case 'bolt':
-        hit('shot', 0.064, 0.36, 1.82, 0.19)
-        hit('iron', 1.64, 0.23, 1.38, 0.15, 0.043)
-        break
-      case 'arc':
-        hit('scrape', 0.028, 0.38, 2.32, 0.19)
-        hit('iron', 1.64, 0.38, 2.68, 0.11, 0.047)
-        hit('scrape', 0.028, 0.31, 1.84, 0.19, 0.103)
-        break
-      case 'pulse':
-        hit('crash', 0.041, 0.72, 0.58, 0.54)
-        hit('iron', 0.16, 0.39, 0.61, 0.52, 0.044)
-        break
-      case 'saw':
-        hit('scrape', 0.021, 0.44, 1.32, 0.21)
-        break
-      case 'steel':
-        hit('iron', 0.16, 0.62, 1.57, 0.32)
-        break
+    }
+  }
+  function threatCue(
+    name: EventName,
+    hit: Hit,
+    press: boolean,
+    arrival: Game['run'],
+    bossDown?: boolean,
+  ) {
+    switch (name) {
       case 'alert':
         if (press || arrival?.boss) {
           hit('stamping-press', 0.1, 0.74, 0.92, 1.29)
@@ -275,23 +283,26 @@ export function mix(
       case 'blast':
         hit('crash', 0.04, press ? 1.08 : 0.61, press ? 0.52 : 0.76, press ? 1 : 0.46)
         hit('shot', 0.064, 0.45, 0.67, 0.41, 0.022)
-        if (press && g.run?.bossDown) hit('stamping-press', 0.1, 1.1, 0.74, 1.52, 0.12)
+        if (press && bossDown) hit('stamping-press', 0.1, 1.1, 0.74, 1.52, 0.12)
         break
-      case 'shot': {
-        const now = ctx.currentTime
-        backing.gain.cancelScheduledValues(now)
-        backing.gain.setValueAtTime(0.57, now)
-        backing.gain.setTargetAtTime(1, now + 0.062, 0.076)
-        if (g.weapon === 'jaw') {
-          hit('shot', 0.064, 1.23, 1.22, 0.6)
-          hit('shot', 0.068, 0.96, 0.61, 0.7, 0.013)
-          hit('iron', 1.64, 0.33, 1.65, 0.14, 0.12)
-          break
-        }
-        hit('shot', 0.064, 1.35, 1, 0.95)
-        hit('crash', 0.04, 0.58, 0.68, 0.65, 0.028)
-        break
-      }
+    }
+  }
+  function gunshot(g: Game, hit: Hit) {
+    const now = ctx.currentTime
+    backing.gain.cancelScheduledValues(now)
+    backing.gain.setValueAtTime(0.57, now)
+    backing.gain.setTargetAtTime(1, now + 0.062, 0.076)
+    if (g.weapon === 'jaw') {
+      hit('shot', 0.064, 1.23, 1.22, 0.6)
+      hit('shot', 0.068, 0.96, 0.61, 0.7, 0.013)
+      hit('iron', 1.64, 0.33, 1.65, 0.14, 0.12)
+      return
+    }
+    hit('shot', 0.064, 1.35, 1, 0.95)
+    hit('crash', 0.04, 0.58, 0.68, 0.65, 0.028)
+  }
+  function movementCue(g: Game, name: EventName, hit: Hit) {
+    switch (name) {
       case 'brace':
         hit('knee-lock', 0.27, 0.91, 0.85, 0.39)
         break
@@ -321,6 +332,10 @@ export function mix(
         hit('crash', 0.057, 0.95, 0.71, 0.87)
         hit('iron', 0.16, 0.62, 0.9, 0.45, 0.085)
         break
+    }
+  }
+  function damageCue(name: EventName, hit: Hit, attack?: Foe['attack'], elite?: boolean) {
+    switch (name) {
       case 'slash':
         hit('scrape', 0.028, 0.48, 1.86, 0.22)
         break
@@ -361,6 +376,76 @@ export function mix(
         hit('crash', 0.04, 0.9, 0.82, 0.59)
         hit('iron', 0.18, 0.84, 0.78, 0.34)
         break
+    }
+  }
+  type Source = Game['player'] & Partial<Pick<Foe, 'kind' | 'elite' | 'attack'>>
+  function emit(g: Game, ...[name, point]: Parameters<Emit>) {
+    if (muted) return
+    const arrival = name === 'alert' && point === g.player ? g.run : undefined
+    const p: Source = arrival ? arrivalPoint(g, arrival) : point
+    const press = p.kind === 'press'
+    const priority = arrival || press || (p.elite && name === 'gib')
+    if (!priority && crowded(g, name, p)) return
+    playCue(g, name, p, arrival)
+  }
+  function playCue(g: Game, name: EventName, p: Source, arrival: Game['run']) {
+    const press = p.kind === 'press'
+    const confirmation = name === 'rank' || name === 'reward' || name === 'amp'
+    const hit = emitter(
+      g,
+      p,
+      confirmation ? rewards : effects,
+      press || arrival || name === 'alert' ? 0.68 : 0,
+    )
+    switch (name) {
+      case 'xp':
+      case 'rank':
+      case 'reward':
+      case 'amp':
+        return progressCue(name, hit, p === g.player)
+      case 'bolt':
+        hit('shot', 0.064, 0.36, 1.82, 0.19)
+        hit('iron', 1.64, 0.23, 1.38, 0.15, 0.043)
+        break
+      case 'arc':
+        hit('scrape', 0.028, 0.38, 2.32, 0.19)
+        hit('iron', 1.64, 0.38, 2.68, 0.11, 0.047)
+        hit('scrape', 0.028, 0.31, 1.84, 0.19, 0.103)
+        break
+      case 'pulse':
+        hit('crash', 0.041, 0.72, 0.58, 0.54)
+        hit('iron', 0.16, 0.39, 0.61, 0.52, 0.044)
+        break
+      case 'saw':
+        hit('scrape', 0.021, 0.44, 1.32, 0.21)
+        break
+      case 'steel':
+        hit('iron', 0.16, 0.62, 1.57, 0.32)
+        break
+      case 'alert':
+      case 'blast':
+        return threatCue(name, hit, press, arrival, g.run?.bossDown)
+      case 'shot':
+        return gunshot(g, hit)
+      case 'brace':
+      case 'step':
+      case 'jump':
+      case 'land':
+      case 'plant':
+      case 'dash':
+      case 'slide':
+      case 'ram':
+      case 'slam':
+        return movementCue(g, name, hit)
+      case 'slash':
+      case 'miss':
+      case 'fall':
+      case 'growl':
+      case 'windup':
+      case 'gib':
+      case 'blood':
+      case 'hurt':
+        return damageCue(name, hit, p.attack, p.elite)
       case 'lift':
       case 'power':
         if (name === 'power') {
@@ -391,6 +476,7 @@ export function mix(
   }
   return {
     ready,
+    levels,
     prepare,
     draft,
     start,
@@ -410,9 +496,11 @@ export function mix(
       backing.gain.setValueAtTime(1, ctx.currentTime)
       effects.disconnect()
       effects = ctx.createGain()
+      effects.gain.value = effectsLevel
       effects.connect(world)
       rewards.disconnect()
       rewards = ctx.createGain()
+      rewards.gain.value = effectsLevel
       rewards.connect(bus)
     },
     mute() {

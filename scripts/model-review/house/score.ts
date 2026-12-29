@@ -4,23 +4,31 @@ const beat = 60 / 144
 const breaker = beat * 64
 const finale = beat * 112
 
+function nearbyPressure(g: Game, previous: number) {
+  const range = previous >= 2 ? 18 : 14
+  const threshold = previous === 3 ? 3 : 5
+  let active = 0
+  for (const f of g.foes) {
+    if (!f.live || f.hp <= 0 || f.spawn > 0) continue
+    const dx = f.x - g.player.x,
+      dz = f.z - g.player.z
+    if (dx * dx + dz * dz > range * range && !f.charge) continue
+    active += f.elite ? 2 : 1
+    if (active >= threshold) return 3
+  }
+  return active ? 2 : 1
+}
+
 function intensity(g: Game, previous: number) {
   if (!g.hp || g.exit > 2.16) return 0
   if (g.exit || g.run?.bossDown) return 4
-  let active = 0
   if (g.run) {
     if (g.run.boss || g.run.redline > 0) return 3
-    const range = previous >= 2 ? 18 : 14
-    for (const f of g.foes) {
-      if (!f.live || f.hp <= 0 || f.spawn > 0) continue
-      const dx = f.x - g.player.x,
-        dz = f.z - g.player.z
-      if (dx * dx + dz * dz > range * range && !f.charge) continue
-      active += f.elite ? 2 : 1
-      if (active >= (previous === 3 ? 3 : 5)) return 3
-    }
-    return active || g.hit || g.hurt || g.run.dangers.some((d) => d.owner >= 0) ? 2 : 1
+    const pressure = nearbyPressure(g, previous)
+    if (pressure > 1) return pressure
+    return g.hit || g.hurt || g.run.dangers.some((d) => d.owner >= 0) ? 2 : 1
   }
+  let active = 0
   for (const f of g.foes) if (f.live && f.awake && f.hp > 0) active++
   if (active > 1) return 3
   return active || g.hit ? 2 : 1
@@ -82,28 +90,32 @@ export function score(ctx: BaseAudioContext, bus: AudioNode) {
     track = buffer
     play(0, origin, arena)
   }
+  function advanceSection(g: Game, now: number) {
+    const finish = g.run ? g.run.bossDown : g.exit
+    const fight = g.run ? g.run.boss : g.power
+    if (finish) {
+      if (section !== 2) play(2, now)
+    } else if (fight) {
+      const interval = g.run ? 4 * beat : beat
+      if (section === 0) play(1, origin + Math.ceil((now - origin) / interval) * interval)
+    } else if (g.run && section !== 0) {
+      origin = now
+      play(0, now, true)
+    }
+  }
+  function crossfade(layers: [GainNode, GainNode], target: number, now: number) {
+    const fighting = target >= 2 && target !== 4
+    const delay = fighting ? 0.06 : 0.32
+    layers[0].gain.setTargetAtTime(fighting ? 0 : 1, now, delay)
+    layers[1].gain.setTargetAtTime(fighting ? 1 : 0, now, delay)
+  }
   function update(g: Game) {
     if (section < 0) return
     const now = ctx.currentTime
     const target = intensity(g, level)
-    if (pair) {
-      if (target === level) return
-      const fighting = target >= 2 && target !== 4
-      const delay = fighting ? 0.06 : 0.32
-      pair[0].gain.setTargetAtTime(fighting ? 0 : 1, now, delay)
-      pair[1].gain.setTargetAtTime(fighting ? 1 : 0, now, delay)
-    } else if (g.run) {
-      if (g.run.bossDown && section !== 2) play(2, now)
-      else if (g.run.boss && !g.run.bossDown && section === 0) {
-        const bar = 4 * beat
-        play(1, origin + Math.ceil((now - origin) / bar) * bar)
-      } else if (!g.run.boss && !g.run.bossDown && section !== 0) {
-        origin = now
-        play(0, now, true)
-      }
-    } else if (g.exit && section !== 2) play(2, now)
-    else if (g.power && section === 0) play(1, origin + Math.ceil((now - origin) / beat) * beat)
+    if (!pair) advanceSection(g, now)
     if (target === level) return
+    if (pair) crossfade(pair, target, now)
     const response = target > level ? 0.065 : target === 0 ? 0.09 : 0.56
     tone.frequency.setTargetAtTime([800, 1150, 11500, 18800, 15500][target], now, response)
     const levels = g.run ? [0, 0.17, 0.36, 0.48, 0.52] : [0, 0.128, 0.43, 0.6, 0.52]
