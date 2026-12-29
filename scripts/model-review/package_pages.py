@@ -5,6 +5,8 @@ from pathlib import Path
 from re import fullmatch
 from zipfile import ZIP_DEFLATED, ZipFile
 
+from shared_skins import share_skins
+
 
 def versioned(name, raw):
     return f'{name}?v={sha256(raw).hexdigest()[:12]}'
@@ -45,6 +47,15 @@ for key, spec in catalog.items():
     filename = f'media/{key}{ext}'
     rack[key] = versioned(filename, raw)
     payloads[filename] = raw
+actors = {key: payloads[f'media/{key}.glb'] for key, spec in catalog.items()
+          if spec['path'].endswith('/stage.glb')}
+skins = share_skins(actors)
+for key, model in actors.items():
+    filename = f'media/{key}.glb'
+    rack[key] = versioned(filename, model)
+    payloads[filename] = model
+for name, data in skins.items():
+    payloads['media/' + name] = data
 bank, marker, tail = tail.partition(b';window.house=')
 embedded, seam, tail = tail.partition(b';</script>')
 if not marker or not seam:

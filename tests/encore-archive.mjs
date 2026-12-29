@@ -9,36 +9,32 @@ const assets = new Set(
 const media = JSON.parse(readFileSync('scripts/model-review/house/media.json', 'utf8'))
 for (const [id, file] of Object.entries(media))
   assets.add('stage/' + id + file.slice(file.lastIndexOf('.')))
-assets.add('game.js')
+for (const name of [
+  'game.js',
+  'index.html',
+  'House-Lights.html',
+  'Pit-Razor.glb',
+  'Dakka-Showcase.html',
+  'showcase.js',
+  'Black-Mass.glb',
+])
+  assets.add(name)
 const types = {
   js: 'text/javascript; charset=utf-8',
   html: 'text/html; charset=utf-8',
   png: 'image/png',
+  jpg: 'image/jpeg',
   wav: 'audio/wav',
   mp3: 'audio/mpeg',
   glb: 'model/gltf-binary',
 }
 
-export async function serveArchive(page, intercept = () => false) {
-  const origin = new URL(archiveRoot)
-  await page.route('**/*', (route) => {
-    const url = new URL(route.request().url())
-    const path = url.pathname.slice(origin.pathname.length) || 'index.html'
-    if (
-      url.origin !== origin.origin ||
-      !url.pathname.startsWith(origin.pathname) ||
-      (![
-        'index.html',
-        'House-Lights.html',
-        'Pit-Razor.glb',
-        'Dakka-Showcase.html',
-        'showcase.js',
-        'Black-Mass.glb',
-      ].includes(path) &&
-        !assets.has(path)) ||
-      intercept(path)
-    )
-      return route.abort()
+export function archiveReader() {
+  const skins = new Map()
+  return (path) => {
+    const shared = /^media\/skin-[0-9a-f]{20}\.jpg$/.test(path)
+    if (!assets.has(path) && !shared) return
+    if (skins.has(path)) return skins.get(path)
     const body = execFileSync(
       'python',
       [
@@ -49,9 +45,25 @@ export async function serveArchive(page, intercept = () => false) {
       ],
       { maxBuffer: 96 * 1024 * 1024, windowsHide: true },
     )
-    return route.fulfill({
-      body,
-      contentType: types[path.split('.').pop()],
-    })
+    const member = { body, contentType: types[path.split('.').pop()] }
+    if (shared) skins.set(path, member)
+    return member
+  }
+}
+
+export async function serveArchive(page, intercept = () => false) {
+  const origin = new URL(archiveRoot)
+  const read = archiveReader()
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.slice(origin.pathname.length) || 'index.html'
+    if (
+      url.origin !== origin.origin ||
+      !url.pathname.startsWith(origin.pathname) ||
+      intercept(path)
+    )
+      return route.abort()
+    const member = read(path)
+    return member ? route.fulfill(member) : route.abort()
   })
 }

@@ -25,7 +25,7 @@ class PagesWorkflow(unittest.TestCase):
             "Pit-Razor.glb", "Black-Mass.glb",
         }
         public = shared | {
-            "media/iron-2.glb", "media/riff.mp3",
+            "media/iron-2.glb", "media/riff.mp3", "media/skin-bfde284851adef091234.jpg",
             "game.js", "stage/model.glb", "stage/roadie.glb", "stage/cannon.glb", "stage/arch.png",
             "stage/canyon.png", "stage/crowd.png", "stage/panels.png", "stage/material.png",
             "stage/riff.mp3", "stage/boots.mp3", "stage/shot.wav", "stage/crash.wav",
@@ -33,6 +33,8 @@ class PagesWorkflow(unittest.TestCase):
         }
         private = {
             "qa/model.glb", "media/design.png", "media/private/file.glb", "source.zip",
+            "media/concept.jpg", "media/skin-bfde284851adef09123.jpg", "media/skin-reference.jpg",
+            "media/skin-bfde284851adef091234.jpg.js", "media/refs/skin-bfde284851adef091234.jpg",
             "stage/debug.glb", "stage/concept.png", "stage/boots.wav", "stage/test.js",
             "test.js", "stage/reference.mp3",
         }

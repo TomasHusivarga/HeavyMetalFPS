@@ -1,6 +1,8 @@
 import re
 from hashlib import sha256
+from json import loads
 from pathlib import Path
+from struct import unpack_from
 from unittest import TestCase, main
 from zipfile import ZipFile
 
@@ -9,6 +11,30 @@ OUT = ROOT / "outputs"
 
 
 class SurvivalPackage(TestCase):
+    def test_six_enemies_reference_one_copy_of_each_shared_finish(self):
+        catalog = loads((ROOT / "scripts/model-review/tour/catalog.json").read_text("utf-8"))
+        with ZipFile(OUT / "showcase.zip") as archive:
+            skins = {name for name in archive.namelist() if name.endswith(".jpg")}
+            users = {name: set() for name in skins}
+            sources = 0
+            packed = sum(archive.getinfo(name).file_size for name in skins)
+            for key, spec in catalog.items():
+                if not spec["path"].endswith("/stage.glb"):
+                    continue
+                model = archive.read(f"media/{key}.glb")
+                packed += len(model)
+                sources += (OUT / spec["path"]).stat().st_size
+                size = unpack_from("<I", model, 12)[0]
+                images = loads(model[20:20 + size])["images"]
+                for image in images:
+                    if "uri" in image:
+                        name = "media/" + image["uri"]
+                        self.assertIn(name, skins)
+                        users[name].add(key)
+            self.assertEqual(len(skins), 12)
+            self.assertTrue(all(len(keys) >= 2 for keys in users.values()))
+            self.assertGreater(sources - packed, 8_500_000)
+
     def test_game_preloads_the_shared_cannon_before_startup(self):
         with ZipFile(OUT / "showcase.zip") as archive:
             shell = archive.read("index.html")
@@ -46,7 +72,10 @@ class SurvivalPackage(TestCase):
             self.assertIn(b"Babylon.js", archive.read("game.js"))
             self.assertNotIn(b"data:model/gltf-binary;base64,", shell)
             for path in archive.namelist():
-                if path == "game.js" or path.startswith(("stage/", "media/")):
+                if path.endswith(".jpg"):
+                    digest = sha256(archive.read(path)).hexdigest()[:20]
+                    self.assertEqual(path, f"media/skin-{digest}.jpg")
+                elif path == "game.js" or path.startswith(("stage/", "media/")):
                     digest = sha256(archive.read(path)).hexdigest()[:12]
                     self.assertIn(f"{path}?v={digest}".encode(), shell, path)
             urls = re.findall(rb'(?:media|stage)/[\w-]+\.\w+\?v=[0-9a-f]{12}', shell)
