@@ -29,6 +29,9 @@ canvas, #hud, #veil, #damage, #echo {
   outline: 0;
 }
 [hidden] { display: none !important }
+body > canvas { background: #100e10 }
+#hud[hidden][inert] { display: block !important; z-index: -1 }
+#hud[inert] #damage { opacity: .5 !important }
 #hud {
   pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 53%, #06040880);

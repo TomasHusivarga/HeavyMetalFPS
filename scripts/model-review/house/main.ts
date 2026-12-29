@@ -308,15 +308,22 @@ function changeTrack(next: Mode) {
   meter.value = 1
   restart.hidden = true
   nav.select(mode)
-  start().catch((e) => {
-    loading.hidden = true
-    button.disabled = false
-    button.textContent = 'Retry'
-    button.onclick = () => changeTrack(next)
-    find('story').textContent = 'The stage failed to load. Retry or switch modes.'
-    nav.ready()
-    console.error(e)
-  })
+  // Rasterize the instruments behind the canvas before combat starts.
+  instrumentsView(g)
+  hud.inert = true
+  start()
+    .catch((e) => {
+      loading.hidden = true
+      button.disabled = false
+      button.textContent = 'Retry'
+      button.onclick = () => changeTrack(next)
+      find('story').textContent = 'The stage failed to load. Retry or switch modes.'
+      nav.ready()
+      console.error(e)
+    })
+    .finally(() => {
+      hud.inert = false
+    })
 }
 async function start() {
   window.onresize = () => {

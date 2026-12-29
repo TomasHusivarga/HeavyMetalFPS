@@ -36,6 +36,7 @@ async function opening({ draws, warmupMs, sampleMs }) {
   const draft = document.getElementById('draft')
   const hud = document.getElementById('hud')
   const upgrades = []
+  const stalls = []
 
   function snapshot() {
     return {
@@ -45,9 +46,10 @@ async function opening({ draws, warmupMs, sampleMs }) {
       heapBytes: performance.memory?.usedJSHeapSize ?? null,
     }
   }
-  async function frame() {
+  async function frame(previous) {
     await new Promise(requestAnimationFrame)
-    if (draft.open) {
+    const picking = draft.open
+    if (picking) {
       const card =
         document.querySelector('#cards [data-card="driver"]') ??
         document.querySelector('#cards button')
@@ -56,7 +58,19 @@ async function opening({ draws, warmupMs, sampleMs }) {
     }
     if (hud.hidden || document.pointerLockElement !== canvas || document.hidden)
       throw new Error(`Survival interrupted: ${JSON.stringify(snapshot())}`)
-    return performance.now()
+    const now = performance.now()
+    if (now - previous > 50) {
+      const { clock, hp, kills } = snapshot()
+      stalls.push({
+        atMs: Math.round(previous - clicked),
+        frameMs: Math.round(now - previous),
+        phase: picking ? 'upgrade' : previous - clicked < warmupMs ? 'opening' : 'active',
+        clock,
+        hp,
+        kills,
+      })
+    }
+    return now
   }
 
   const elapsed = []
@@ -64,15 +78,15 @@ async function opening({ draws, warmupMs, sampleMs }) {
   const submittedTriangles = []
   const clicked = performance.now()
   document.getElementById('play').click()
-  const first = await frame()
+  const first = await frame(clicked)
   let now = first
-  while (now - first < warmupMs) now = await frame()
+  while (now - first < warmupMs) now = await frame(now)
   const start = now
   const before = snapshot()
   while (now - start < sampleMs) {
     if (draws) window.takeDraws()
     const previous = now
-    now = await frame()
+    now = await frame(previous)
     elapsed.push(now - previous)
     if (draws) {
       const { calls, triangles } = window.takeDraws()
@@ -87,6 +101,7 @@ async function opening({ draws, warmupMs, sampleMs }) {
     warmupMs: Math.round(start - first),
     before,
     after: snapshot(),
+    stalls,
     upgrades,
     elapsed,
     drawCalls,

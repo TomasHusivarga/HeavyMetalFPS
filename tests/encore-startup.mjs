@@ -43,6 +43,7 @@ try {
       .then((s) => s.includes('failed to load')),
   )
   await snap('retry-model')
+  assert.ok(await page.locator('#hud').isHidden())
   const pending = events.filter((path) => audio.test(path))
   assert.ok(pending.some((path) => path.endsWith('/shot.wav')))
   assert.equal(waiting, pending.length)
@@ -51,6 +52,7 @@ try {
     retry.click(),
   ])
   await page.locator('#loading').waitFor()
+  assert.ok(await page.locator('#hud').evaluate((hud) => hud.inert && hud.hidden))
   await snap('loading')
   assert.deepEqual(
     events.filter((path) => audio.test(path)),
@@ -64,6 +66,7 @@ try {
   await retry.click()
   await page.locator('#play:enabled').waitFor({ timeout: 120000 })
   assert.equal(await button.textContent(), 'Start run')
+  assert.ok(await page.locator('#hud').isHidden())
   for (const path of pending) {
     const count = events.filter((request) => request === path).length
     assert.equal(count, path.endsWith('/shot.wav') ? 2 : 1, path)
@@ -73,6 +76,8 @@ try {
   assert.ok(await page.locator('#options').isEnabled())
   await button.click()
   await page.locator('#run-hud').waitFor()
+  assert.ok(await page.locator('#hud').evaluate((hud) => !hud.inert && !hud.hidden))
+  assert.equal(await page.locator('#damage').evaluate((el) => getComputedStyle(el).opacity), '0')
   await page.waitForFunction(() => document.getElementById('run-clock').textContent === '7:59')
   await snap('started')
   assert.deepEqual(errors, [])
