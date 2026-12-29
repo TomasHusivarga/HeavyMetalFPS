@@ -6,6 +6,7 @@ import { type Ironworks, ironworks, type Vec } from './castings'
 import { weatherRock } from './geology'
 import { headworks } from './headworks'
 import { districts, terrain } from './land'
+import { reliquary } from './reliquary'
 import { buildings, gates, type House, type Solid } from './venues'
 
 export const faceOf = (n: number) => -(n - 1) * Math.PI * 0.5
@@ -421,6 +422,7 @@ export function outerWall(k: Ironworks, s: Finishes, b: Solid) {
   const side = w > d
   const stone = b.zone === 4 ? s.rock : b.zone === 2 ? s.pale : b.zone === 3 ? s.cargo : s.steel
   if (kind === 'pier') {
+    if (b.zone === 4 && w > 2 && d > 2) return reliquary(k, s, b)
     box(s.chain, 0, h * 0.5, 0, w - 0.1, h, d - 0.1, '#71666a')
     box(s.bronze, 0, 0.62, 0, w + 0.18, 1.24, d + 0.18)
     for (const a of [-1, 1])
