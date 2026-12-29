@@ -1,5 +1,13 @@
 # AI Game Lab
 
+## Forged in the Pit release · 2026-12-29
+
+[Forged in the Pit](https://tomashusivarga.github.io/HeavyMetalFPS/) went live in place from `35a6ce9` via [Pages run 52464382245](https://github.com/TomasHusivarga/HeavyMetalFPS/actions/runs/52464382245). The retained archive `outputs/releases/showcase-35a6ce9.zip` matches release asset 963275005 by SHA-256 `f0ade4541b55cd5737abcdb74812f6ad1fc8a27b540694fbb319a1b5dddea8c8`. All 63 files on the website matched the package, 189,825,077 bytes uncompressed.
+
+All nine muted website checks passed, including the first encounter and restart, old bookmark and Armory, House Lights, model showcase, shotgun, exploration, four Lite vaults and amps, a 12-wave run and a performance sample. On Loud, seed 123 with Stud Driver, the browser cleared in 59,352 ticks with 1,182 kills, 370 by hand, 131 HP and level 24. Local Standard and Lite runs matched. Local checks also exercised two Encores, startup interruptions, bindings, sound events, suit and Workshop, the Pit Razor duel and mouse capture recovery.
+
+At 1920 × 1080 on this RTX 5070 the live opening sample averaged 59.87 FPS over 15 seconds, p95 18.6 ms and one 61 ms upgrade frame. A separate local 12-second real-time sample during the second Encore recorded 60 FPS, p95 and worst frame 16.8 ms, 769.5 draws and 1.80 million submitted triangles on average. These are automated samples on one machine. Hands-on control, listening and broader hardware coverage remain open. See `outputs/qa/encore/live-play`, `live-lite-circuits` and `live-play-double`.
+
 ## Forged in the Pit candidate · 2026-12-29
 
 The Pit has a cast iron arch with heated vents, moving speaker cones and pennants. District machinery turns under power. The amp grilles and dials track progress and each vault has its own working lights. Normal, elite and boss entrances open from the floor and fold back as the enemies become vulnerable. Beating the Last Press drops the escorts, stops attacks and leaves its burnt-out body on the ground through the results screen. See `outputs/qa/encore/charges`, `molten3`, `bossfall3` and `package-play-double` for standard and lightweight checks. Reduced motion can be enabled during a set.
