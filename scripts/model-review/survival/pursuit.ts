@@ -1,7 +1,7 @@
 import { chase, clear, distance, move, point } from '../house/map.ts'
 import { cleaver } from '../house/razor-action.ts'
 import type { Emit, Foe, Session } from '../house/rules.ts'
-import { burst, explode, hit, hurt } from './damage.ts'
+import { burst, type Contact, explode, hit, hurt } from './damage.ts'
 import { bombard, pressPhaseRange, shootFan, stomp } from './hazards.ts'
 import { local, terrain } from './land.ts'
 import { halfWidth, laneReach, reach, rushDuration, rushLength } from './lane.ts'
@@ -250,6 +250,27 @@ function walk(g: Session, f: Foe, radius: number, d: number, dt: number) {
   f.speed = actual / dt
   if (f.speed < 0.24 && sidestep && f.delay >= 0.15) f.arm *= -1
 }
+const slamSpeed = 8
+function wallStrike(g: Session, f: Foe, acrossX: boolean, emit: Emit) {
+  if (f.hp > 0) {
+    if (!f.rammed || tank(f.kind) || f.elite) return
+    hit(g, f, f.hp, 'rush', emit)
+    emit('slam', f, levelY(f))
+    return
+  }
+  const speed = acrossX ? f.push.x : f.push.z
+  if (Math.abs(speed) < slamSpeed || f.killer === 'support' || f.killer === 'blast') return
+  const dx = acrossX ? Math.sign(speed) : 0
+  const dz = acrossX ? 0 : Math.sign(speed)
+  const y = levelY(f)
+  // The movement hull also stops at low cover and outside corners.
+  const reach = cast[f.kind].r + 0.01
+  const dist = g.run.field.trace(f, dx, dz, reach, 0, y)
+  if (dist >= reach) return
+  const p: Contact = { x: f.x + dx * dist, z: f.z + dz * dist, dx, dz, slope: 0, side: 0 }
+  emit('slam', p, y)
+}
+
 function body(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
   const d = distance(g.player, f)
   const drive = g.motion.drive
@@ -269,11 +290,10 @@ function body(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
     const x = f.x,
       z = f.z
     move(f, f.push.x * dt, f.push.z * dt, radius, true)
-    const blocked = Math.abs(f.x - x - f.push.x * dt) + Math.abs(f.z - z - f.push.z * dt) > 0.00001
-    if (blocked && f.rammed && f.hp > 0 && !tank(f.kind) && !f.elite) {
-      hit(g, f, f.hp, 'rush', emit)
-      emit('slam', f, levelY(f))
-    }
+    const clippedX = Math.abs(f.x - x - f.push.x * dt)
+    const clippedZ = Math.abs(f.z - z - f.push.z * dt)
+    const blocked = clippedX + clippedZ > 0.00001
+    if (blocked) wallStrike(g, f, clippedX > clippedZ, emit)
     const fade = blocked || Math.hypot(f.push.x, f.push.z) < 0.1 ? 0 : Math.exp(-5 * dt)
     f.push.x *= fade
     f.push.z *= fade
