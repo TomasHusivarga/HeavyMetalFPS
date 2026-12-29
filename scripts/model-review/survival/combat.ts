@@ -21,7 +21,7 @@ function dashEffects(g: Session, emit: Emit) {
     if (f.live && f.hp > 0 && f.kind !== 'press' && distance(g.player, f) < 9) f.chill = 2.2
 }
 
-export function fight(g: Session, i: Input, dt: number, emit: Emit) {
+export function fight(g: Session, i: Input, startedRush: boolean, dt: number, emit: Emit) {
   const r = g.run
   for (const key of [
     'feedback',
@@ -52,7 +52,7 @@ export function fight(g: Session, i: Input, dt: number, emit: Emit) {
     return
   }
   direct(g, dt, emit)
-  if (i.dodge && g.motion.dash > 0) dashEffects(g, emit)
+  if (startedRush) dashEffects(g, emit)
   support(g, dt, emit)
   if (r.bossDown) return
   pursuit(g, dt, emit)

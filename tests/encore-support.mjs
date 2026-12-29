@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newGame } from '../scripts/model-review/house/rules.ts'
+import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 import { createRun } from '../scripts/model-review/survival/run.ts'
 import { bladePoint, support } from '../scripts/model-review/survival/weapons.ts'
 
@@ -12,6 +12,28 @@ function ready(starter) {
   g.run.cooldown[starter] = g.run.cooldown.napalm = 0
   return g
 }
+
+test('Aftershock fires once per rush, even with repeated taps before the suit recharges', () => {
+  const g = newGame('jaw', createRun({ starter: 'quake', seed: 123 }))
+  g.run.rank.quake = 4
+  g.run.cooldown.quake = 2
+  const kiln = g.foes.find((f) => f.kind === 'kiln')
+  Object.assign(kiln, { live: true, x: 5, z: 27, hp: 350, max: 350 })
+  const cues = []
+  function tick(dodge) {
+    step(g, { ...neutral, dodge }, dt, (cue) => {
+      if (cue === 'dash' || cue === 'pulse') cues.push(cue)
+    })
+  }
+  for (let i = 0; i < 20; i++) tick(i === 0 || i === 10)
+  assert.deepEqual(cues, ['dash', 'pulse'])
+  assert.equal(kiln.hp, 223)
+  for (let i = 20; i < 145; i++) tick(i === 80)
+  assert.deepEqual(cues, ['dash', 'pulse'])
+  tick(true)
+  assert.deepEqual(cues, ['dash', 'pulse', 'dash', 'pulse'])
+  assert.equal(kiln.hp, 96)
+})
 
 test('Meat Grinder keeps both rings moving smoothly and cuts a target as the inner ring completes a turn', () => {
   const g = newGame('jaw', createRun({ starter: 'saw' }))
