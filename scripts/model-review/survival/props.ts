@@ -1,4 +1,5 @@
 import type { Ironworks, Vec } from './castings'
+import { engine } from './dynamos'
 import { type Finishes, faceOf, outerWall, zoneLight } from './forges'
 import { gatepost } from './gateposts'
 import { crags } from './geology'
@@ -218,35 +219,6 @@ function girder({ k, s, w, h, d, accent, zone }: Piece) {
   pipe(s.steel, [0, h - top * 0.23, 0], [0, h, 0], w * 0.46, 0.05, '#ffffff', 12)
 }
 
-function engine({ k, s, w, h, d, zone, accent }: Piece, hot: boolean) {
-  const { box, pipe } = k
-  box(s.chain, 0, h * 0.5, 0, w, h, d, soot)
-  const c = zone === 3 ? '#577967' : hot ? '#974f38' : '#968570'
-  for (const side of [-1, 1]) {
-    const z = d * side * 0.5
-    box(s.cargo, 0, h * 0.5, z, w * 0.94, h * 0.84, 0.09, c)
-    box(s.coal, 0, h * 0.53, z + side * 0.05, w * 0.77, h * 0.6, 0.08)
-    box(s.lamp, 0, h * 0.52, z + side * 0.1, w * 0.62, h * (hot ? 0.35 : 0.16), 0.08, accent)
-    for (let j = -4; j <= 4; j++)
-      box(s.steel, j * w * 0.082, h * 0.53, z + side * 0.17, 0.17, h * 0.65, 0.16, '#98897a')
-    for (const b of [-1, 1]) {
-      const x = side * w * 0.46
-      pipe(s.bronze, [x, 0, d * 0.42 * b], [x, h, d * 0.42 * b], 0.23, 0.23, lip)
-    }
-    for (let i = 0; i < 4; i++)
-      box(s.steel, w * 0.496 * side, h * (0.26 + i * 0.17), 0, 0.19, h * 0.095, d * 0.71)
-  }
-  box(s.steel, 0, h - 0.32, 0, w + 0.09, 0.66, d + 0.12)
-  if (hot)
-    for (let i = -1; i <= 1; i++)
-      pipe(
-        s.chain,
-        [i * w * 0.29, h, 0],
-        [i * w * 0.29, h + 1.6 - Math.abs(i) * 0.54, 0],
-        0.57,
-        0.45,
-      )
-}
 function trailer({ k, s, w, h, d, zone, accent }: Piece) {
   const { box, pipe } = k,
     tint = ['#c67754', '#b95839', '#84adc1', '#6a8a73', '#a65153'][zone]
