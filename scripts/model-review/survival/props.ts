@@ -1,5 +1,5 @@
 import type { Scene } from '@babylonjs/core'
-import { backstage, powerTrailer } from './backstage'
+import { backstage, powerTrailer, tourWheel } from './backstage'
 import { type Driver, drivers } from './cabinets'
 import type { Ironworks, Vec } from './castings'
 import { engine } from './dynamos'
@@ -235,6 +235,22 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece, power: boolean) {
   const deck = 1.78 + Math.max(axleGround(-1), axleGround(1)),
     rise = h - deck,
     mid = deck + rise * 0.5
+  function fitWheel(x: number, a: number, axle: number, z: number) {
+    if (pit) return tourWheel(k, s, a, axle, z)
+    const wheel = (
+      m: typeof s.coal,
+      start: number,
+      stop: number,
+      r: number,
+      top: number,
+      tint: string,
+      n = 12,
+    ) => pipe(m, [x - a * start, axle, z], [x - a * stop, axle, z], r, top, tint, n)
+    wheel(s.coal, 0.69, 0.095, 0.825, 0.8, '#ffffff')
+    wheel(s.steel, 0.12, 0.055, 0.55, 0.49, iron, 10)
+    wheel(s.chain, 0.065, 0.037, 0.39, 0.35, soot, 8)
+    wheel(s.bronze, 0.04, 0.004, 0.22, 0.16, lip, 6)
+  }
   function grille(x: number, a: number) {
     box(s.coal, x - a * 0.13, mid, 0, 0.1, rise * 0.62, d * 0.38)
     box(s.grate, x - a * 0.085, mid, 0, 0.04, rise * 0.54, d * 0.35, '#9d9688')
@@ -300,21 +316,7 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece, power: boolean) {
       const z = d * 0.342 * b
       if (!pit) bracePanel(x, a, b)
       box(s.steel, x - a * 0.33, ground + 1.69, z, 0.65, 0.16, 3.54, iron)
-      for (const off of [-0.85, 0.85]) {
-        const wheel = (
-          m: typeof s.coal,
-          start: number,
-          stop: number,
-          r: number,
-          top: number,
-          tint: string,
-          n = 12,
-        ) => pipe(m, [x - a * start, axle, z + off], [x - a * stop, axle, z + off], r, top, tint, n)
-        wheel(s.coal, 0.69, 0.095, 0.825, 0.8, '#ffffff')
-        wheel(s.steel, 0.12, 0.055, 0.55, 0.49, iron, 10)
-        wheel(s.chain, 0.065, 0.037, 0.39, 0.35, soot, 8)
-        wheel(s.bronze, 0.04, 0.004, 0.22, 0.16, lip, 6)
-      }
+      for (const off of [-0.85, 0.85]) fitWheel(x, a, axle, z + off)
       box(s.chain, b * w * 0.26, mid, end - a * 0.16, w * 0.43, rise - 0.46, 0.14)
       box(shell, b * w * 0.26, mid, end - a * 0.094, w * 0.39, rise - 0.64, 0.12, tint)
       box(s.steel, b * 0.61, mid, end - a * 0.064, 0.125, rise - 0.32, 0.12, iron)

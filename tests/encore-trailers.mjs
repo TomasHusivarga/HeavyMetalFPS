@@ -39,8 +39,37 @@ function checkWheels(meshes, b, s, finishes) {
     }
   }
   for (const side of [-1, 1]) {
-    for (const z of [-6.32, -4.62, 4.62, 6.32])
+    const facing = (a, b, c) => Vector3.Cross(b.subtract(a), c.subtract(a)).x * side > 0
+    for (const z of [-6.322, -4.622, 4.622, 6.322]) {
       assert.ok(profile.some(([x, p]) => x * side > 2 && Math.abs(p - z) < 0.05))
+      const surface = (radius, angle = 0) => {
+        const ray = new Ray(
+          new Vector3(
+            b.x + side * 4,
+            b.y + 0.77 + radius * Math.sin(angle),
+            b.z + z + radius * Math.cos(angle),
+          ),
+          new Vector3(-side, 0, 0),
+          1.22,
+        )
+        return meshes
+          .map((mesh) => mesh.intersects(ray, false, facing))
+          .filter((hit) => hit.hit)
+          .sort((a, b) => a.distance - b.distance)[0]
+      }
+      const lip = surface(0.48)
+      assert.equal(lip.pickedMesh.material.name, 'steel')
+      assert.ok(surface(0.78).distance > surface(0.65).distance + 0.03, 'rounded shoulder')
+      const dish = surface(0.29, Math.PI / 6)
+      assert.equal(dish.pickedMesh.material.name, 'chain')
+      assert.ok(dish.distance > lip.distance + 0.06, 'recessed wheel dish')
+      assert.equal(surface(0).pickedMesh.material.name, 'steel')
+      for (let i = 0; i < 6; i++) {
+        const lug = surface(0.285, (i * Math.PI) / 3)
+        assert.equal(lug.pickedMesh.material.name, 'bronze')
+        assert.ok(lug.distance < 1.09)
+      }
+    }
   }
 }
 function checkBacking(meshes, b, side) {
@@ -105,10 +134,11 @@ test('Pit trucks retain wheeled cover and distinct machinery on both approaches'
   const batches = k.finish('Pit')
   for (const b of trucks) {
     const meshes = batches.filter((m) => m.name.startsWith(`Pit ${Math.floor(b.x / 48)}:-1:`))
-    assert.ok(meshes.length > 0 && meshes.length <= finishes.length)
+    assert.equal(meshes.length, 6)
     const triangles = meshes.reduce((sum, m) => sum + m.getTotalIndices() / 3, 0)
     t.diagnostic(`${b.x} m: ${triangles} triangles in ${meshes.length} batches`)
-    assert.ok(triangles <= 4000)
+    const original = b.x < 0 ? 3908 : 3564
+    assert.ok(triangles <= original + 2000)
     checkWheels(meshes, b, s, finishes)
     for (const side of [-1, 1]) {
       checkBacking(meshes, b, side)

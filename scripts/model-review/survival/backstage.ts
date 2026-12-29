@@ -9,6 +9,39 @@ const chrome = '#ece0cf'
 const copper = '#ffa270'
 const enamel = '#ffb133'
 
+export function tourWheel(k: Ironworks, s: Finishes, side: number, axle: number, z: number) {
+  const { pipe, quad } = k
+  const center = (depth: number): Vec => [side * (3 - depth), axle, z]
+  const radial = (depth: number, radius: number, angle: number): Vec => [
+    side * (3 - depth),
+    axle - radius * Math.sin(angle),
+    z + side * radius * Math.cos(angle),
+  ]
+  const segments = 16
+  pipe(s.coal, center(0.69), center(0.19), 0.825, 0.825, '#b7bfc6', segments)
+  pipe(s.coal, center(0.19), center(0.082), 0.825, 0.73, '#ffffff', segments, false)
+  const ring = (depth: number, r: number) => (i: number) =>
+    radial(depth, r, (i * 2 * Math.PI) / segments)
+  const wall = ring(0.082, 0.73),
+    rim = ring(0.065, 0.54),
+    lip = ring(0.033, 0.435),
+    dish = ring(0.185, 0.165)
+  const uv = ([, y, p]: Vec): [number, number] => [0.58 + (p - z) * 0.23, 0.25 + (y - axle) * 0.23]
+  const band = (m: Finishes['chain'], a: Vec, b: Vec, c: Vec, d: Vec, ink: string, light: number) =>
+    quad(m, a, b, c, d, ink, 1, 1, light, [uv(a), uv(b), uv(c), uv(d)])
+  for (let i = 0; i < segments; i++) {
+    const j = i + 1
+    band(s.coal, wall(i), wall(j), rim(j), rim(i), '#e3e1dd', 1.68)
+    band(s.steel, rim(i), rim(j), lip(j), lip(i), chrome, 0.68)
+    band(s.chain, lip(i), lip(j), dish(j), dish(i), '#775f57', 1.45)
+  }
+  pipe(s.steel, center(0.19), center(0.004), 0.195, 0.125, chrome, 8)
+  for (let i = 0; i < 6; i++) {
+    const lug = (depth: number) => radial(depth, 0.285, (i * Math.PI) / 3)
+    pipe(s.bronze, lug(0.16), lug(0.045), 0.059, 0.049, chrome, 6)
+  }
+}
+
 function hoist(k: Ironworks, s: Finishes, a: number) {
   const { pipe, cable, box, quad } = k
   const point = (z: number, y: number, depth: number): Vec => [a * (3 - depth), y, z]
