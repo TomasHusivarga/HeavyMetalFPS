@@ -20,14 +20,26 @@ export function mortarTime(g: Game) {
 }
 
 export function rushPrompt() {
-  const prompts = new WeakMap<Game, boolean>()
+  const prompts = new WeakMap<Game, { shown: number; since?: number; dodging: boolean }>()
   return (g: Game, danger: boolean) => {
     const m = g.motion
-    if (!danger || g.feet || m.recharge || m.dash || m.slide || m.sliding) {
-      if (prompts.get(g)) prompts.set(g, false)
-      return false
+    let prompt = prompts.get(g)
+    if (prompt) {
+      if (prompt.since !== undefined) {
+        prompt.shown += g.time - prompt.since
+        prompt.dodging = m.dash > 0 || m.dashed
+        prompt.since = undefined
+      }
+      if (!m.dash && !m.dashed) prompt.dodging = false
+      if (prompt.dodging && !danger) prompt.shown = warningSeconds
     }
-    if (!prompts.has(g)) prompts.set(g, true)
-    return prompts.get(g) === true
+    if (!danger || g.feet || m.recharge || m.dash || m.slide || m.sliding) return false
+    if (!prompt) {
+      prompt = { shown: 0, dodging: false }
+      prompts.set(g, prompt)
+    }
+    if (prompt.shown >= warningSeconds) return false
+    prompt.since = g.time
+    return true
   }
 }

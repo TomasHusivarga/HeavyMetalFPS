@@ -8,9 +8,15 @@ import { tell } from './rewards.ts'
 import { type Attack, cast, enemyName, levelY, tank } from './roster.ts'
 import { caches } from './venues.ts'
 
+const jumpTaught = new WeakSet<Session>()
+
 function wind(g: Session, f: Foe, attack: Attack, duration: number, emit: Emit) {
   f.attack = attack
   f.wind = f.charge = duration
+  if (attack === 'smash' && !jumpTaught.has(g)) {
+    jumpTaught.add(g)
+    tell(g, 'Shockwave   /   Jump the ring', 1.45)
+  }
   const v = g.motion.velocity
   const lead =
     attack === 'hook'
@@ -355,11 +361,7 @@ function pressTransition(g: Session, f: Foe, d: number, dt: number, emit: Emit) 
   f.stage++
   f.recovery = 0
   wind(g, f, f.stage === 1 ? 'salvo' : 'smash', 1.26, emit)
-  tell(
-    g,
-    f.stage === 1 ? 'Pressure surge   /   Keep moving' : 'Shockwave   /   Jump the ring',
-    1.45,
-  )
+  if (f.stage === 1) tell(g, 'Pressure surge   /   Keep moving', 1.45)
   emit('alert', f)
   return true
 }

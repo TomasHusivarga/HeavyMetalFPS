@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { newGame } from '../scripts/model-review/house/rules.ts'
+import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
 import { bombard, hazards } from '../scripts/model-review/survival/hazards.ts'
 import { createRun } from '../scripts/model-review/survival/run.ts'
 import { gates } from '../scripts/model-review/survival/venues.ts'
@@ -81,7 +81,7 @@ test('Show the earliest exposed hit after protection expires, ignoring friendly 
   assert.equal(mortarTime(g), 0)
 })
 
-test('Rush hint waits for readiness, lasts one exposure and resets on restart', () => {
+test('Rush hint counts one second of visible game time across grazes and resets on restart', () => {
   const hint = rushPrompt()
   const g = salvo()
   g.motion.recharge = 0.1
@@ -91,8 +91,82 @@ test('Rush hint waits for readiness, lasts one exposure and resets on restart', 
   assert.equal(hint(g, true), false)
   g.feet = 0
   assert.equal(hint(g, true), true)
+  g.time += 0.125
   assert.equal(hint(g, true), true)
   assert.equal(hint(g, false), false)
+  g.time += 5
+  assert.equal(hint(g, true), true)
+  for (let frame = 0; frame < 120; frame++) assert.equal(hint(g, true), true)
+  g.time += 0.75
+  assert.equal(hint(g, true), true)
+  g.time += 0.125
   assert.equal(hint(g, true), false)
   assert.equal(hint(salvo(), true), true)
+})
+
+test('A Rush that leaves the player exposed does not retire the hint', () => {
+  const g = salvo()
+  const hint = rushPrompt()
+  g.run.dangers[0].age = 0.25
+  assert.equal(hint(g, mortarTime(g) > 0), true)
+  step(g, { ...neutral, dodge: true }, 1 / 60, silent)
+  assert.ok(mortarTime(g))
+  assert.equal(hint(g, true), false)
+  for (let i = 0; i < 80; i++) step(g, neutral, 1 / 60, silent)
+  assert.ok(g.hp < 100)
+  assert.equal(hint(g, true), true)
+})
+
+test('Using Rush during a warning retires the hint even when immunity hides the danger', () => {
+  const g = salvo()
+  const hint = rushPrompt()
+  g.run.dangers[0].age = 1.15
+  assert.equal(hint(g, mortarTime(g) > 0), true)
+  step(g, { ...neutral, dodge: true }, 1 / 60, silent)
+  assert.ok(g.motion.dash)
+  assert.equal(mortarTime(g), 0)
+  assert.equal(hint(g, false), false)
+  for (let i = 0; i < 80; i++) step(g, neutral, 1 / 60, silent)
+  assert.equal(g.hp, 100)
+  assert.equal(g.motion.recharge, 0)
+  assert.equal(hint(g, true), false)
+})
+
+test('The first close or phase smash teaches the jump during windup, once per run', () => {
+  for (const phase of [false, true]) {
+    const g = newGame('jaw', createRun())
+    Object.assign(g.run, { boss: true, pack: 9, spawnTimer: 30 })
+    g.run.cooldown.driver = 30
+    const press = g.foes.at(-1)
+    Object.assign(press, {
+      live: true,
+      awake: true,
+      x: 0,
+      z: phase ? -9 : 22,
+      max: 6000,
+      hp: phase ? 1500 : 6000,
+      stage: phase ? 1 : 0,
+    })
+    const tick = () => step(g, neutral, 1 / 60, silent)
+    if (phase) {
+      tick()
+      assert.doesNotMatch(g.notice, /jump/i)
+      press.z = 12
+    }
+    tick()
+    assert.equal(press.attack, 'smash')
+    assert.ok(press.charge >= 0.9)
+    assert.match(g.notice, /jump the ring/i)
+    assert.ok(g.message >= press.charge)
+    assert.equal(g.run.dangers.length, 0)
+    for (let i = 0; i < 90 && press.charge; i++) tick()
+    assert.ok(g.run.dangers.some((d) => d.kind === 'wave'))
+    press.z = 22
+    press.recovery = 0
+    g.message = 0
+    tick()
+    assert.equal(press.attack, 'smash')
+    assert.ok(press.charge)
+    assert.equal(g.message, 0)
+  }
 })
