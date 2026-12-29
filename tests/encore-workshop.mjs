@@ -49,6 +49,26 @@ async function size(width, height) {
     content: e.scrollWidth,
   }))
   assert.ok(content <= available + 1, 'Dialog overflows at ' + width + '×' + height)
+  const clipped = await el('bench').evaluate((panel) =>
+    [...panel.querySelectorAll('#inventory button, #item-effect, #fit-item, #turntable canvas')]
+      .filter((node) => !node.clientWidth || node.scrollWidth > node.clientWidth + 1)
+      .map((node) => node.dataset.item || node.id || node.tagName),
+  )
+  assert.deepEqual(clipped, [], `Workshop controls overflow at ${width}×${height}`)
+}
+async function checkRotation(canvas) {
+  await canvas.focus()
+  await page.keyboard.press('Home')
+  const initial = await canvas.screenshot()
+  for (const key of ['ArrowUp', 'ArrowDown']) {
+    for (let step = 0; step < 12; step++) await page.keyboard.press(key)
+    const limit = await canvas.screenshot()
+    assert.ok(!limit.equals(initial), `${key} should tilt the preview`)
+    await page.keyboard.press(key)
+    assert.ok(limit.equals(await canvas.screenshot()), `${key} should stop at the tilt limit`)
+    await page.keyboard.press('Home')
+    assert.ok(initial.equals(await canvas.screenshot()), 'Home should restore the initial view')
+  }
 }
 async function mapLayout() {
   for (const [width, height] of [
@@ -125,7 +145,18 @@ try {
   await snap('reopened')
   await row('noise').click()
   assert.ok(await el('fit-item').isDisabled())
+  assert.match(await el('item-effect').textContent(), /Rime Station/)
   await snap('preview')
+  await row('gold').click()
+  assert.equal(await el('item-effect').textContent(), 'Defeat the Last Press.')
+  await row('access').click()
+  assert.equal(await el('item-name').textContent(), 'All Access')
+  assert.match(await el('item-effect').textContent(), /all four amps.*Last Press.*one run/i)
+  assert.equal(await el('fit-item').textContent(), 'Locked')
+  assert.ok(await el('fit-item').isDisabled())
+  assert.equal(await row('stock').locator('small').textContent(), 'Equipped')
+  await checkRotation(canvas)
+  await snap('locked-access')
   await size(375, 780)
   await snap('phone')
   await size(812, 375)
@@ -165,7 +196,16 @@ try {
   for (const id of finishIds) {
     await row(id).click()
     await snap('coat-' + id)
-    if (id !== 'stock') await click('fit-item')
+    if (id === 'access') {
+      assert.equal(await el('fit-item').textContent(), 'Equip finish')
+      await canvas.focus()
+      await page.keyboard.press('Tab')
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'fit-item')
+      await page.keyboard.press('Enter')
+      assert.equal(await row(id).locator('small').textContent(), 'Equipped')
+      assert.ok(await el('fit-item').isDisabled())
+      assert.equal(await page.evaluate(() => document.activeElement.dataset.item), id)
+    } else if (id !== 'stock') await click('fit-item')
     assert.equal((await career()).paint, id)
     await click('leave-bench')
     await click('play')

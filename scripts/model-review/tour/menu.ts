@@ -1,7 +1,7 @@
 import { modelURI } from '../house/assets'
 import type { Game } from '../house/rules'
 import { type Career, earnings, openCareer } from '../survival/career'
-import { finishes } from '../survival/finishes'
+import { type FinishId, finishes } from '../survival/finishes'
 import { gear, rigs, supports } from '../survival/gear'
 import { insignia } from '../survival/insignia'
 import { type Difficulty, difficulties, formatTime, waveCount } from '../survival/run'
@@ -120,7 +120,9 @@ function runSummary(g: Game) {
     r.chests +
     (r.chests === 1 ? ' case   •   ' : ' cases   •   ') +
     r.hidden +
-    ' / 4 vaults' +
+    ' / 4 vaults   •   ' +
+    r.circuits.size +
+    ' / 4 amps' +
     (g.result === 'playing' ? '   •   ' + earnings(r) + ' scrap at stake' : '')
   )
 }
@@ -151,6 +153,25 @@ export function navigation(
       locker.focus({ preventScroll: true })
     })
   }
+  function displayFinishes(unlocked: FinishId[]) {
+    const row = document.createElement('div')
+    const heading = document.createElement('strong')
+    heading.textContent = unlocked.length === 1 ? 'New finish' : 'New finishes'
+    row.append(heading)
+    for (const id of unlocked) {
+      const { name, swatch } = finishes[id]
+      const item = document.createElement('button')
+      item.textContent = name
+      item.setAttribute('aria-haspopup', 'dialog')
+      item.style.setProperty('--swatch', swatch)
+      item.onclick = () => {
+        showReward(id)
+        bench.click()
+      }
+      row.append(item)
+    }
+    payout.append(row)
+  }
   function pay(g: Game) {
     payout.hidden = true
     const result = career.bank(g)
@@ -163,15 +184,7 @@ export function navigation(
         ' scrap' +
         (bonus > 1 ? '  /  ' + bonus + '× ' + difficulties[g.run.difficulty].name : '')
       if (!career.persistent) payout.append(' · session only')
-      if (unlocked.length) {
-        const prize = document.createElement('strong')
-        prize.textContent =
-          'New finish' +
-          (unlocked.length > 1 ? 'es' : '') +
-          '   /   ' +
-          unlocked.map((id) => finishes[id].name).join(' · ')
-        payout.append(document.createElement('br'), prize)
-      }
+      if (unlocked.length) displayFinishes(unlocked)
       payout.hidden = false
       showReward(unlocked.at(-1))
       reflect()

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { newGame } from '../scripts/model-review/house/rules.ts'
 import { careerKey, earnings, openCareer, prices } from '../scripts/model-review/survival/career.ts'
+import { beginEncore } from '../scripts/model-review/survival/director.ts'
 import { collect, draft, pick } from '../scripts/model-review/survival/rewards.ts'
 import { createRun } from '../scripts/model-review/survival/run.ts'
 
@@ -105,6 +106,62 @@ test('A real vault unlocks its own finish, other treasure does not. Restart pres
     assert.equal(career.paint('gold'), false)
     assert.equal(openCareer(storage).data.paint, paint)
   }
+})
+
+function power(g, amps) {
+  for (const amp of amps) {
+    Object.assign(g.player, { x: amp.x, z: amp.z })
+    for (let i = 0; i < 1200; i++) collect(g, i === 0, 1 / 120, () => {})
+    assert.ok(g.run.circuits.has(amp.zone))
+    assert.equal(g.run.offer.type, 'amp')
+    assert.ok(pick(g, 0))
+  }
+}
+
+test('All Access follows Last Press on a four-amp win and stays earned across restarts', () => {
+  const storage = shelf()
+  const career = openCareer(storage)
+  const g = newGame('jaw', career.start(12))
+  power(g, g.run.amps)
+  assert.equal(career.bank(g), undefined)
+  assert.equal(career.paint('access'), false)
+  g.result = 'won'
+  assert.deepEqual(career.bank(g).unlocked, ['gold', 'access'])
+  assert.equal(career.bank(g), undefined)
+  assert.ok(career.paint('access'))
+  const fresh = openCareer(storage)
+  assert.equal(fresh.data.paint, 'access')
+  const replay = newGame('jaw', fresh.start(13))
+  power(replay, replay.run.amps)
+  replay.result = 'won'
+  assert.deepEqual(fresh.bank(replay).unlocked, [])
+})
+
+test('An old career needs all four amps in one run, including any Encores', () => {
+  const storage = shelf(
+    JSON.stringify({ skins: ['stock', 'wood', 'gold'], paint: 'wood', clears: 1 }),
+  )
+  const career = openCareer(storage)
+  assert.equal(career.data.paint, 'wood')
+  assert.equal(career.paint('access'), false)
+  const lost = newGame('jaw', career.start(12))
+  power(lost, lost.run.amps)
+  lost.result = 'dead'
+  assert.deepEqual(career.bank(lost).unlocked, [])
+  const g = newGame('jaw', career.start(13))
+  power(g, g.run.amps.slice(0, 3))
+  Object.assign(g.run, { boss: true, bossDown: true, finale: 0 })
+  g.result = 'won'
+  assert.deepEqual(career.bank(g).unlocked, [])
+  assert.ok(beginEncore(g))
+  power(g, g.run.amps.slice(3))
+  assert.equal(career.paint('access'), false)
+  g.result = 'won'
+  assert.deepEqual(career.bank(g).unlocked, ['access'])
+  const { data } = openCareer(storage)
+  assert.equal(data.clears, 2)
+  assert.equal(data.paint, 'wood')
+  assert.deepEqual(data.skins, ['stock', 'wood', 'access', 'gold'])
 })
 
 test('Earned patches are permanent, optional and mutually exclusive, and count toward five mod slots', () => {

@@ -5,6 +5,7 @@ import { careerKey } from '../scripts/model-review/survival/career.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { explore } from './encore-explore.mjs'
+import { headliner } from './encore-headliner.mjs'
 import { route, ticks } from './encore-route.mjs'
 import { tour as circuitTour } from './encore-tour.mjs'
 
@@ -13,7 +14,8 @@ const double = process.argv.includes('--double')
 const switching = process.argv.includes('--switch')
 const circuits = process.argv.includes('--circuits')
 const overtime = process.argv.includes('--overtime')
-const full = overtime || process.argv.includes('--full')
+const access = process.argv.includes('--headliner')
+const full = access || overtime || process.argv.includes('--full')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
 const packed = !live && process.argv.includes('--package')
 const origin =
@@ -26,6 +28,7 @@ const out =
   (switching ? '-switch' : '') +
   (overtime ? '-encore' : '') +
   (circuits ? '-circuits' : '') +
+  (access ? '-headliner' : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
 mkdirSync(out, { recursive: true })
 const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
@@ -51,10 +54,11 @@ const frame = (n = 1, input = {}) =>
     },
     [n, input],
   )
-const lock = async (expected) =>
+const lock = async (expected, context) =>
   assert.equal(
     await page.evaluate(() => document.pointerLockElement === document.querySelector('canvas')),
     expected,
+    context,
   )
 function controlledClock(ticks) {
   let now = performance.now(),
@@ -179,8 +183,79 @@ function batchLength(frames, i) {
   return end < 0 ? limit : end
 }
 
+async function checkPrizes() {
+  const tiles = page.locator('#payout button')
+  assert.deepEqual(await tiles.allTextContents(), [
+    'Hot Wax',
+    'White Noise',
+    'Blackwater',
+    'Bloodwood',
+    'Last Press',
+    'All Access',
+  ])
+  for (const [width, height] of [
+    [640, 360],
+    [320, 568],
+    [375, 780],
+    [768, 480],
+    [800, 600],
+    [1024, 576],
+    [1280, 720],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')))
+    await frame()
+    const cut = await page.locator('#veil').evaluate((panel) => {
+      const rect = (id) => panel.querySelector(id).getBoundingClientRect()
+      const links = [...panel.querySelectorAll('#payout button')]
+      return {
+        outside: links
+          .filter((b) => {
+            const r = b.getBoundingClientRect()
+            return (
+              r.left < 0 ||
+              r.right > innerWidth ||
+              r.top + panel.scrollTop < 0 ||
+              b.scrollWidth > b.clientWidth + 1
+            )
+          })
+          .map((b) => b.textContent),
+        overlap: rect('#veil > footer').top < rect('#backstage').bottom - 1,
+        canReachTop: rect('#tag').top + panel.scrollTop >= 0,
+      }
+    })
+    await snap('victory-' + width)
+    assert.deepEqual(cut, { outside: [], overlap: false, canReachTop: true }, 'Result at ' + width)
+  }
+}
+
+async function fitReward(saved) {
+  assert.deepEqual(saved.skins.toSorted(), [
+    'access',
+    'gold',
+    'noise',
+    'stock',
+    'water',
+    'wax',
+    'wood',
+  ])
+  await checkPrizes()
+  await click('workshop')
+  assert.equal(await text('item-name'), 'All Access')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'fit-item')
+  await page.keyboard.press('Enter')
+  assert.equal(await text('fit-item'), 'Equipped')
+  await click('leave-bench')
+  assert.deepEqual(await career(), { ...saved, paint: 'access' })
+  await page.locator('#payout button').first().focus()
+  await page.keyboard.press('Enter')
+  assert.equal(await text('item-name'), 'Hot Wax')
+  await page.keyboard.press('Escape')
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Hot Wax')
+}
+
 async function tour() {
-  const { frames, stats } = route(overtime ? 2 : 0)
+  const { frames, stats } = access ? headliner() : route(overtime ? 2 : 0)
   assert.equal(stats.result, 'won')
   const start = performance.now()
   let seen = 0
@@ -193,7 +268,7 @@ async function tour() {
     const count = batchLength(frames, i)
     if (frames[i].pick !== undefined) {
       if (++seen <= 3) await snap('reward-' + seen)
-      await lock(false)
+      await lock(false, 'Expected a draft at input ' + i + ' for ' + frames[i].card)
     }
     const status = await page.evaluate(
       (batch) => {
@@ -227,18 +302,29 @@ async function tour() {
   assert.equal(await text('run-kills'), stats.kills + ' kills')
   assert.equal(await page.locator('h1').textContent(), 'Set clear')
   await snap('victory')
+  await checkPayout(stats)
+  console.log(stats)
+}
+
+async function checkPayout(stats) {
   const saved = await career()
   assert.equal(saved.scrap, Math.floor(stats.bank * 1.25))
   assert.equal(saved.encore, overtime ? 2 : 0)
   assert.equal(saved.clears, 1)
   assert.ok(saved.skins.includes('gold'))
+  if (access) await fitReward(saved)
   await click('restart')
   await frame(2)
   assert.equal(await text('run-clock'), '8:00')
   assert.equal(await text('run-level'), 'Lv 1')
   assert.equal(await text('run-kills'), '0 kills')
-  assert.deepEqual(await career(), saved)
-  console.log(stats)
+  assert.deepEqual(await career(), access ? { ...saved, paint: 'access' } : saved)
+  if (access) {
+    await snap('reward-equipped')
+    await frame(1, { fire: true })
+    await frame()
+    await snap('reward-shot')
+  }
 }
 
 async function breakAction() {

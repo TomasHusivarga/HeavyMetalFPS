@@ -4,8 +4,8 @@ import { test } from 'node:test'
 import media from '../scripts/model-review/house/media.json' with { type: 'json' }
 import { finishes, finishIds, finishParts } from '../scripts/model-review/survival/finishes.ts'
 
-test('Jawbreaker unlocks retain the stock finish and six distinct workshop swatches', () => {
-  assert.deepEqual(finishIds, ['stock', 'wax', 'noise', 'water', 'wood', 'gold'])
+test('Jawbreaker unlocks retain the stock finish and seven distinct workshop swatches', () => {
+  assert.deepEqual(finishIds, ['stock', 'wax', 'noise', 'water', 'wood', 'access', 'gold'])
   assert.deepEqual(finishes.stock.colors, { iron: '#433d40', edge: '#918980', chrome: '#867f79' })
   const palettes = finishIds.map((id) => finishes[id])
   const metals = new Set(Object.values(finishParts))

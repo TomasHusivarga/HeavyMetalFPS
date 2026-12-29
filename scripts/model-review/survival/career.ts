@@ -1,7 +1,7 @@
 import type { Game } from '../house/rules.ts'
 import { type FinishId, finishIds } from './finishes.ts'
 import { type Support, supports, type Upgrade } from './gear.ts'
-import { createRun, difficulties, type Difficulty, type Run } from './run.ts'
+import { createRun, type Difficulty, difficulties, type Run } from './run.ts'
 
 export const careerKey = 'heavy-metal-fps:career:1'
 export const prices = {
@@ -112,6 +112,7 @@ export function openCareer(access: () => Store = () => localStorage) {
     for (const box of r.cases) if (box.hidden && box.opened) unlock(finishIds[box.zone])
     if (g.result === 'won') {
       unlock('gold')
+      if (r.amps.length && r.amps.every((amp) => r.circuits.has(amp.zone))) unlock('access')
       if (!r.loops) data.clears++
       data.encore = Math.max(data.encore, r.loops)
     }

@@ -5,7 +5,34 @@
   text-shadow: 0 1px 3px #000;
   max-width: min(45em, 61vw);
 }
-#payout strong { color: #fff3d4 }
+#payout div { display: flex; flex-wrap: wrap; align-items: center; gap: .45em 1.05em; margin-top: .54em }
+#payout strong { color: #ffdfb4; letter-spacing: .08em }
+#payout button {
+  display: inline-flex;
+  align-items: center;
+  gap: .44em;
+  background: none;
+  border: none;
+  padding: .2em 0;
+  box-shadow: none;
+  transform: none;
+  font: inherit;
+  letter-spacing: .025em;
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+#payout button::before {
+  position: static;
+  width: 1.02em;
+  height: 1.2em;
+  background: linear-gradient(145deg,#fff8,transparent 35%,#0007 70%,#fff5),var(--swatch);
+  border: 1px solid #fff3d488;
+  border-radius: 0;
+  transform: skew(-12deg);
+  box-shadow: 0 .11em .2em #120705;
+}
+#payout button::after { content: none }
+#payout button:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .26em }
 #bench {
   --swatch: #ff9345;
   width: min(92vw, 142vh, 1560px);
@@ -92,7 +119,7 @@
 #turntable canvas:focus-visible { outline: 1px solid var(--bone) }
 #turntable-note { position: absolute; left: 0; bottom: 0; width: 100%; color: #dfc1a8; font: bold clamp(11px,1.65vh,18px)/1 Consolas,monospace }
 #item-name { margin: 0; font: 400 clamp(27px,min(3.6vw,5.25vh),65px)/1.15 var(--iron); transform: skew(-8deg); text-shadow: 1px 2px #77200c }
-#item-effect { margin: .42em auto; max-width: 24em; font-size: clamp(14px,min(1.23vw,2.25vh),22px) }
+#item-effect { margin: .42em auto; max-width: 24em; text-wrap: balance; font-size: clamp(14px,min(1.23vw,2.25vh),22px) }
 #fit-item { position: relative; font-size: clamp(16px,min(1.7vw,2.7vh),28px) }
 #fit-item:disabled {
   cursor: default;
@@ -119,6 +146,10 @@
   #workshop { font-size: 14px; padding: .35em 1.22em }
 }
 @media (max-width: 720px) {
+  #veil:has(#payout:not([hidden])) {
+    background: linear-gradient(90deg, #09070af5, #0d090dbb 55%, #09060b88);
+  }
+  #veil:has(#payout:not([hidden])) #story { max-width: 90vw; text-wrap: balance }
   .bench-layout { grid-template-columns: 1fr; gap: 12px }
   #inventory { grid-template-columns: repeat(2, minmax(0,1fr)); min-height: 0; gap: 5px }
   #inventory button { display: grid; grid-template-columns: auto 1fr; gap: .2em .4em; font-size: 15px }
@@ -144,4 +175,13 @@
 @media (max-width: 390px) {
   #inventory button { font-size: 13px }
   #inventory button svg, #inventory button i { width: 1.28em; height: 1.28em }
+}
+@media (max-height: 625px), (max-width: 760px) {
+  #veil:has(#payout:not([hidden])) {
+    overflow-y: auto;
+    justify-content: safe center;
+    padding-bottom: 3vh;
+  }
+  #veil:has(#payout:not([hidden])) > * { flex-shrink: 0 }
+  #veil:has(#payout:not([hidden])) > footer { position: static; margin-top: 4vh }
 }

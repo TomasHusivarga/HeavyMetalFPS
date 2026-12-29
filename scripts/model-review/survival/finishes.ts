@@ -1,4 +1,4 @@
-export const finishIds = ['stock', 'wax', 'noise', 'water', 'wood', 'gold'] as const
+export const finishIds = ['stock', 'wax', 'noise', 'water', 'wood', 'access', 'gold'] as const
 export type FinishId = (typeof finishIds)[number]
 
 type Metal = 'iron' | 'edge' | 'chrome'
@@ -49,6 +49,12 @@ export const finishes: Record<FinishId, Finish> = {
     colors: { iron: '#681322', edge: '#c6916a', chrome: '#a02632' },
     swatch: '#c43848',
     highlight: '#743335',
+  },
+  access: {
+    name: 'All Access',
+    colors: { iron: '#14274c', edge: '#37ccff', chrome: '#e7ca91' },
+    swatch: '#188aff',
+    highlight: '#1774d4',
   },
   gold: {
     name: 'Last Press',

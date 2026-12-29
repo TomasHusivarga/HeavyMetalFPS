@@ -75,6 +75,7 @@ function turntable(cannon: string, atlas: string) {
 }
 
 function paintHint(id: FinishId) {
+  if (id === 'access') return 'Power all four amps and beat the Last Press in one run.'
   if (id === 'gold') return 'Defeat the Last Press.'
   if (id === 'stock') return 'The Roadie’s original blackened steel.'
   return 'Open the vault in ' + districts[finishIds.indexOf(id)].title + '.'
@@ -155,7 +156,7 @@ export function workbench(career: Career, cannon: string, atlas: string) {
     icon.hidden = paint
     if (!paint) viewer.close()
     field('bench-tip').textContent = paint
-      ? 'Vaults and boss kills unlock finishes.'
+      ? 'Preview any finish, even while locked.'
       : 'One patch per run. Starts at rank 1 and uses one of five suit slots.'
     for (const id of paint ? finishIds : patches) {
       const row = document.createElement('button')
@@ -201,8 +202,9 @@ export function workbench(career: Career, cannon: string, atlas: string) {
     panel.showModal()
     list(!!reward)
     reward = undefined
-    ;(paint ? paintTab : patchTab).focus({ preventScroll: true })
     panel.scrollTop = 0
+    if (paint && !fit.disabled) fit.focus()
+    else (paint ? paintTab : patchTab).focus({ preventScroll: true })
   }
   button('leave-bench').onclick = () => panel.close()
   panel.onclose = () => viewer.close()
