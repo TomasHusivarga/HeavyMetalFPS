@@ -112,7 +112,7 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text })
   await page.evaluate(
     (data) => window.actor(data),
-    readFileSync('outputs/pit-razor-hd/Pit-Razor-web.glb', 'base64'),
+    readFileSync('outputs/pit-razor-hd/Pit-Razor-combat.glb', 'base64'),
   )
   const view = async (...args) => {
     await page.evaluate((params) => window.pose(...params), args)

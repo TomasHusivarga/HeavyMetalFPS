@@ -9,6 +9,19 @@ OUT = ROOT / "outputs"
 
 
 class SurvivalPackage(TestCase):
+    def test_combat_skin_is_loaded_once_without_the_showcase_textures(self):
+        with ZipFile(OUT / "showcase.zip") as archive:
+            play = "stage/model.glb"
+            original = "Pit-Razor.glb"
+            self.assertIn(play, archive.namelist())
+            shell = archive.read("index.html")
+            self.assertNotIn(original.encode(), shell)
+            self.assertIn(b'as="fetch" crossorigin href="stage/model.glb?v=', shell)
+            self.assertIn(b'Pit-Razor.glb?v=', archive.read("showcase.js"))
+            self.assertEqual(archive.read(original), (OUT / "pit-razor-hd/Pit-Razor-web.glb").read_bytes())
+            self.assertEqual(archive.read(play), (OUT / "pit-razor-hd/Pit-Razor-combat.glb").read_bytes())
+            self.assertLess(archive.getinfo(play).file_size, archive.getinfo(original).file_size * .75)
+
     def test_versioned_runtime_has_an_immediate_loading_screen(self):
         with ZipFile(OUT / "showcase.zip") as archive:
             shell = archive.read("index.html")

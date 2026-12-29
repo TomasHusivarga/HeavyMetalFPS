@@ -60,9 +60,10 @@ try {
     const url = requests.find((path) => path.includes('/media/' + id + '.glb'))
     assert.match(url ?? '', /\.glb\?v=[0-9a-f]{12}$/)
   }
-  const model = requests.filter((u) => u.includes('Pit-Razor.glb'))
+  assert.ok(!requests.some((u) => u.includes('Pit-Razor.glb')))
+  const model = requests.filter((u) => u.includes('/stage/model.glb'))
   assert.equal(model.length, 1, 'Preloading the shared model must not trigger a second download')
-  assert.match(model[0], /Pit-Razor\.glb\?v=[0-9a-f]{12}$/)
+  assert.match(model[0], /stage\/model\.glb\?v=[0-9a-f]{12}$/)
   assert.deepEqual(errors, [])
   console.log(page.url(), model[0])
 } finally {

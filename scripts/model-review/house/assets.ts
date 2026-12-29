@@ -18,8 +18,7 @@ export function embedded(source: string) {
 }
 
 export async function binary(source: string) {
-  if (!source.startsWith('stage/') && !source.startsWith('Pit-Razor.glb?v='))
-    return embedded(source)
+  if (!source.startsWith('stage/')) return embedded(source)
   const response = await fetch(source)
   if (!response.ok) throw new Error('Failed to load ' + source)
   return new Uint8Array(await response.arrayBuffer())

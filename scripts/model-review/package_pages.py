@@ -21,13 +21,6 @@ for path in files[2:]:
     asset = versioned(path.name, model).encode()
     if path.read_bytes() != model or asset not in script:
         raise ValueError(f'Rebuild showcase for {path.name}')
-    if path.stem == 'Pit-Razor':
-        embedded = b'"model":"' + b64encode(model) + b'"'
-        if entry.count(embedded) != 1 or b'Pit-Razor.glb?v=' not in entry:
-            raise ValueError('Rebuild House Lights for this Pit Razor')
-        entry = entry.replace(embedded, b'"model":"' + asset + b'"')
-        preload = b'<link rel="preload" as="fetch" crossorigin href="' + asset + b'">'
-        entry = entry.replace(b'<title>', preload + b'<title>', 1)
 
 catalog = loads((outputs.parent / 'scripts/model-review/tour/catalog.json').read_text(encoding='utf-8'))
 header = b'window.rack='
@@ -58,7 +51,7 @@ if not marker or not seam:
     raise ValueError('Missing stage media bank')
 stage = loads(embedded)
 approved = loads((outputs.parent / 'scripts/model-review/house/media.json').read_text(encoding='utf-8'))
-if set(stage) != {'model', *approved}:
+if set(stage) != set(approved):
     raise ValueError('Rebuild for the current stage')
 for key, relative in approved.items():
     media = (outputs / relative).resolve()
@@ -87,6 +80,7 @@ entry = (prefix + header + dumps(rack, separators=(',', ':')).encode() + divider
          + dumps(stage, separators=(',', ':')).encode() + seam + opening
          + b'<script src="' + engine + b'" onerror="' + fallback + b'">' + end + closing)
 preload = (b'<link rel="preload" as="script" href="' + engine + b'">' +
+           b'<link rel="preload" as="fetch" crossorigin href="' + stage['model'].encode() + b'">' +
            b''.join(b'<link rel="preload" as="image" href="' + stage[key].encode() + b'">'
                     for key in ('material', 'panels', 'arch', 'canyon')))
 entry = entry.replace(b'<title>', preload + b'<title>', 1)

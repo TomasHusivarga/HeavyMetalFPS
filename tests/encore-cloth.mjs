@@ -27,7 +27,7 @@ scene.useRightHandedSystem = true
 new StandardMaterial('contact', scene)
 const camera = new FreeCamera('eyes', new Vector3(0, 2.74, 0), scene)
 const aim = (z) => camera.setTarget(new Vector3(0, 2.74, z))
-const data = readFileSync('outputs/pit-razor-hd/Pit-Razor-web.glb')
+const data = readFileSync('outputs/pit-razor-hd/Pit-Razor-combat.glb')
 const draw = await spawn(scene, new Uint8Array(data), 2)
 const actor = (z) => Object.assign(enemySlot({ x: 0, z }, 0), { speed: 5, age: 1 })
 const foes = [actor(-32), actor(32)]

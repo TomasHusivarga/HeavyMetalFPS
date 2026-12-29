@@ -24,7 +24,7 @@ for (const [id, { path, kind, title }] of Object.entries(catalog)) {
   if (kind) sounds[id] = { kind, title }
 }
 const media = JSON.parse(readFileSync(resolve(dir, 'media.json'), 'utf8'))
-const files = { model: read('pit-razor-hd/Pit-Razor-web.glb') }
+const files = {}
 for (const [id, path] of Object.entries(media)) files[id] = read(path)
 const license = readFileSync(resolve(dir, '../node_modules/@babylonjs/core/license.md'), 'utf8')
 const style = [
