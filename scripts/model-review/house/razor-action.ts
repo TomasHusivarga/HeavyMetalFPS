@@ -2,6 +2,7 @@ import { clear, elevation, type Point } from './map.ts'
 import type { Foe, Game } from './rules.ts'
 
 export const cleaver = { windup: 0.43, rush: 0.17, recovery: 0.86 }
+const bashDrop = 0.8
 export const clamp = (v: number) => Math.max(0, Math.min(1, v))
 export function ease(a: number, b: number, x: number) {
   const t = clamp((x - a) / (b - a))
@@ -70,7 +71,8 @@ export function traceRazor(
     return { range: d, edge, headshot: true }
 
   const range = depth(f)
-  const y = height + slope * range
+  // The downward swing reaches below the eye ray even at point-blank range.
+  const y = height + (melee && g.run ? Math.min(-bashDrop, slope * range) : slope * range)
   const width = melee ? 1 : g.weapon === 'jaw' ? 0.56 : 0.64 + range * 0.044
   if (
     range <= 0 ||
