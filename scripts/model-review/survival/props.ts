@@ -1,7 +1,8 @@
 import type { Ironworks, Vec } from './castings'
-import { faceOf, type Finishes, outerWall, zoneLight } from './forges'
+import { type Finishes, faceOf, outerWall, zoneLight } from './forges'
+import { crags } from './geology'
 import { altitude, extent, stream } from './land'
-import { solids, type Solid } from './venues'
+import { type Solid, solids } from './venues'
 
 type Piece = {
   k: Ironworks
@@ -274,64 +275,6 @@ function trailer({ k, s, w, h, d, zone, accent }: Piece) {
   }
 }
 
-function crags({ k, s, w, h, d, zone, roll, accent }: Piece) {
-  const basalt = zone === 2 ? s.pale : s.rock
-  const color = ['#a27868', '#aa755e', '#a6cbdb', '#748f79', '#b38b82'][zone]
-  const edge = ['#b08c72', '#d19672', '#d3eefb', '#91a385', '#e0c3a9'][zone]
-  const tilt = roll() > 0.5 ? 1 : -1
-  const needle = zone === 2 || zone === 4
-  const count = needle ? 7 : 5
-  for (let i = 0; i < count; i++) {
-    const a = ((i - 1) * Math.PI * 2) / (count - 1) + 0.15 * roll()
-    const x = i ? 0.31 * Math.sin(a) : 0,
-      z = i ? 0.31 * Math.cos(a) : 0
-    const top = i ? h * (0.24 + roll() * (needle ? 0.69 : 0.51)) : h
-    const rx = i ? Math.min(0.5 - Math.abs(x), 0.22 + roll() * 0.1) : 0.45
-    const rz = i ? Math.min(0.5 - Math.abs(z), 0.23 + roll() * 0.12) : 0.46
-    const lean = tilt * (0.19 + roll() * 0.37),
-      cut = 0.27 + roll() * 0.5
-    const outline = [
-      [-cut, 1],
-      [0.63, 0.93],
-      [1, -0.28],
-      [cut, -1],
-      [-0.81, -0.77],
-      [-1, 0.32],
-    ]
-    const slope = (0.07 + roll() * 0.17) * tilt
-    function shelf(y: number, size: number, shift: number, skew: number): Vec[] {
-      return outline.map(([u, v]) => [
-        w * (x + rx * (u * size + shift * lean)),
-        y + skew * top * (u * slope - Math.abs(slope)),
-        d * (z + rz * v * size),
-      ])
-    }
-    const foot = shelf(-0.32, 1, 0, 0)
-    const waist = shelf(top * (0.39 + roll() * 0.17), 0.84, 0.18, 0.53)
-    const shoulder = shelf(top * (needle ? 0.69 : 0.86), 0.68, 0.47, 0.74)
-    const peak = shelf(top, needle ? 0.045 + roll() * 0.13 : 0.31 + roll() * 0.24, 0.8, 1)
-    function course(lower: Vec[], upper: Vec[], tint: string, shade: number) {
-      for (let j = 0; j < 6; j++) {
-        const n = (j + 1) % 6,
-          b = lower[j],
-          c = lower[n]
-        const u = Math.hypot(b[0] - c[0], b[2] - c[2]) / 2.7
-        k.quad(basalt, b, c, upper[n], upper[j], tint, u, (upper[j][1] - b[1]) / 2.7, shade)
-      }
-    }
-    course(foot, waist, color, 0.44)
-    course(waist, shoulder, color, 0.91)
-    course(shoulder, peak, edge, 0.76)
-    for (const j of [0, 3])
-      k.quad(basalt, peak[j], peak[j + 1], peak[j + 2], peak[(j + 3) % 6], edge, rx, rz)
-    if (i % 3 === 1) {
-      const j = z > 0 ? 0 : 3,
-        n = (j + 1) % 6
-      k.pipe(s.lamp, waist[j], waist[n], 0.012, 0.045, accent, 5)
-      k.pipe(s.lamp, waist[n], shoulder[n], 0.045, 0.007, accent, 5)
-    }
-  }
-}
 export function antlers({ k, s, w, d, h, roll, accent }: Piece) {
   const { pipe, project } = k,
     r = Math.min(w, d) * 0.5,

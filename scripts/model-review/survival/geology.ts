@@ -1,5 +1,6 @@
 import { MaterialPluginBase, RawTexture, type StandardMaterial, Texture } from '@babylonjs/core'
-import { stream } from './land'
+import type { Ironworks, Vec } from './castings'
+import { stream } from './land.ts'
 
 // Each cast face starts at UV zero. Offset by world position before sampling both maps.
 class Bedding extends MaterialPluginBase {
@@ -129,4 +130,103 @@ export function weatherRock(rock: StandardMaterial, pale: StandardMaterial) {
   pale.specularPower = 41
   new Bedding(rock)
   new Bedding(pale)
+}
+
+function slab(i: number, count: number, h: number, rise: number, roll: () => number) {
+  const a = ((i - 1) * Math.PI * 2) / (count - 1) + 0.15 * roll()
+  const x = i ? 0.31 * Math.sin(a) : 0,
+    z = i ? 0.31 * Math.cos(a) : 0
+  const top = i ? h * (0.24 + roll() * rise) : h
+  const rx = i ? Math.min(0.5 - Math.abs(x), 0.22 + roll() * 0.1) : 0.45
+  const rz = i ? Math.min(0.5 - Math.abs(z), 0.23 + roll() * 0.12) : 0.46
+  return { x, z, top, rx, rz }
+}
+
+export function crags({
+  k,
+  s,
+  w,
+  h,
+  d,
+  zone,
+  roll,
+}: {
+  k: Ironworks
+  s: { pale: StandardMaterial; rock: StandardMaterial }
+  w: number
+  h: number
+  d: number
+  zone: number
+  roll: () => number
+}) {
+  const ice = zone === 2
+  const basalt = ice ? s.pale : s.rock
+  const color = ['#a27868', '#955f4d', '#87bed8', '#748f79', '#b38b82'][zone]
+  const edge = ['#b08c72', '#d6996b', '#e3f7ff', '#91a385', '#e0c3a9'][zone]
+  const cleft = ['#684e46', '#693f38', '#447994', '#475955', '#785058'][zone]
+  const tilt = roll() > 0.5 ? 1 : -1
+  const needle = ice || zone === 4
+  const count = needle ? 7 : 5
+  for (let i = 0; i < count; i++) {
+    const { x, z, top, rx, rz } = slab(i, count, h, needle ? 0.69 : 0.51, roll)
+    const lean = tilt * (0.19 + roll() * 0.37),
+      cut = 0.27 + roll() * 0.5
+    const slope = (0.07 + roll() * 0.14) * tilt
+    const split = 0.29 + roll() * 0.21
+    const crown = needle ? 0.13 + roll() * 0.24 : 0.42 + roll() * 0.24
+    // Keep chips independent of the random sequence used to place the next prop.
+    const chip = stream(Math.floor(cut * 1e9))
+    const outline = [
+      [-cut, 1],
+      [0.42 + chip() * 0.46, 1],
+      [1, 0.19 + chip() * 0.62],
+      [1, -0.22 - chip() * 0.46],
+      [cut, -1],
+      [-0.46 - chip() * 0.37, -1],
+      [-1, -0.46 - chip() * 0.22],
+      [-1, 0.29 + chip() * 0.49],
+    ]
+    const fault = outline.map(([u, v]) => u * slope - v * 0.075 + (chip() - 0.5) * 0.09)
+    function shelf(level: number, size: number, skew: number, broken = false): Vec[] {
+      return outline.map(([u, v], j) => {
+        const radius = size - (broken ? chip() * 0.13 : 0)
+        return [
+          w * (x + rx * (u * radius + (1 - size) * lean)),
+          level * top + skew * top * (broken ? fault[j] : u * slope - Math.abs(slope)),
+          d * (z + rz * v * radius),
+        ]
+      })
+    }
+    function course(lower: Vec[], upper: Vec[], tint: string, shade: number) {
+      for (let j = 0; j < outline.length; j++) {
+        const n = (j + 1) % outline.length,
+          b = lower[j],
+          c = lower[n]
+        const u = Math.hypot(b[0] - c[0], b[2] - c[2]) / 2.7
+        k.quad(basalt, b, c, upper[n], upper[j], tint, u, (upper[j][1] - b[1]) / 2.7, shade)
+      }
+    }
+    const foot = shelf(-0.32 / top, 1, 0)
+    const waist = shelf(split, 0.94, 0.48, true)
+    const notch = shelf(split + 0.043, 0.79, 0.48, true)
+    const ledge = shelf(split + 0.069, 0.9, 0.48, true)
+    const shoulder = shelf(0.83, needle ? 0.55 : 0.78, 0.62)
+    const peak = shelf(1, crown, 1)
+    course(foot, waist, color, 0.43)
+    course(waist, notch, cleft, 0.84)
+    course(notch, ledge, color, 0.45)
+    course(ledge, shoulder, i % 3 === 1 ? edge : color, 0.74)
+    course(shoulder, peak, edge, 0.81)
+    for (let j = 1; j < 7; j += 2)
+      k.quad(
+        basalt,
+        peak[0],
+        peak[j],
+        peak[j + 1],
+        peak[j + 2],
+        edge,
+        w * rx * crown,
+        d * rz * crown,
+      )
+  }
 }
