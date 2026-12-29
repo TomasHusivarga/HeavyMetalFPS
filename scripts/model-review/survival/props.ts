@@ -1,3 +1,5 @@
+import type { Scene } from '@babylonjs/core'
+import { type Driver, drivers } from './cabinets'
 import type { Ironworks, Vec } from './castings'
 import { engine } from './dynamos'
 import { type Finishes, faceOf, outerWall, zoneLight } from './forges'
@@ -20,7 +22,7 @@ export type Piece = {
 const soot = '#554843',
   iron = '#a5a3aa',
   lip = '#d6c1a4'
-function cabinets({ k, s, w, h, d, accent }: Piece) {
+function cabinets({ k, s, w, h, d, accent }: Piece, driver: Driver) {
   const { box, pipe } = k
   box(s.chain, 0, h * 0.5, 0, w, h, d - 0.76, soot)
   const n = Math.max(2, Math.round(h / 3.5)),
@@ -65,25 +67,25 @@ function cabinets({ k, s, w, h, d, accent }: Piece) {
     for (const a of [-1, 1]) {
       const rail = x + a * (span * 0.5 - 0.14)
       box(s.chain, rail, y, z - side * 0.06, 0.18, rows - 0.1, 0.32)
-      for (const b of [-1, 1])
+      for (const b of [-1, 1]) {
         box(s.steel, rail, y + b * rows * 0.39, z + side * 0.09, 0.26, 0.4, 0.15, lip)
+        const corner = y + b * (rows * 0.5 - 0.14)
+        const inset = x + a * (span * 0.5 - 0.76)
+        pipe(
+          s.steel,
+          [rail, corner - b * 0.54, z + side * 0.08],
+          [inset, corner, z + side * 0.08],
+          0.095,
+          0.075,
+          '#c3b4a1',
+          5,
+        )
+        box(s.chain, rail, y + b * rows * 0.39, z + side * 0.17, 0.11, 0.11, 0.055)
+      }
+      box(s.steel, x, y + a * (rows * 0.5 - 0.115), z + side * 0.04, span - 0.3, 0.085, 0.13, iron)
     }
     if (n > 2 && i === n - 1) return horn(x, y, z, side)
-    const hub = (
-      m: typeof s.coal,
-      pos: number,
-      end: number,
-      r: number,
-      r2: number,
-      tint: string,
-      cap = false,
-    ) => pipe(m, [x, y, z + side * pos], [x, y, z + side * end], r * size, r2 * size, tint, 16, cap)
-    hub(s.chain, -0.15, 0.14, 1.08, 1.04, iron)
-    hub(s.bronze, 0.14, 0.19, 1.04, 0.95, lip)
-    hub(s.coal, 0.19, 0.13, 0.95, 0.83, '#ffffff')
-    hub(s.grate, 0.13, -0.12, 0.83, 0.35, bass ? '#998781' : iron)
-    hub(s.lamp, -0.12, -0.08, 0.35, 0.31, accent)
-    hub(s.steel, -0.08, 0.11, 0.31, 0.18, iron, true)
+    driver(x, y, z, side, size)
   }
   function handles(side: number) {
     const edge = side * w * 0.5
@@ -414,7 +416,7 @@ function backstop(k: Ironworks, s: Finishes) {
     }
 }
 
-function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
+function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number, driver: Driver) {
   const { kind, zone, h } = b
   if (['door', 'rail'].includes(kind)) return
   if (kind === 'gateway') return gatepost(k, s, b)
@@ -431,7 +433,7 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
     case 'crate':
       return flightCase(p)
     case 'amp':
-      return cabinets(p)
+      return cabinets(p, driver)
     case 'pylon':
       return girder(p)
     case 'generator':
@@ -454,9 +456,11 @@ function decorate(k: Ironworks, s: Finishes, b: Solid, roll: () => number) {
   }
 }
 
-export function fittings(k: Ironworks, s: Finishes) {
+export function fittings(k: Ironworks, s: Finishes, scene: Scene) {
+  const { driver, finish } = drivers(k, s, scene)
   const roll = stream(5357)
   const trees = stream(4116)
-  for (const b of solids) decorate(k, s, b, b.kind === 'stump' ? trees : roll)
+  for (const b of solids) decorate(k, s, b, b.kind === 'stump' ? trees : roll, driver)
   backstop(k, s)
+  return finish()
 }
