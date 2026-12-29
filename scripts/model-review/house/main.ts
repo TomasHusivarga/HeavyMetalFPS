@@ -3,12 +3,13 @@ import { isLookSpike, radiansPerPixel } from '../look'
 import { horde } from '../survival/actors'
 import { bursts } from '../survival/bursts'
 import { chart } from '../survival/chart'
+import { beginEncore } from '../survival/director'
 import { selection } from '../survival/draft'
 import { festival } from '../survival/environment'
 import { readout } from '../survival/readout'
 import { pick, reroll } from '../survival/rewards'
 import { cast } from '../survival/roster'
-import { createRun } from '../survival/run'
+import { encoreDuration, formatTime } from '../survival/run'
 import { salvage } from '../survival/salvage'
 import { threats } from '../survival/threats'
 import { type Mode, navigation } from '../tour/menu'
@@ -62,6 +63,7 @@ let mode: Mode = 'survival'
 function display() {
   instrumentsView(g)
   runView(g)
+  map.update(g)
 }
 
 function release() {
@@ -80,8 +82,9 @@ function panel() {
   map.hide()
   hud.hidden = true
   nav.stopped(g)
-  button.hidden = g.result !== 'playing'
-  button.textContent = 'Resume'
+  const encore = !!g.run && g.result === 'won'
+  button.hidden = g.result !== 'playing' && !encore
+  button.textContent = encore ? 'Encore  ·  ' + formatTime(encoreDuration) : 'Resume'
   void sound.pause()
 }
 
@@ -145,10 +148,7 @@ function menuKey(e: KeyboardEvent) {
 }
 
 function freshGame() {
-  return newGame(
-    'jaw',
-    mode === 'survival' ? createRun({ ...nav.options, seed: Date.now() >>> 0 }) : undefined,
-  )
+  return newGame('jaw', mode === 'survival' ? nav.career.start(Date.now() >>> 0) : undefined)
 }
 
 function controls(reset: () => void) {
@@ -161,7 +161,16 @@ function controls(reset: () => void) {
     sound.reset()
     play()
   }
-  button.onclick = () => (state === 'title' ? begin() : play())
+  button.onclick = () => {
+    if (state === 'title') return begin()
+    if (state !== 'stopped') return
+    if (g.result !== 'playing') {
+      if (!beginEncore(g)) return
+      reset()
+      sound.reset()
+    }
+    play()
+  }
   restart.onclick = begin
   find('close-chart').onclick = play
   document.onpointerlockchange = () => {
@@ -271,7 +280,7 @@ const {
 window.house = {}
 const engine = new Engine(canvas, true)
 const sound = mix(files)
-const nav = navigation(changeTrack, roadieBody)
+const nav = navigation(changeTrack, roadieBody, cannon, material)
 let razor: Promise<Uint8Array> | undefined
 let resized = false
 let fieldOfView = 1.12
@@ -405,7 +414,7 @@ async function start() {
     room(g)
     razors(g, dt, preview)
     gun(g)
-    jaw(g, preview)
+    jaw(g, preview, nav.career.data.paint)
     camera.fov = preview
       ? Math.max(0.94, 1.3 / Math.max(1, engine.getAspectRatio(camera)))
       : fieldOfView - 0.23 * g.aim

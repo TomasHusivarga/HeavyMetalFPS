@@ -1,9 +1,12 @@
 import type { Game } from '../house/rules'
 import { modelURI } from '../house/assets'
-import { gear, rigs, supports, type Support } from '../survival/gear'
-import { difficulties, formatTime, type Difficulty } from '../survival/run'
+import { type Career, earnings, openCareer } from '../survival/career'
+import { finishes } from '../survival/finishes'
+import { gear, rigs, supports } from '../survival/gear'
+import { difficulties, formatTime, type Difficulty, waveCount } from '../survival/run'
 import { insignia } from '../survival/insignia'
 import { openLocker } from './locker'
+import { workbench } from './workshop'
 
 declare global {
   interface Window {
@@ -16,10 +19,22 @@ export type Mode = 'survival' | 'house'
 const button = (id: string) => document.querySelector<HTMLButtonElement>('#' + id)!
 const field = (id: string) => document.getElementById(id)!
 
-function loadout() {
+function loadout(career: Career) {
   const panel = document.querySelector<HTMLDialogElement>('#setup')!
   const open = button('loadout')
-  const options = { starter: 'driver' as Support, difficulty: 'loud' as Difficulty }
+  const options = career.data
+  function reflect() {
+    open.innerHTML =
+      '<small>Loadout</small>' +
+      gear[options.starter][0] +
+      ' <span>/</span> ' +
+      difficulties[options.difficulty].name
+    for (const row of panel.querySelectorAll<HTMLButtonElement>('[data-option]')) {
+      const current =
+        row.dataset.option === options.starter || row.dataset.option === options.difficulty
+      row.setAttribute('aria-pressed', String(current))
+    }
+  }
   function group<T extends string>(
     id: string,
     keys: readonly T[],
@@ -32,12 +47,7 @@ function loadout() {
       choice.innerHTML = describe(key)
       choice.onclick = () => {
         select(key)
-        for (const other of buttons) other.setAttribute('aria-pressed', String(other === choice))
-        open.innerHTML =
-          '<small>Loadout</small>' +
-          gear[options.starter][0] +
-          ' <span>/</span> ' +
-          difficulties[options.difficulty].name
+        reflect()
       }
       field(id).append(choice)
       return choice
@@ -53,26 +63,34 @@ function loadout() {
     'rigs',
     supports,
     (k) => {
-      options.starter = k
+      career.select({ starter: k, difficulty: options.difficulty })
     },
     (k) => insignia(k) + '<strong>' + rigs[k][0] + '</strong><span>' + rigs[k][1] + '</span>',
   )
-  const levels = group(
+  group(
     'difficulty',
     Object.keys(difficulties) as Difficulty[],
     (k) => {
-      options.difficulty = k
+      career.select({ starter: options.starter, difficulty: k })
     },
-    (k) => '<strong>' + difficulties[k].name + '</strong><span>' + descriptions[k] + '</span>',
+    (k) =>
+      '<strong>' +
+      difficulties[k].name +
+      ' · ' +
+      difficulties[k].reward +
+      '× scrap</strong><span>' +
+      descriptions[k] +
+      '</span>',
   )
-  starters[0].click()
-  levels[1].click()
+  reflect()
   open.onclick = () => {
+    career.refresh()
+    reflect()
     panel.showModal()
     starters[supports.indexOf(options.starter)].focus()
   }
   button('back').onclick = () => panel.close()
-  return options
+  return reflect
 }
 
 function runSummary(g: Game) {
@@ -82,7 +100,9 @@ function runSummary(g: Game) {
       ? 'The Last Press is scrap.'
       : g.result === 'dead'
         ? 'Killed by ' + (r.killingBlow || 'the crowd') + '.'
-        : difficulties[r.difficulty].name + '  /  Wave ' + (r.wave + 1) + ' of 12'
+        : difficulties[r.difficulty].name +
+          (r.loops ? '  /  Encore ' + r.loops : '') +
+          (r.boss ? '  /  Last Press' : '  /  Wave ' + (r.wave + 1) + ' of ' + waveCount(r))
   return (
     cause +
     '   •   ' +
@@ -91,29 +111,37 @@ function runSummary(g: Game) {
     r.level +
     '\n' +
     r.kills +
-    ' kills   •   ' +
+    (r.kills === 1 ? ' kill   •   ' : ' kills   •   ') +
     r.manual +
     ' by hand   •   ' +
     r.peak +
     ' best chain' +
     '\n' +
     r.chests +
-    ' cases   •   ' +
+    (r.chests === 1 ? ' case   •   ' : ' cases   •   ') +
     r.hidden +
-    ' / 4 vaults   •   ' +
-    r.bank +
-    ' scrap'
+    ' / 4 vaults' +
+    (g.result === 'playing' ? '   •   ' + earnings(r) + ' scrap at stake' : '')
   )
 }
 
-export function navigation(load: (mode: Mode) => void, body: string) {
+export function navigation(
+  load: (mode: Mode) => void,
+  body: string,
+  cannon: string,
+  atlas: string,
+) {
   const browse = button('tracks'),
     locker = button('armory'),
     restart = button('restart')
   const veil = field('veil'),
     story = field('story')
   const title = document.querySelector('h1')!
-  const options = loadout()
+  const career = openCareer()
+  const reflect = loadout(career)
+  const showReward = workbench(career, cannon, atlas)
+  const bench = button('workshop')
+  const payout = field('payout')
   let mode: Mode = 'survival'
   browse.onclick = () => load(mode === 'survival' ? 'house' : 'survival')
   locker.onclick = () => {
@@ -123,14 +151,66 @@ export function navigation(load: (mode: Mode) => void, body: string) {
       locker.focus({ preventScroll: true })
     })
   }
+  function pay(g: Game) {
+    payout.hidden = true
+    const result = career.bank(g)
+    if (result && g.run) {
+      const { earned, unlocked } = result
+      const bonus = difficulties[g.run.difficulty].reward
+      payout.textContent =
+        '+' +
+        earned +
+        ' scrap' +
+        (bonus > 1 ? '  /  ' + bonus + '× ' + difficulties[g.run.difficulty].name : '')
+      if (!career.persistent) payout.append(' · session only')
+      if (unlocked.length) {
+        const prize = document.createElement('strong')
+        prize.textContent =
+          'New finish' +
+          (unlocked.length > 1 ? 'es' : '') +
+          '   /   ' +
+          unlocked.map((id) => finishes[id].name).join(' · ')
+        payout.append(document.createElement('br'), prize)
+      }
+      payout.hidden = false
+      showReward(unlocked.at(-1))
+      reflect()
+    }
+  }
+
+  function resultSummary(g: Game) {
+    const pause = g.result === 'playing',
+      won = g.result === 'won'
+    title.textContent = pause ? 'Paused' : won ? (g.run ? 'Set clear' : 'Track clear') : 'You died'
+    story.textContent = g.run
+      ? runSummary(g)
+      : pause
+        ? 'The hall is waiting.'
+        : (won
+            ? 'Below the stage, someone is counting you in.'
+            : 'The crowd calls for an encore.') +
+          '\n\n' +
+          g.foes.filter((f) => f.hp <= 0).length +
+          ' / ' +
+          g.foes.length +
+          ' killed     •     ' +
+          Math.floor(g.time) +
+          's     •     Secret ' +
+          Number(g.secret) +
+          ' / 1'
+  }
+
   return {
-    options,
+    career,
     select(next: Mode) {
       mode = next
       const run = mode === 'survival'
-      browse.disabled = locker.disabled = button('loadout').disabled = true
+      bench.disabled = browse.disabled = locker.disabled = button('loadout').disabled = true
       browse.textContent = run ? 'House Lights' : 'Survival'
-      button('loadout').hidden = !run
+      payout.hidden = true
+      bench.hidden = button('loadout').hidden = !run
+      reflect()
+      showReward()
       restart.hidden = true
       restart.textContent = run ? 'Restart run' : 'Restart level'
       veil.hidden = false
@@ -143,36 +223,19 @@ export function navigation(load: (mode: Mode) => void, body: string) {
         : 'You cut the power. The crowd vanished.\nThe applause never stopped.\n\nFind the breaker and ride the stage lift down.'
     },
     ready() {
-      browse.disabled = locker.disabled = button('loadout').disabled = false
+      bench.disabled = browse.disabled = locker.disabled = button('loadout').disabled = false
     },
     stopped(g: Game) {
       const pause = g.result === 'playing',
         won = g.result === 'won'
-      title.textContent = pause
-        ? 'Paused'
-        : won
-          ? g.run
-            ? 'Set clear'
-            : 'Track clear'
-          : 'You died'
-      story.textContent = g.run
-        ? runSummary(g)
-        : pause
-          ? 'The hall is waiting.'
-          : (won
-              ? 'Below the stage, someone is counting you in.'
-              : 'The crowd calls for an encore.') +
-            '\n\n' +
-            g.foes.filter((f) => f.hp <= 0).length +
-            ' / ' +
-            g.foes.length +
-            ' killed     •     ' +
-            Math.floor(g.time) +
-            's     •     Secret ' +
-            Number(g.secret) +
-            ' / 1'
+      resultSummary(g)
+      pay(g)
       restart.hidden = false
-      button('loadout').hidden = !g.run || pause
+      if (g.run) {
+        field('track').textContent = g.run.loops ? 'Encore ' + g.run.loops : 'The Pit'
+        restart.textContent = won ? 'New run' : 'Restart run'
+      }
+      bench.hidden = button('loadout').hidden = !g.run || pause
       veil.hidden = false
     },
   }

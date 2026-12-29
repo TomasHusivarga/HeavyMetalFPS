@@ -62,14 +62,16 @@
 <small id="tag"><strong>Dead Air</strong><span id="track">The Pit</span></small>
 <h1>Survival</h1>
 <p id="story">Twelve waves. Eight minutes. Then the Last Press.</p>
+<div id="payout" hidden></div>
 <div id="loading" role="status">
  <span id="load-status">Starting the engine</span>
  <progress aria-label="Loading the game" max="9" value="0"></progress>
 </div>
 <div id="actions">
  <button id="play" disabled>Loading…</button>
- <button id="loadout" aria-haspopup="dialog" disabled>Loadout</button>
  <button id="restart" hidden>Restart run</button>
+ <button id="loadout" aria-haspopup="dialog" disabled>Loadout</button>
+ <button id="workshop" aria-haspopup="dialog" disabled><small id="stash"></small>Workshop</button>
 </div>
 <nav id="backstage" aria-label="Game menu">
  <button id="tracks" disabled>House Lights</button>
@@ -111,6 +113,33 @@
  <div id="rigs" role="group" aria-label="Opening rig"></div>
  <h3>Difficulty</h3>
  <div id="difficulty" role="group" aria-label="Difficulty"></div>
+</dialog>
+<dialog id="bench" aria-labelledby="bench-title">
+ <header>
+  <h2 id="bench-title">Workshop</h2>
+  <span id="bench-funds" aria-live="polite"></span>
+  <button id="leave-bench">Done</button>
+ </header>
+ <div id="bench-tabs" role="group" aria-label="Equipment">
+  <button id="suit-patches">Suit patches</button>
+  <button id="gun-finishes">Jawbreaker finishes</button>
+ </div>
+ <div class="bench-layout">
+  <div id="inventory" role="group" aria-label="Choose equipment"></div>
+  <section id="showpiece" aria-labelledby="item-name">
+   <div id="patch-icon"></div>
+   <div id="turntable" hidden>
+    <canvas aria-label="Rotate the Jawbreaker" tabindex="0"></canvas>
+    <span id="turntable-note"></span>
+   </div>
+   <div id="item-description" aria-live="polite">
+    <h3 id="item-name"></h3>
+    <p id="item-effect"></p>
+   </div>
+   <button id="fit-item"></button>
+  </section>
+ </div>
+ <footer><span id="bench-tip"></span><span id="bench-record"></span></footer>
 </dialog>
 <dialog id="draft" aria-labelledby="reward-title">
  <header><div><small id="reward-source"></small><h2 id="reward-title"></h2></div><button id="reroll"></button></header>

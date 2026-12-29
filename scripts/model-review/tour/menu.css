@@ -48,22 +48,22 @@
 #backstage #tracks { color: #ff9a54 }
 #backstage #models { color: #cdbfae }
 #actions { align-items:stretch; gap: .8vw }
-#actions #restart:not([hidden]) ~ button, #play:not([hidden]) ~ #restart, #loadout {
+#actions #restart:not([hidden]) ~ button, #play:not([hidden]) ~ #restart, #loadout, #workshop {
   background: linear-gradient(#291e18b3,#100c0cd9), var(--surface) left top/220% auto;
   box-shadow: inset 0 1px 0 #a69274, inset 0 -2px 0 #504439;
 }
 #actions:has(#play[hidden]) #restart { order:-1 }
-#loadout { text-align:left; font-size:clamp(15px, min(1.48vw, 2.85vh), 30px); padding: .38em 1.5em }
+#loadout, #workshop { text-align:left; font-size:clamp(15px, min(1.48vw, 2.85vh), 30px); padding: .38em 1.5em }
 #loadout span { color: #b19077; margin:0 .2em }
-#loadout small, #draft small, #setup h3 {
+#loadout small, #workshop small, #draft small, #setup h3 {
   display:block;
   font:700 clamp(10px,min(.88vw,1.58vh),18px)/1.2 Consolas, monospace;
   color:#fea968;
   letter-spacing:.14em;
 }
-#loadout small { margin-bottom:.2em }
+#loadout small, #workshop small { margin-bottom:.2em }
 #actions button { position:relative }
-#setup, #draft, #preferences {
+#setup, #draft, #preferences, #bench {
   --edge: #957154;
   margin:auto;
   padding:clamp(16px,3.8vmin,60px);
@@ -74,16 +74,16 @@
   border:1px solid var(--edge);
   box-shadow:0 2.4vh 12vh #000b, inset 0 0 0 4px #0e0a09, inset 0 0 0 5px #634a3c;
 }
-#setup::backdrop, #draft::backdrop, #preferences::backdrop { background:#070309ba }
-#setup header, #draft header, #preferences header, #preferences footer { display:flex; align-items:center; justify-content:space-between; gap:1em }
-#setup h2, #draft h2, #preferences h2 {
+#setup::backdrop, #draft::backdrop, #preferences::backdrop, #bench::backdrop { background:#070309ba }
+#setup header, #draft header, #preferences header, #preferences footer, #bench header { display:flex; align-items:center; justify-content:space-between; gap:1em }
+#setup h2, #draft h2, #preferences h2, #bench h2 {
   margin:0;
   font:400 clamp(29px,min(5.4vw,7.5vh),88px)/1 var(--iron);
   transform:skew(-8deg);
   text-shadow:2px 3px #781c10;
 }
 #setup h3 { margin:2em 0 .76em; font-size:clamp(12px,min(1.2vw,2.1vh),22px) }
-#setup header button, #draft header button, #preferences button { font-size:clamp(15px,2.25vh,26px); white-space:nowrap; position:relative }
+#setup header button, #draft header button, #preferences button, #bench header button { font-size:clamp(15px,2.25vh,26px); white-space:nowrap; position:relative }
 #rigs, #difficulty, #cards { display:grid; gap:clamp(6px,1vw,22px); grid-template-columns:repeat(3,minmax(0,1fr)) }
 #rigs { grid-template-columns:repeat(5,minmax(0,1fr)) }
 #cards { margin:3.1vh 0 2vh }

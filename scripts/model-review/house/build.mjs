@@ -30,6 +30,7 @@ const license = readFileSync(resolve(dir, '../node_modules/@babylonjs/core/licen
 const style = [
   'hud.css',
   '../tour/menu.css',
+  '../tour/workshop.css',
   '../tour/locker/locker.css',
   '../survival/readout.css',
   '../survival/chart.css',

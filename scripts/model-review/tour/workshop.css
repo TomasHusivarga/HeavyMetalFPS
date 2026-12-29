@@ -1,0 +1,147 @@
+#payout {
+  margin: -2vh 0 3vh;
+  font: 700 clamp(12px, min(1.09vw,2.1vh),22px)/1.45 Consolas, monospace;
+  color: #ffbf78;
+  text-shadow: 0 1px 3px #000;
+  max-width: min(45em, 61vw);
+}
+#payout strong { color: #fff3d4 }
+#bench {
+  --swatch: #ff9345;
+  width: min(92vw, 142vh, 1560px);
+  display: none;
+  padding: clamp(16px, 3.2vmin, 50px);
+}
+#bench[open] { display: block }
+#bench header { gap: .8em }
+#bench h2 { font-size: clamp(28px,min(5vw,6.6vh),78px) }
+#bench-funds {
+  margin-left:auto;
+  color: #ffc370;
+  font: 700 clamp(12px,min(1.55vw,2.4vh),26px)/1 Consolas, monospace;
+  letter-spacing: .06em;
+}
+#bench-tabs {
+  display: flex;
+  gap: clamp(14px, 2.8vw, 60px);
+  border-bottom: 1px solid #866044;
+  margin: 2.25vh 0;
+}
+:is(#bench-tabs, #inventory) button {
+  position: relative;
+  box-shadow: none;
+  transform: none;
+  background: none;
+  border: none;
+  padding: .36em 0;
+  font: 400 clamp(17px, min(1.88vw,3vh),32px)/1.08 var(--iron);
+  color: #dfc5ae;
+  text-align: left;
+}
+:is(#bench-tabs, #inventory) button::before, :is(#bench-tabs, #inventory) button::after { content: none }
+#bench-tabs button { border-bottom: .14em solid transparent }
+#bench-tabs button[aria-pressed=true] { border-color: #ff5b24; color: var(--bone) }
+.bench-layout { display: grid; grid-template-columns: minmax(0,39fr) minmax(0,61fr); gap: 2vw }
+#inventory { display: grid; gap: .52vh; min-height: 48vh }
+#inventory button {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  font-size: clamp(16px, min(1.8vw,2.82vh),32px);
+  border: 1px solid #89614770;
+  padding: .32em .6em;
+  background: linear-gradient(90deg, #332521c9, #24191360);
+}
+#inventory button[aria-pressed=true] {
+  border-color: #ffa953;
+  background: linear-gradient(95deg,#9d2b13df,#43160ddc),var(--surface) center / cover;
+  box-shadow: inset 3px 0 #ffae5d;
+  color: var(--bone);
+}
+#inventory button small {
+  margin-left: auto;
+  font: bold clamp(11px,min(1.02vw,1.9vh),20px)/1 Consolas, monospace;
+  letter-spacing: 0;
+  color: #ffd199;
+}
+#inventory button svg, #inventory button i { width: 1.55em; height: 1.55em; color: var(--swatch); flex-shrink: 0 }
+#inventory button i {
+  background: linear-gradient(145deg,#fff8,transparent 30%,#0007 65%,#fff5),var(--swatch);
+  clip-path: polygon(20% 5%,100% 5%,80% 95%,0 95%);
+  border: .12em solid #ffe3a670;
+}
+#showpiece {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.8vh;
+  padding: 2vh 1.4vw 2.6vh;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--swatch) 22%, transparent), transparent 70%),
+    linear-gradient(#1b1314c7,#110b0cf2),var(--surface) center / cover;
+  border: 1px solid #826044;
+  box-shadow: inset 0 0 50px #10090baa;
+}
+#patch-icon { color: var(--swatch); filter: drop-shadow(.2em .5em .15em #0e080abd); transform: rotate(-6deg) }
+#patch-icon svg { width: clamp(90px,18vmin,240px); display: block }
+#turntable { position: relative; width: 100%; height: min(31vh, 347px); min-height: 112px; flex-grow: 1 }
+#turntable canvas { position: absolute; touch-action: none; cursor: grab; height: calc(100% - 1.3em) }
+#turntable canvas:active { cursor: grabbing }
+#turntable canvas:focus-visible { outline: 1px solid var(--bone) }
+#turntable-note { position: absolute; left: 0; bottom: 0; width: 100%; color: #dfc1a8; font: bold clamp(11px,1.65vh,18px)/1 Consolas,monospace }
+#item-name { margin: 0; font: 400 clamp(27px,min(3.6vw,5.25vh),65px)/1.15 var(--iron); transform: skew(-8deg); text-shadow: 1px 2px #77200c }
+#item-effect { margin: .42em auto; max-width: 24em; font-size: clamp(14px,min(1.23vw,2.25vh),22px) }
+#fit-item { position: relative; font-size: clamp(16px,min(1.7vw,2.7vh),28px) }
+#fit-item:disabled {
+  cursor: default;
+  filter: none;
+  color: #edd1ad;
+  background: linear-gradient(#49392bb8,#271c15b5),var(--surface) center /cover;
+  box-shadow: inset 0 0 0 1px #816450;
+}
+#bench footer {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55em 1em;
+  margin-top: 2.2vh;
+  text-transform: none;
+  font: 500 clamp(13px,min(1.05vw,1.92vh),21px)/1.42 Arial, sans-serif;
+  color: #f0dfc7;
+}
+#bench-record { color: #f5b37d }
+@media (max-width: 930px) {
+  #inventory button { gap: .4em; padding: .4em }
+  #inventory button small { font-size: 10px }
+  #bench { width: 94vw }
+  #workshop { font-size: 14px; padding: .35em 1.22em }
+}
+@media (max-width: 720px) {
+  .bench-layout { grid-template-columns: 1fr; gap: 12px }
+  #inventory { grid-template-columns: repeat(2, minmax(0,1fr)); min-height: 0; gap: 5px }
+  #inventory button { display: grid; grid-template-columns: auto 1fr; gap: .2em .4em; font-size: 15px }
+  #inventory button small { margin: 0; grid-column: 2 }
+  #inventory button :is(svg,i) { grid-row: span 2 }
+  #turntable { height: 19vh }
+  #patch-icon svg { width: 65px }
+  #bench header { flex-wrap: wrap }
+  #bench-funds { order: 1; width: 100% }
+  #bench-tabs button { font-size: 16px }
+  #showpiece { padding: .65em; gap: 1vh }
+  #fit-item { font-size: 15px }
+  #item-name { font-size: 24px }
+  #bench footer { margin-top: 1em }
+  #payout { max-width: 91vw }
+}
+@media (max-height: 540px) and (min-width: 721px) {
+  #turntable { height: 26vh }
+  #patch-icon svg { width: 68px }
+  #inventory button { font-size: 15px; padding: .14em .45em }
+  #fit-item { font-size: 15px }
+}
+@media (max-width: 390px) {
+  #inventory button { font-size: 13px }
+  #inventory button svg, #inventory button i { width: 1.28em; height: 1.28em }
+}

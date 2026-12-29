@@ -74,6 +74,27 @@ function contact(scene: Scene, center: V, size: V) {
   ground.material = material
 }
 
+function lighting(scene: Scene, coated: boolean) {
+  const sky = new HemisphericLight('House', V.Up(), scene)
+  sky.intensity = 1.12
+  sky.groundColor.set(0.42, 0.32, 0.28)
+  const key = new DirectionalLight('Spot', V.Down(), scene)
+  key.diffuse.set(1, 0.84, 0.67)
+  key.intensity = 3.8
+  const rim = new DirectionalLight('Rim', V.Down(), scene)
+  rim.diffuse.set(0.49, 0.73, 1)
+  rim.intensity = 5.5
+  const fill = new DirectionalLight('Footlight', V.Up(), scene)
+  fill.diffuse.set(1, 0.39, 0.16)
+  fill.intensity = 1.6
+  if (coated) {
+    key.intensity = 1.15
+    rim.intensity = 1.6
+    fill.intensity = 0.6
+  }
+  return { key, rim, fill }
+}
+
 export function studio(canvas: HTMLCanvasElement) {
   const engine = new Engine(canvas, true, {
     alpha: true,
@@ -98,7 +119,11 @@ export function studio(canvas: HTMLCanvasElement) {
     draw()
   }
 
-  async function load(url: string, gun: boolean) {
+  async function load(
+    url: string,
+    gun: boolean,
+    prepare?: (scene: Scene, meshes: AbstractMesh[]) => Promise<void>,
+  ) {
     draw = () => {}
     active?.dispose()
     const scene = new Scene(engine)
@@ -115,22 +140,13 @@ export function studio(canvas: HTMLCanvasElement) {
       const asset = await ImportMeshAsync(url, scene, { pluginExtension: '.glb' })
       if (active !== scene) return false
       for (const group of asset.animationGroups) group.stop()
+      if (prepare) await prepare(scene, asset.meshes)
+      if (active !== scene) return false
       const { size, span, center } = bounds(asset.meshes)
       camera.minZ = span * 0.01
       camera.maxZ = span * 5
       if (!gun) contact(scene, center, size)
-      const sky = new HemisphericLight('House', V.Up(), scene)
-      sky.intensity = 1.12
-      sky.groundColor.set(0.42, 0.32, 0.28)
-      const key = new DirectionalLight('Spot', V.Down(), scene)
-      key.diffuse.set(1, 0.84, 0.67)
-      key.intensity = 3.8
-      const rim = new DirectionalLight('Rim', V.Down(), scene)
-      rim.diffuse.set(0.49, 0.73, 1)
-      rim.intensity = 5.5
-      const fill = new DirectionalLight('Footlight', V.Up(), scene)
-      fill.diffuse.set(1, 0.39, 0.16)
-      fill.intensity = 1.6
+      const { key, rim, fill } = lighting(scene, !!prepare)
       scene.activeCamera = camera
       draw = () => {
         const aspect = engine.getRenderWidth() / engine.getRenderHeight()
@@ -167,7 +183,26 @@ export function studio(canvas: HTMLCanvasElement) {
     }
   }
 
-  return {
+  let x = 0
+  let y = 0
+  canvas.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0) return
+    canvas.setPointerCapture(event.pointerId)
+    x = event.clientX
+    y = event.clientY
+  }
+  canvas.onpointermove = (event) => {
+    if (!canvas.hasPointerCapture(event.pointerId) || !event.isPrimary) return
+    viewer.orbit(event.clientX - x, event.clientY - y)
+    x = event.clientX
+    y = event.clientY
+  }
+  canvas.onwheel = (event) => {
+    event.preventDefault()
+    viewer.magnify(Math.exp(-Math.sign(event.deltaY) * 0.09))
+  }
+  const viewer = {
+    redraw: () => draw(),
     load,
     reset,
     orbit(dx: number, dy: number) {
@@ -181,9 +216,11 @@ export function studio(canvas: HTMLCanvasElement) {
     },
     dispose() {
       observer.disconnect()
+      canvas.onpointermove = canvas.onpointerdown = canvas.onwheel = null
       active = undefined
       draw = () => {}
       engine.dispose()
     },
   }
+  return viewer
 }

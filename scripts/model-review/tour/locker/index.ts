@@ -171,24 +171,6 @@ export function openLocker(files: Record<string, string>, closed: () => void): v
   root.querySelectorAll<HTMLButtonElement>('.zoom button').forEach((button, i) => {
     button.onclick = () => viewer?.magnify(i ? 1.2 : 1 / 1.2)
   })
-  let x = 0
-  let y = 0
-  canvas.onpointerdown = (event) => {
-    if (!event.isPrimary || event.button !== 0) return
-    canvas.setPointerCapture(event.pointerId)
-    x = event.clientX
-    y = event.clientY
-  }
-  canvas.onpointermove = (event) => {
-    if (!canvas.hasPointerCapture(event.pointerId) || !event.isPrimary) return
-    viewer?.orbit(event.clientX - x, event.clientY - y)
-    x = event.clientX
-    y = event.clientY
-  }
-  canvas.onwheel = (event) => {
-    event.preventDefault()
-    viewer?.magnify(Math.exp(-Math.sign(event.deltaY) * 0.09))
-  }
   window.addEventListener(
     'keydown',
     (event) => {
