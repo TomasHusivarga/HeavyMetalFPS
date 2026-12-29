@@ -52,6 +52,9 @@ cases.push({ x: 0, z: -17, zone: 0, opened: false, elite: true, hidden: true })
 amps.push({ x: 16, z: -5, zone: 1, active: true, charge: 0.5, done: false })
 sample(-10)
 check('XP crystal', 181)
+const spill = scene.meshes.filter((m) => m.material?.name === 'Pickup spill')
+assert.equal(spill.length, 1)
+assert.equal(spill[0].isEnabled(), true)
 for (const name of [
   'Repair pack',
   'Speed strip',
@@ -66,6 +69,7 @@ check('Hold perimeter', 1)
 check('Charge', 20)
 sample(10)
 check('XP crystal', 1)
+assert.equal(spill[0].subMeshes[0].indexCount, 6)
 check('Flight case', 0)
 check('Speed strip', 0)
 assert.equal(drops.length, 187)

@@ -3,6 +3,7 @@ import type { Point } from '../house/map'
 import type { Session } from '../house/rules'
 import { workshop } from '../house/steel'
 import { ironworks, type Vec } from './castings'
+import { glints } from './glints'
 import { altitude, terrain } from './land'
 import { altars, barrels, caches } from './venues'
 
@@ -344,6 +345,7 @@ export function salvage(scene: Scene) {
   const drum = pyroDrum(batches)
   const { consoleBase, ready, radius, meter } = backline(batches)
   const pickups = drops(batches)
+  const spill = glints(scene)
   const planes = Frustum.GetPlanes(Matrix.Identity())
   function visible(p: Point, y: number, radius: number) {
     for (const plane of planes) {
@@ -391,6 +393,7 @@ export function salvage(scene: Scene) {
     const yaw = item.age * 2.7
     const y = base + 0.08 * Math.sin(item.age * 4.4)
     pickups[item.kind](item, y, yaw, xp && item.value > 4 ? 1.32 : 1)
+    spill.add(item, player, y)
   }
 
   // Cull against the final camera for this frame, including after a sudden turn.
@@ -412,6 +415,7 @@ export function salvage(scene: Scene) {
     for (const item of run.drops) loot(item, player)
     pending = undefined
     for (const sync of batches.flush) sync()
+    spill.sync()
   })
   return (g: Session) => {
     pending = g
