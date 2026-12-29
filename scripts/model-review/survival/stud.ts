@@ -67,7 +67,13 @@ function restingPoint(wall: Solid, hit: WallHit, f: Actor, r: number) {
   return body
 }
 
-export function studImpact(field: Field, f: Actor, from: Point, y: number): StudImpact | undefined {
+export function studImpact(
+  field: Field,
+  f: Actor,
+  from: Point,
+  y: number,
+  targetY = levelY(f),
+): StudImpact | undefined {
   if (f.elite || f.variant !== 'base' || !['razorwire', 'snare', 'razor'].includes(f.kind)) return
   const r = cast[f.kind].r
   if (Math.max(Math.abs(from.x), Math.abs(from.z)) > extent || y <= terrain(from)) return
@@ -76,7 +82,7 @@ export function studImpact(field: Field, f: Actor, from: Point, y: number): Stud
   if (range < tolerance) return
   const dx = (f.x - from.x) / range,
     dz = (f.z - from.z) / range
-  const slope = (levelY(f) - y) / range
+  const slope = (targetY - y) / range
   const hit = field.trace(from, dx, dz, range + reach + tolerance, 0, y, slope)
   const distance = hit - range
   if (distance < r - tolerance || distance > reach) return

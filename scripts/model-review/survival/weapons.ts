@@ -4,6 +4,7 @@ import type { Emit, Foe, Session } from '../house/rules.ts'
 import { burst, explode, hit } from './damage.ts'
 import { terrain } from './land.ts'
 import { airborne, cast, levelY } from './roster.ts'
+import { studImpact } from './stud.ts'
 
 type Shot = {
   x: number
@@ -187,6 +188,23 @@ function pyro(g: Session, enemies: Foe[], rank: number, emit: Emit) {
   emit('bolt', g.player)
   return true
 }
+function pinBody(g: Session, f: Foe, from: Point, y: number, chest: number) {
+  const hit = studImpact(g.run.field, f, from, y, chest)
+  if (!hit) return
+  const height = levelY(f)
+  const travel = distance(f, hit.body)
+  const clearance = f.kind === 'snare' ? 1.25 : f.kind === 'razor' ? 0.83 : 0.66
+  if (height + travel * hit.slope < terrain(hit.body) + clearance) return
+  f.push.x = f.push.z = 0
+  f.pin = {
+    ...hit,
+    height,
+    start: point(f.x, f.z),
+    age: 0,
+    duration: Math.max(0.047, travel / 28),
+  }
+}
+
 function driver(g: Session, enemies: Foe[], rank: number, emit: Emit) {
   const r = g.run
   const targets = enemies
@@ -200,8 +218,10 @@ function driver(g: Session, enemies: Foe[], rank: number, emit: Emit) {
     if (!to.hp) continue
     const x = 0.81 * r.boltSide
     const from = point(g.player.x + x * cos + 0.36 * sin, g.player.z + x * sin - 0.36 * cos)
-    burst(g, 'bolt', from, g.y - 0.36, 0.034, 0.14, to, levelY(to))
-    hit(g, to, [0, 39, 55, 76, 76][rank], 'support', emit, g.player, false, levelY(to), i ? 2 : 5)
+    const chest = levelY(to) + (to.kind === 'snare' ? 0.37 : to.kind === 'razor' ? 0.19 : 0)
+    burst(g, 'bolt', from, g.y - 0.36, 0.034, 0.14, to, chest)
+    hit(g, to, [0, 39, 55, 76, 76][rank], 'support', emit, g.player, false, chest, i ? 2 : 5)
+    if (!to.hp) pinBody(g, to, from, g.y - 0.36, chest)
     r.boltSide *= -1
   }
   emit('bolt', g.player)

@@ -3,14 +3,15 @@ import type { Field } from './field.ts'
 import { altitude, stream, terrain } from './land.ts'
 
 export const shardLifetime = 3.2
+export const shardLimit = 96
 const gravity = 24
 const fragments = [
-  ['shell', 0.3, -1.6, 5.2, 4.3],
-  ['plate', 0.26, 3.2, 6.4, 5.6],
-  ['joint', 0.17, 0.6, 8.3, 3.7],
-  ['tooth', 0.16, -6.8, 6.3, 6.2],
-  ['plate', 0.21, -4.1, 7.6, 3.1],
-  ['tooth', 0.14, 6.4, 5.8, 4.8],
+  ['shell', 0.42, -1.6, 5.2, 4.3],
+  ['plate', 0.36, 3.2, 6.4, 5.6],
+  ['joint', 0.24, 0.6, 8.3, 3.7],
+  ['tooth', 0.19, -6.8, 6.3, 6.2],
+  ['plate', 0.25, -4.1, 7.6, 3.1],
+  ['tooth', 0.17, 6.4, 5.8, 4.8],
 ] as const
 
 export type Shard = {

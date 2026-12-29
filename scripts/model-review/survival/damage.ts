@@ -4,6 +4,9 @@ import { terrain } from './land.ts'
 import { drop, heal, tell } from './rewards.ts'
 import { cast, levelY, type Source, tank } from './roster.ts'
 import { type Burst, difficulties } from './run.ts'
+import { shardLimit, spawnShrapnel } from './shrapnel.ts'
+
+const closeRange = 6.5
 
 export function burst(
   g: Session,
@@ -56,7 +59,7 @@ function isDirect(source: Source) {
 
 function tallyKill(g: Session, f: Foe, emit: Emit) {
   const r = g.run
-  const close = distance(g.player, f) < 6.5
+  const close = distance(g.player, f) < closeRange
   const manual = isDirect(f.killer)
   r.kills++
   if (manual) r.manual++
@@ -129,7 +132,32 @@ function guarded(f: Foe, from: Point, source: Source, precision: boolean) {
 }
 
 type Trajectory = Point & { range: number; edge: number; slope: number }
-export type Contact = Point & { dx: number; dz: number; slope: number; side: number }
+export type Contact = Point & {
+  dx: number
+  dz: number
+  slope: number
+  side: number
+  shotgun?: boolean
+  shattered?: boolean
+}
+
+function breakArmor(g: Session, f: Foe, p: Contact, height: number, offset: number) {
+  if (f.killer !== 'gun' || g.weapon !== 'shotgun') return
+  p.shotgun = true
+  if (
+    f.hp ||
+    f.elite ||
+    tank(f.kind) ||
+    distance(f, g.player) >= closeRange ||
+    Math.abs(p.side) > 0.62 ||
+    Math.abs(offset) > cast[f.kind].h * 0.39
+  )
+    return
+  p.shattered = f.shattered = true
+  const pieces = g.run.shards
+  pieces.push(...spawnShrapnel(p, height))
+  if (pieces.length > shardLimit) pieces.splice(0, pieces.length - shardLimit)
+}
 
 function contact(f: Foe, from: Point, y: number, precision: boolean, shot?: Trajectory) {
   const { r, h } = cast[f.kind]
@@ -198,6 +226,7 @@ export function hit(
   f.reaction = armor && f.hp ? 0.32 : precision ? 1.22 : 0.8 + (height - center) / cast[f.kind].h
   f.killer = source
   f.precision = precision
+  if (shot) breakArmor(g, f, p, height, y - center)
   recoil(f, from, direct, force, p)
   if (direct) {
     g.hit = 0.19

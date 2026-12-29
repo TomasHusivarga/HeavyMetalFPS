@@ -2,6 +2,7 @@ import type { Point } from '../house/map.ts'
 import { battlefield } from './field.ts'
 import { type Choice, loadout, type Reward, type Support } from './gear.ts'
 import { stream } from './land.ts'
+import type { Shard } from './shrapnel.ts'
 import { altars, barrels, caches } from './venues.ts'
 export const duration = 480
 export const waveSeconds = 40
@@ -79,6 +80,7 @@ export function createRun(options: Partial<RunOptions> = {}) {
     cases: caches.map((p) => ({ ...p, opened: false, elite: false })),
     amps: altars.map((a) => ({ ...a, active: false, charge: 0, done: false })),
     fx: [] as Burst[],
+    shards: [] as Shard[],
     dangers: [] as Danger[],
     circuits: new Set<number>(),
     tether: { origin: { x: 0, z: 0 }, time: 0 },

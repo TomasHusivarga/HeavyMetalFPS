@@ -39,7 +39,7 @@ export function beginEncore(g: Game): boolean {
   r.setStarted = r.elapsed
   r.boss = r.bossDown = r.banked = false
   r.finale = r.wave = r.warning = r.tether.time = 0
-  r.fx.length = r.dangers.length = 0
+  r.fx.length = r.dangers.length = r.shards.length = 0
   r.cases = r.cases.filter((c) => !c.elite || !c.opened)
   for (const f of g.foes) {
     f.live = false

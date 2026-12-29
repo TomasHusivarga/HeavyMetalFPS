@@ -133,7 +133,28 @@ export function articulation(root: TransformNode, kind: Species, height: number)
   const space = kind === 'press' ? 1.35 : 1
   const rotation = flight ? 0.95 : kind === 'press' ? 0.45 : 1.23
   const flightOffset = kind === 'razorwire' ? 0 : cast[kind].h * 0.5
+  const center = new V(0, kind === 'snare' ? cast.snare.y : 0, 0)
+  const offset = new V()
   return (f: Foe) => {
+    if (f.pin && (kind === 'snare' || kind === 'razorwire')) {
+      const { dx, dz, age, duration, height } = f.pin
+      const time = Math.max(0, age - duration)
+      const snap = clamp(age / 0.05)
+      const kick = snap * Math.exp(-5 * time) * Math.cos(17 * time)
+      const sag = 1 - Math.exp(-6 * time) * Math.cos(10 * time)
+      const side = dx * Math.cos(f.angle) - dz * Math.sin(f.angle)
+      const forward = dx * Math.sin(f.angle) + dz * Math.cos(f.angle)
+      const clearance = height - terrain(f)
+      const impulse = kick * (flight ? Math.min(0.28, 0.13 + Math.max(0, clearance - 0.66)) : 0.17)
+      Q.RotationYawPitchRollToRef(f.angle, forward * impulse, -side * impulse, spin)
+      spin.multiplyToRef(baseQ, orientation)
+      center.rotateByQuaternionToRef(orientation, offset)
+      root.position.set(f.x, height, f.z).subtractInPlace(offset)
+      root.scaling.setAll(scale)
+      if (kind === 'snare') caughtSnare(turn, time, kick, sag, clearance)
+      else caughtWing(turn, time, kick, sag, clearance, snap)
+      return
+    }
     sampleMotion(motion, f, scale, reach)
     const { t, hurt, strength, phase, prep, fall } = motion
     const twitch = 1 - clamp(Math.abs(f.fall - 0.66) * 8.2)
@@ -168,6 +189,55 @@ export function articulation(root: TransformNode, kind: Species, height: number)
 }
 
 type Turn = (name: string, x: number, y?: number, z?: number, up?: number) => void
+function caughtWing(
+  turn: Turn,
+  time: number,
+  kick: number,
+  sag: number,
+  clearance: number,
+  snap: number,
+) {
+  const space = clamp((clearance - 0.66) / 0.65)
+  const flutter = Math.exp(-5 * time) * Math.sin(24 * time)
+  turn('Blind skull', 0.75 * sag - 0.36 * kick)
+  turn('Hooked spine', -space * (0.66 * sag + 0.28 * flutter), 1.22 * snap + 0.21 * kick)
+  const fold = space * (1.07 * sag - 0.35 * kick + 0.28 * flutter)
+  for (const i of [1, -1]) {
+    turn(
+      i === 1 ? 'Sickle L' : 'Sickle R',
+      0.18 * kick,
+      -i * (0.4 * sag + 0.27 * kick),
+      -i * fold + 0.08 * flutter,
+    )
+  }
+}
+
+function caughtSnare(turn: Turn, time: number, kick: number, sag: number, clearance: number) {
+  const low = clamp((cast.snare.y - clearance) / 0.3)
+  const swing = Math.exp(-4.5 * time) * Math.sin(15 * time)
+  turn('Pelvis', 0)
+  turn('Rib cage', 0.29 * sag, 0.12 * swing, -0.11 * sag)
+  turn('Trap', 0.45 * sag - 0.41 * kick, -0.15 * swing, 0.16 * sag)
+  turn('Mandible', 0.35 * sag + 0.23 * swing)
+  turn('Cast shoulder', -0.31 * sag - 0.3 * swing, 0, -0.42 * low - 0.22 * kick)
+  turn('Cast elbow', -0.25 * sag + 0.29 * swing)
+  turn('Raking shoulder', -0.24 * sag + 0.37 * swing, 0, -0.4 * sag + 0.26 * kick)
+  turn('Raking elbow', 0.36 * kick - 0.19 * sag)
+  for (let j = 0; j < 7; j++) {
+    const delay = Math.max(0, time - 0.027 * j)
+    const wave = Math.sin(18 * delay) * Math.exp(-4.2 * delay)
+    turn(`Cable 0${j}`, 0.09 * wave, 0, 0.095 * low + 0.07 * wave)
+  }
+  turn('Reaping hook', 0.54 * swing, 0.44 * sag - 0.31 * kick, 0.18 * sag)
+  for (const i of [1, -1]) {
+    const side = i === 1 ? 'Left' : 'Right'
+    turn(`${side} thigh`, -0.34 * sag + i * 0.25 * swing, 0, i * (0.32 + 0.38 * low))
+    turn(`${side} shank`, 0.48 * sag - 0.26 * kick)
+    turn(`${side} hock`, -0.34 * sag + i * 0.18 * swing)
+    turn(`${side} hoof`, 0.34 * sag, 0, -i * 0.25)
+  }
+}
+
 function initialMotion() {
   return {
     t: 0,

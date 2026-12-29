@@ -16,6 +16,7 @@ import '@babylonjs/loaders/glTF/glTFFileLoader.js'
 import { groundShade } from '../house/ground-shade'
 import type { Game } from '../house/rules'
 import { articulation } from './articulation'
+import { wreckage } from './fragments'
 import { terrain } from './land'
 import { airborne, cast, kinds, type Species } from './roster'
 import { equipment } from './variants'
@@ -91,7 +92,7 @@ async function species(
   function drawVisible(g: Game, planes?: Plane[]) {
     let used = 0
     for (const f of g.foes) {
-      if (!f.live || f.spawn > 0 || f.kind !== id || f.fall >= 1) continue
+      if (!f.live || f.spawn > 0 || f.kind !== id || f.fall >= 1 || f.shattered) continue
       const y = terrain(f)
       bounds.centerWorld.set(f.x, y + cast[id].y, f.z)
       if (planes && !bounds.isInFrustum(planes)) continue
@@ -127,6 +128,7 @@ export async function horde(scene: Scene, urls: Record<string, string>) {
     light.specular.set(0.66, 0.62, 0.57)
   }
   const gear = equipment(scene, lights)
+  const fragments = wreckage(scene)
   const planes = Frustum.GetPlanes(Matrix.Identity())
   const show = await Promise.all(
     kinds.filter((id) => id !== 'razor').map((id) => species(scene, id, urls[id], lights, gear)),
@@ -144,5 +146,6 @@ export async function horde(scene: Scene, urls: Record<string, string>) {
     }
     for (const update of show) update(g, preview, camera ? planes : undefined)
     gear.sync()
+    fragments(g, preview)
   }
 }

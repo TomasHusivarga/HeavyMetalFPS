@@ -123,6 +123,7 @@ export type EventName =
   | 'blood'
   | 'gib'
   | 'steel'
+  | 'clatter'
   | 'power'
   | 'lift'
   | 'pickup'

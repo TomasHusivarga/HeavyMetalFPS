@@ -58,7 +58,7 @@ export async function spawn(scene: Scene, data: Uint8Array, count = spawns.lengt
     const patch = groundShade(scene, 2.38, 1.53)
     let settled: Game['foes'][number] | undefined
     function update(f: Game['foes'][number], dt: number, drop: number, preview: boolean) {
-      const show = f.live && !f.spawn && !preview
+      const show = f.live && !f.spawn && !preview && !(f.hp <= 0 && f.shattered)
       root.setEnabled(show)
       const floor = elevation(f) - drop
       patch(f.x, floor, f.z, show ? 0.82 : 0, f.angle)
@@ -66,7 +66,7 @@ export async function spawn(scene: Scene, data: Uint8Array, count = spawns.lengt
       root.position.set(f.x, floor, f.z)
       if (settled === f) return
       root.rotationQuaternion = Q.RotationAxis(V.Up(), f.angle)
-      if (f.fall) {
+      if (f.fall && !f.pin) {
         const slope =
           (elevation({ x: f.x, z: f.z - 0.6 }) - elevation({ x: f.x, z: f.z + 0.6 })) / 1.2
         const lean = Math.min(1, f.fall / 0.69)

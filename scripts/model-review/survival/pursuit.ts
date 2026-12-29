@@ -383,11 +383,36 @@ function pressTransition(g: Session, f: Foe, d: number, dt: number, emit: Emit) 
   return true
 }
 
+const bodyLifetime = 1.3
+function pinned(g: Session, f: Foe, dt: number, emit: Emit) {
+  const pin = f.pin
+  if (!pin) return false
+  if (!g.run.field.solid(pin.wall)) {
+    f.pin = undefined
+    f.fall = 0
+    return false
+  }
+  const inFlight = pin.age < pin.duration
+  pin.age += dt
+  if (inFlight) {
+    const t = Math.min(1, pin.age / pin.duration)
+    const previous = distance(pin, f)
+    f.x = pin.body.x + (pin.start.x - pin.body.x) * (1 - t)
+    f.z = pin.body.z + (pin.start.z - pin.body.z) * (1 - t)
+    pin.height += (previous - distance(pin, f)) * pin.slope
+    if (t === 1) emit('steel', pin, pin.y)
+  }
+  f.fall = Math.min(1, pin.age / bodyLifetime)
+  if (pin.age > bodyLifetime) f.live = false
+  return true
+}
+
 function fall(g: Session, f: Foe, radius: number, dt: number, emit: Emit) {
+  if (f.pin && pinned(g, f, dt, emit)) return
   const was = f.fall
   f.fall = Math.min(1, f.fall + dt / (f.kind === 'press' ? 1.5 : 0.66))
   if (was < 0.68 && f.fall >= 0.68) emit('fall', f, terrain(f))
-  if (f.fall >= 1 && f.age - f.hitAt > 1.3) f.live = false
+  if (f.fall >= 1 && f.age - f.hitAt > bodyLifetime) f.live = false
   else if (f.fall < 0.68) body(g, f, radius, dt, emit)
 }
 

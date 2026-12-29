@@ -113,14 +113,23 @@ export function studMesh(scene: Scene): Mesh {
   const metal = workshop(scene).mat('Driver steel', '#ffffff')
   metal.specularColor.set(0.74, 0.72, 0.69)
   const { pipe, quad, finish } = ironworks(scene)
-  pipe(metal, [0, 0, 0], [0, 0, 0.038], 0.096, 0.104, edge, 10)
-  pipe(metal, [0, 0, 0.036], [0, 0, 0.078], 0.105, 0.057, iron, 10)
+  pipe(metal, [0, 0, 0.014], [0, 0, 0.038], 0.102, 0.104, edge, 12, false)
+  pipe(metal, [0, 0, 0.038], [0, 0, 0.078], 0.104, 0.057, iron, 12, false)
   pipe(metal, [0, 0, 0.074], [0, 0, 0.115], 0.061, 0.055, brass, 8)
   function flute(i: number, z: number, r: number): Vec {
     const angle = (i * Math.PI) / 6
     return [r * Math.cos(angle), r * Math.sin(angle), z]
   }
+  const lip = (j: number) => flute(j, 0.014, 0.102)
+  const rim = (j: number) => flute(j, 0, 0.088)
+  const ring = (j: number) => flute(j, 0, 0.067)
+  const key = (j: number) => flute(j, 0.003, j % 2 ? 0.052 : 0.035)
   for (let i = 0; i < 12; i++) {
+    const n = i + 1
+    quad(metal, lip(i), rim(i), rim(n), lip(n), steel)
+    quad(metal, rim(i), ring(i), ring(n), rim(n), iron)
+    quad(metal, ring(i), key(i), key(n), ring(n), '#fc6c19')
+    quad(metal, key(i), flute(i, 0.022, 0.002), flute(n, 0.022, 0.002), key(n), soot)
     const a = i % 2 ? 0.031 : 0.043,
       b = i % 2 ? 0.043 : 0.031
     const l = flute(i, 0.84, a),

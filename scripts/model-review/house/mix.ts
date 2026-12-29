@@ -46,6 +46,7 @@ const crowdIntervals: Partial<Record<EventName, number>> = {
   ram: 0.09,
   slam: 0.16,
   steel: 0.065,
+  clatter: 0.074,
   pickup: 0.09,
 }
 
@@ -472,6 +473,10 @@ export function mix(
         break
       case 'steel':
         hit('iron', 0.408, 0.62, 1.57, 0.32)
+        break
+      case 'clatter':
+        hit('iron', 1.804, 0.47, 1.28, 0.18)
+        hit('scrape', 0.08, 0.27, 1.54, 0.064, 0.033)
         break
       case 'alert':
       case 'blast':

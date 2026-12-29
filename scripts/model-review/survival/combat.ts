@@ -6,6 +6,7 @@ import { hazards } from './hazards.ts'
 import { terrain } from './land.ts'
 import { pursuit } from './pursuit.ts'
 import { collect } from './rewards.ts'
+import { stepShrapnel } from './shrapnel.ts'
 import { quake, support } from './weapons.ts'
 
 export { hint as survivalHint } from './rewards.ts'
@@ -39,6 +40,7 @@ export function fight(g: Session, i: Input, startedRush: boolean, dt: number, em
   ] as const)
     r[key] = Math.max(0, r[key] - dt)
   if (!r.streak) r.combo = 0
+  if (r.shards.length) stepShrapnel(r.shards, r.field, dt, (p) => emit('clatter', p, p.y))
   for (let j = r.fx.length - 1; j >= 0; j--) {
     const fx = r.fx[j]
     fx.time += dt

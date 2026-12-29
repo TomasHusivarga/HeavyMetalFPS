@@ -14,12 +14,14 @@ import {festival} from './survival/environment'
 import {createRun} from './survival/run'
 import {stream, terrain} from './survival/land'
 import {pursuit} from './survival/pursuit'
-import {shoot} from './survival/weapons'
+import {shoot,support} from './survival/weapons'
+import {stepShrapnel} from './survival/shrapnel'
+import {spawn} from './house/razors'
 import {explode} from './survival/damage'
 import {impacts} from './house/impact'
 import {newGame} from './house/rules'
 import {atmosphere} from './house/lighting'
-window.begin=async function(){
+window.begin=async function(withRazor){
  const canvas=document.querySelector('canvas')
  const engine=new Engine(canvas,true,{audioEngine:false,preserveDrawingBuffer:true,stencil:true})
  const scene=new Scene(engine)
@@ -33,6 +35,7 @@ window.begin=async function(){
  const env=await festival(scene,...images)
  const play=await horde(scene,Object.fromEntries(kinds.map(k=>[k,'/asset/'+k+'.glb'])))
  const cues=[salvage(scene),threats(scene),bursts(scene)]
+ const razors=withRazor?await spawn(scene,new Uint8Array(await(await fetch("razor")).arrayBuffer()),1):null
  const air=atmosphere(scene,camera,true)
  window.at=async function(disableShadows,id,x,z,tx,tz,dy=2.74,height=2.74,time=4.5,stopped=false){
   const g=newGame('jaw',createRun())
@@ -42,6 +45,10 @@ window.begin=async function(){
   g.run.cases=g.run.cases.filter(c=>!c.elite)
   if(id.startsWith('gold'))g.run.cases.push({x:0,z:-5,zone:0,opened:false,hidden:false,elite:true})
   g.run.dangers.length=0
+  if(id.startsWith('loot')) {
+    for (const [i,kind] of ['med','ammo','xp','gold','magnet'].entries())
+      g.run.drops.push({kind,x:(i-2)*1.12,z:18,age:time,pull:false,value:1})
+  }
   if(id==='blaze')g.run.dangers.push({kind:'fire',age:1.75,life:5,radius:5.3,x:0,z:16,y:0,owner:-1})
   if(id==='boss')g.run.dangers.push({kind:'shell',age:1.04,life:1.25,radius:3.8,x:-2,z:16,y:3.3,vx:.4,vz:7,owner:73})
 
@@ -101,6 +108,44 @@ window.begin=async function(){
       g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
     }
   }
+  if (id.startsWith('pin') || id.startsWith('broken')) {
+    const blast = id.startsWith('broken')
+    const kind = id==='pinRazor'?'razor':id==='pinWing'?'razorwire':'snare'
+    const f = g.foes.find(v=>v.kind===kind)
+    Object.assign(f,{live:true,x:-31,z:-119,hp:32,max:93,age:1.55,walk:0,speed:0,angle:0})
+    const original=Math.random
+    Math.random=stream(793)
+    const emit=(...e)=>fx.emit(g,...e)
+    Object.assign(g.player,{x:-31,z:blast?-115:-114})
+    g.yaw=0
+    g.run.cooldown.driver=0
+    if(blast){
+      g.y=terrain(g.player)+2.74
+      g.pitch=Math.atan2(1.36-2.74,4)
+      g.weapon='shotgun'
+      shoot(g,false,emit)
+      if(!f.shattered)throw Error('Missing close-range shatter')
+    }else{
+      g.y=terrain(g.player)+1.72
+      support(g,1/120,emit)
+      if(!f.pin)throw Error('Missed door '+id)
+    }
+    for(let i=0;i<Math.round(time*120);i++){
+      if (id==='pinBreach' && i===19) g.run.field.breach(0)
+      const dt=1/120
+      pursuit(g,dt,emit)
+      stepShrapnel(g.run.shards,g.run.field,dt)
+      fx.update(dt,0)
+      for(const v of g.run.fx)v.time+=dt
+    }
+    g.run.fx=g.run.fx.filter(v=>v.time<v.life)
+    Object.assign(g.player,{x,z})
+    g.y=terrain(g.player)+height
+    g.yaw=Math.atan2(tx-x,z-tz)
+    g.pitch=Math.atan2(dy-height,Math.hypot(tx-x,tz-z))
+    Math.random=original
+  }
+  razors?.(g,1/60)
   for(const draw of cues)draw(g)
   camera.position.set(x,g.y,z)
   camera.setTarget(new V(tx,g.y-height+dy,tz))
@@ -169,11 +214,30 @@ await page.route('**/*', (route) => {
       body: readFileSync('outputs/arsenal/' + name + '/stage.glb'),
     })
   }
+  if (u === front + 'razor')
+    return route.fulfill({
+      contentType: 'model/gltf-binary',
+      body: readFileSync('outputs/pit-razor-hd/Pit-Razor-combat.glb'),
+    })
   if (u === front + 'assets')
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify(images) })
   return route.abort()
 })
 const shots = {
+  loot: [0, 21.3, 0, 18, 1, 1.64, 0.026],
+  lootSpin: [0, 21.3, 0, 18, 1, 1.64, 0.34],
+  pinFront: [-29.04, -118.55, -31, -120.3, 1.25, 1.63, 0.72],
+  pinSnare: [-31, -114, -31, -120.3, 1.38, 1.72, 0.07],
+  pinArc: [-31, -114, -31, -120.3, 1.38, 1.72, 0.17],
+  pinLater: [-31, -115.9, -31, -120.3, 1.38, 1.72, 0.75],
+  pinBack: [-32.91, -118.55, -31, -120.3, 1.25, 1.63, 0.72],
+  pinFall: [-30.21, -117, -31, -120.3, 1.02, 1.41, 1.57],
+  pinRazor: [-32.85, -117.53, -31, -120.3, 1.08, 1.72, 0.66],
+  pinWing: [-29, -117, -31, -120.3, 1.91, 1.72, 0.59],
+  pinBreach: [-31, -115.9, -31, -120.3, 1.38, 1.72, 0.51],
+  brokenToward: [-31, -115, -31, -119, 1.38, 2.74, 0.142],
+  brokenSide: [-32.73, -117.1, -31, -119, 1.78, 1.74, 0.234],
+  brokenDown: [-32.91, -119.2, -31, -119, 0.25, 1.31, 1.49],
   stance: [0, 23, 0, 18, 1.66],
   hitLeft: [0, 23, 0, 18, 1.66],
   hitRight: [0, 23, 0, 18, 1.66],
@@ -300,7 +364,9 @@ const args = process.argv.slice(2)
 const stop = setTimeout(() => browser.close(), 135000)
 try {
   await openGame(page, front + (process.env.LITE ? '#lite' : ''))
-  console.log(await page.evaluate(() => window.begin()))
+  console.log(
+    await page.evaluate((razor) => window.begin(razor), !args.length || args.includes('pinRazor')),
+  )
   for (const s of args.length ? args : Object.keys(shots)) {
     assert.ok(Object.hasOwn(shots, s))
     const {

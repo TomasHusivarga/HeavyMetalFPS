@@ -6,6 +6,27 @@ import { elevation } from './map'
 import { clamp, ease, strike } from './razor-action'
 import type { Foe } from './rules'
 
+function suspension(f: Foe, pin: NonNullable<Foe['pin']>) {
+  const t = Math.max(0, pin.age - pin.duration)
+  const lift = ease(0, 0.075, pin.age)
+  const outward = rotated(new V(-pin.dx, 0, -pin.dz), Q.RotationAxis(V.Up(), -f.angle))
+  const swing = (rate: number) => lift * Math.cos(rate * t) * Math.exp(-4.2 * t)
+  const rock = Q.RotationAxis(new V(outward.z, 0, -outward.x), 0.36 * swing(13))
+  const sag = ease(0, 0.33, t)
+  const hip = new V(0, pin.height - elevation(f), 0)
+  const pelvis = Q.RotationYawPitchRoll(0, -0.14 * swing(11), 0.11 * f.arm * sag)
+  const chest = rock.multiply(Q.RotationYawPitchRoll(-0.43, 0.23 * sag, -0.17 * f.arm * sag))
+  const head = chest.multiply(Q.RotationYawPitchRoll(-0.19 * sag, 0.53 * sag + 0.18 * swing(16), 0))
+  return { hip, pelvis, chest, head, swing, outward }
+}
+
+type Suspension = ReturnType<typeof suspension>
+
+function groundOffset(f: Foe, local: V) {
+  const offset = rotated(local, Q.RotationAxis(V.Up(), f.angle))
+  return elevation({ x: f.x + offset.x, z: f.z + offset.z }) - elevation(f)
+}
+
 function weaponArm(rig: Skeleton, side: string, sign: number) {
   const arm = joint(rig, `Arm${side}`),
     blade = joint(rig, `Blade${side}`)
@@ -22,7 +43,21 @@ function weaponArm(rig: Skeleton, side: string, sign: number) {
     Q.RotationYawPitchRoll(sign > 0 ? 0.69 : 0.29, sign > 0 ? 1.24 : 0.22, 0.39 * sign),
     Q.RotationYawPitchRoll(0.13 * sign, sign > 0 ? 1.197 : 0.229, 0.46 * sign),
   ]
-  return (
+  function suspend(f: Foe, pin: Suspension) {
+    const reach = pin.swing(10 + sign)
+    const high = rotation(upper, new V(0.47 * sign, -1, 0.15).add(pin.outward.scale(1.3 * reach)))
+    // Let each blade tip swing out over a rising floor.
+    const tip = sign < 0 ? new V(-0.74, 0, 1.16) : new V(0.85, 0, 0.63)
+    const clearance = pin.hip.y - Math.max(-0.14, groundOffset(f, tip))
+    const drop = new V(0.32 * sign, -1, 0.23)
+    if (sign < 0) {
+      drop.z = 1.25 - 0.7 * ease(0.82, 1.26, clearance)
+      drop.y += 0.74 * (1 - ease(0.5, 0.94, clearance))
+    } else drop.z += 0.89 * (1 - ease(0.55, 0.84, clearance))
+    arm.pose(high, pin.chest)
+    blade.pose(rotation(steel, drop.add(pin.outward.scale(1.6 * pin.swing(8 + sign)))), high)
+  }
+  function animate(
     f: Foe,
     chest: Q,
     action: ReturnType<typeof strike>,
@@ -30,7 +65,7 @@ function weaponArm(rig: Skeleton, side: string, sign: number) {
     flinch: number,
     tip: Q,
     fall: number,
-  ) => {
+  ) {
     const lead = sign === f.arm
     const arc = drive * sign
     const armSwing = Q.RotationYawPitchRoll(-0.17, arc, sign * (0.09 + 0.18 * Math.abs(arc)))
@@ -76,13 +111,23 @@ function weaponArm(rig: Skeleton, side: string, sign: number) {
     arm.pose(high, chest)
     blade.pose(pose(bladeSwing, 1), high)
   }
+  return { animate, suspend }
 }
 
 function footwork(rig: Skeleton, side: string, sign: number, hips: ReturnType<typeof joint>) {
   const leg = razorLeg(rig, side, hips)
   const sole = leg.foot.position
   const pos = sole.clone()
-  return (
+  function suspend(f: Foe, pin: Suspension) {
+    const kick = pin.swing(12 - sign)
+    const ankle = pin.hip.add(new V(sign * 0.38, -0.89, 0.19 + sign * 0.12))
+    ankle.addInPlace(pin.outward.scale(0.52 * kick))
+    const ground = groundOffset(f, ankle)
+    const toe = groundOffset(f, ankle.add(new V(0.12 * sign, 0, 0.26)))
+    ankle.y = Math.max(sole.y + Math.max(ground, toe) + 0.04, ankle.y) + 0.24 * Math.abs(kick)
+    leg.solve(pin.hip, pin.pelvis, ankle, Q.RotationYawPitchRoll(sign * 0.22, 0.35 * kick, 0))
+  }
+  function animate(
     f: Foe,
     hip: V,
     pelvis: Q,
@@ -93,7 +138,7 @@ function footwork(rig: Skeleton, side: string, sign: number, hips: ReturnType<ty
     footBlend: number,
     strafe: number,
     turn: Q,
-  ) => {
+  ) {
     const cycle = (step + (sign > 0 ? 0.5 : 0)) % 1
     const stance = 0.54 - 0.22 * run
     const t = clamp((cycle - stance) / (1 - stance))
@@ -129,6 +174,7 @@ function footwork(rig: Skeleton, side: string, sign: number, hips: ReturnType<ty
     )
     leg.solve(hip, pelvis, pos, Q.Slerp(flat, turn, falling * 0.73), pole)
   }
+  return { animate, suspend }
 }
 
 export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
@@ -169,7 +215,7 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
       remaining -= 1 / 120
     }
   }
-  function update(f: Foe, dt: number) {
+  function advanceStride(f: Foe, dt: number) {
     const rebound = previous !== f
     if (rebound) rebind(f)
     const dx = f.x - oldX,
@@ -186,6 +232,10 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
     walk += (Number(moving) - walk) * blend
     run += (Number(moving && f.speed > 3) - run) * blend
     if (moving) phase += Math.min(0.48, distance) / (1.54 + 1.41 * run)
+    return { side, rebound }
+  }
+  function update(f: Foe, dt: number) {
+    const { side, rebound } = advanceStride(f, dt)
     const breath = Math.sin(3.2 * f.age + f.id)
     const swing = Math.sin(phase * Math.PI * 2)
     const attack = strike(f)
@@ -193,6 +243,21 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
     if (hit !== f.hitAt) {
       cloth.gust()
       hit = f.hitAt
+    }
+    if (f.pin) {
+      const pin = suspension(f, f.pin)
+      const { hip, pelvis, chest, head } = pin
+      hips.node.position.copyFrom(hip)
+      hips.pose(pelvis, identity)
+      spine.pose(chest, pelvis)
+      skull.pose(head, chest)
+      jaw.pose(head.multiply(Q.RotationAxis(V.Right(), 0.21)), head)
+      mane.pose(head, head)
+      hide.pose(pelvis, pelvis)
+      for (const arm of arms) arm.suspend(f, pin)
+      for (const foot of feet) foot.suspend(f, pin)
+      advanceCloth(f, dt)
+      return
     }
     const recoil = ease(0, 0.044, since) * (1 - ease(0.067, f.rammed ? 0.55 : 0.35, since))
     const high = ease(1.35, 1.88, f.wound)
@@ -268,9 +333,10 @@ export function combatPose(rig: Skeleton, meshes: AbstractMesh[]) {
     mane.pose(head.multiply(Q.RotationAxis(V.Right(), 0.138 * down)), head)
     hide.pose(pelvis.multiply(Q.RotationAxis(V.Right(), 1.18 * down)), pelvis)
     for (const arm of arms)
-      arm(f, chest, attack, 0.047 * breath + 0.565 * walk * swing, recoil, tip, fall)
+      arm.animate(f, chest, attack, 0.047 * breath + 0.565 * walk * swing, recoil, tip, fall)
     const footBlend = rebound || f.age < 0.03 ? 1 : 1 - Math.exp(-dt * 38)
-    for (const foot of feet) foot(f, hip, pelvis, phase, walk, run, attack, footBlend, side, tip)
+    for (const foot of feet)
+      foot.animate(f, hip, pelvis, phase, walk, run, attack, footBlend, side, tip)
     advanceCloth(f, dt)
   }
   return {
