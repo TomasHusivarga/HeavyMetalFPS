@@ -14,3 +14,5 @@ Use least privilege and immutable action revisions in [GitHub Actions](https://d
 ## Keep evidence out of player builds
 
 Publish from an explicit runtime manifest. Keep private reference collections, source archives, QA captures and authoring masters outside it. Check the packed files and network requests for unlisted payloads. Validate embedded bytes against each approved export before replacing them with content-versioned asset paths. Test cold load, a revisited asset, a failed optional request, old bookmarks and the owner's actual entry point after a release. Respect the owner's chosen publication destination.
+
+Exercise the release workflow's actual unpack commands on a local fixture. Include representative runtime media and deliberately excluded QA or authoring files. Parse the workflow, check the shell script and assert the resulting file set. Keep upload and deployment out of the fixture. Source backup and live release can have different cadences.

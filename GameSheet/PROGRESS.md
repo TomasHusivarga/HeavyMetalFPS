@@ -1,5 +1,9 @@
 # AI Game Lab
 
+## Export and release checks · 2026-12-29
+
+Shared toolkit 18b205c and both local skills cover selecting Blender export color layers, keeping authored emissive maps, locating degenerate faces and testing the actual Pages archive filter against a fixture. The fresh starter passed 24 asset tests, two starter tests and all 50 skill checks. The toolkit has no remote. Its local commit and the game copy are separate. No reference media accompanies either change.
+
 ## Character turntables · 2026-12-29
 
 GameDevToolkit 6fb997b and this project's three corresponding skills now cover eight views of a single original design, a second face turn where useful, a local comparison grid and tests for contact and volume through movement. Verified 24 asset tests, two starter tests and 50 skills after export. Kept each project's existing additions. The toolkit commit is local. No service was connected or third-party assets bundled.

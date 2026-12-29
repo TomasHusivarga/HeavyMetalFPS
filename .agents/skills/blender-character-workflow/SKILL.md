@@ -28,3 +28,9 @@ Use the approved visual standard with [visual review](../game-visual-review/SKIL
 For a biped establish a relaxed A-pose with visible hands and feet. For another body plan choose an equally reproducible stance that exposes every attachment. Work from the approved original design. Request or build consistent front, profile, rear and diagonal views every 45 degrees. Repeat around the head at higher resolution when expression, teeth or a mask carry identity. Mark unseen or conflicting construction as inferred. Resolve contradictory projections against the approved defining view and the actual volume.
 
 Lock the camera elevation, projection, target, floor, subject scale and pose once per turn. Use the [grid review](../game-visual-review/SKILL.md) to compare the large masses first, then landmarks and negative spaces. Correct one underlying form, render the whole turn again and inspect freely between the views. Do not bend the rig or change the lens per angle to force agreement. Carry the worst angle through articulation and export.
+
+## Verify the color and tangent data that actually shipped
+
+When replacing a color attribute, record its domain and values before removing it. Rebind the shader to the new layer and explicitly select the active and render color indices for export. Check a known colored surface on the reimport. A GLB can have a valid but all-white color stream. Keep dedicated emissive textures and their UVs on surfaces with authored light patterns when consolidating other materials.
+
+Validate the complete export without an issue limit. For a zero tangent, locate its primitive and inspect face area relative to edge length, UV area, mirrored seams and split normals. Repair collapsed geometry at the source and verify the adjoining cloth or thin edge at grazing angles. Check the packed maps and actual game lighting again.
