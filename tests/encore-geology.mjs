@@ -9,6 +9,47 @@ import { solids } from '../scripts/model-review/survival/venues.ts'
 const game = createRequire(new URL('../scripts/model-review/package.json', import.meta.url))
 const { NullEngine, Ray, Scene, StandardMaterial, Vector3 } = game('@babylonjs/core')
 
+test('outcrop variation keeps the following props on their original seed sequence', () => {
+  const k = { quad() {}, project: (p) => p }
+  for (const [zone, next] of [
+    [1, 0.3545174209866673],
+    [2, 0.77251982758753],
+  ]) {
+    const roll = stream(5357)
+    crags({ k, s: {}, w: 6, d: 6, h: 5, zone, roll })
+    assert.equal(roll(), next)
+  }
+})
+
+function checkBedding(positions, uv, indices) {
+  const mapped = []
+  const bedding = new Map()
+  const seams = new Set()
+  for (let i = 0; i < positions.length / 3; i++) {
+    const [x, y, z] = positions.slice(i * 3, i * 3 + 3)
+    const corner = [x, y, z].join(',')
+    const u = uv[i * 2] * 0.51 + x * 0.061 + z * 0.047
+    const v = uv[i * 2 + 1] * 0.21 - x * 0.021 + y * 0.116 + z * 0.017
+    mapped.push(new Vector3(u, v, 0))
+    const previous = bedding.get(corner)
+    if (
+      previous &&
+      (Math.abs(u - previous.x - Math.round(u - previous.x)) > 1e-5 ||
+        Math.abs(v - previous.y) > 1e-5)
+    )
+      seams.add(corner)
+    bedding.set(corner, mapped[i])
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = indices.slice(i, i + 3)
+    const area = (p, q, r) => Vector3.Cross(q.subtract(p), r.subtract(p)).length()
+    const point = (index) => Vector3.FromArray(positions, index * 3)
+    const ratio = area(mapped[a], mapped[b], mapped[c]) / area(point(a), point(b), point(c))
+    assert.ok(ratio > 0.005, 'Stone grain must have width and height on every facet')
+  }
+  assert.ok(seams.size <= bedding.size / 6, 'Only the summit rim needs a separate projection')
+}
+
 test('outcrops fill their cover height and stay inside their solid with outward faces', (t) => {
   const engine = new NullEngine()
   t.after(() => engine.dispose())
@@ -32,6 +73,7 @@ test('outcrops fill their cover height and stay inside their solid with outward 
     assert.ok(mesh.getTotalIndices() / 3 <= 620)
     const p = mesh.getVerticesData('position')
     const indices = mesh.getIndices()
+    checkBedding(p, mesh.getVerticesData('uv'), indices)
     const vertex = (i) => Vector3.FromArray(p, 3 * indices[i])
     let high = -Infinity
     for (let i = 0; i < p.length; i += 3) {

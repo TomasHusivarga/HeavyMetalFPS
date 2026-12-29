@@ -9,6 +9,7 @@ import {
 } from '@babylonjs/core'
 
 export type Vec = [number, number, number]
+type UV = [number, number]
 type Finish = StandardMaterial
 type Geometry = { p: number[]; uv: number[]; index: number[]; color: number[]; m: Finish }
 const colors = new Map<string, Color3>()
@@ -65,14 +66,15 @@ export function ironworks(scene: Scene) {
     u = 1,
     v = 1,
     lower = 1,
+    corners?: [UV, UV, UV, UV],
   ) {
     const data = group(m),
       start = data.p.length / 3,
       ink = rgb(tint)
-    put(data, a, ink, lower, 0, 0)
-    put(data, b, ink, lower, u, 0)
-    put(data, h, ink, 1, u, v)
-    put(data, k, ink, 1, 0, v)
+    put(data, a, ink, lower, corners?.[0][0] ?? 0, corners?.[0][1] ?? 0)
+    put(data, b, ink, lower, corners?.[1][0] ?? u, corners?.[1][1] ?? 0)
+    put(data, h, ink, 1, corners?.[2][0] ?? u, corners?.[2][1] ?? v)
+    put(data, k, ink, 1, corners?.[3][0] ?? 0, corners?.[3][1] ?? v)
     data.index.push(start, start + 1, start + 2, start, start + 2, start + 3)
   }
   function box(
@@ -142,11 +144,9 @@ export function ironworks(scene: Scene) {
       data.index.push(k - 2, k, k + 1, k - 2, k + 1, k - 1)
     }
     if (!cap) return
-    for (let j = 0; j <= 1; j++) {
-      if ((j ? top : r) < 0.001) continue
-      const base = data.p.length / 3,
-        mid = j ? b : a,
-        rad = j ? top : r
+    function endFace(mid: Vec, rad: number, reverse: 0 | 1) {
+      if (rad < 0.001) return
+      const base = data.p.length / 3
       put(data, mid, ink, 1, 0.5, 0.5)
       for (let i = 0; i <= n; i++) {
         const angle = (i * Math.PI * 2) / n
@@ -164,9 +164,11 @@ export function ironworks(scene: Scene) {
           0.5 + x * 0.5,
           0.5 + y * 0.5,
         )
-        if (i) data.index.push(base, base + i + 1 - j, base + i + j)
+        if (i) data.index.push(base, base + i + 1 - reverse, base + i + reverse)
       }
     }
+    endFace(a, r, 0)
+    endFace(b, top, 1)
   }
   function cable(m: Finish, a: Vec, b: Vec, drop: number, r: number, tint = '#ffffff', steps = 10) {
     let last = a
