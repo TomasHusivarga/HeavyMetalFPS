@@ -49,7 +49,13 @@ function deckClearance() {
   const p = new Vector3()
   let minimum = Infinity
   for (let i = 0; i < vertices.length; i += 3) {
-    Vector3.TransformCoordinatesFromFloatsToRef(vertices[i], vertices[i + 1], vertices[i + 2], world, p)
+    Vector3.TransformCoordinatesFromFloatsToRef(
+      vertices[i],
+      vertices[i + 1],
+      vertices[i + 2],
+      world,
+      p,
+    )
     minimum = Math.min(minimum, p.y - elevation(p))
   }
   return minimum

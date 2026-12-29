@@ -1,9 +1,8 @@
 import { fight, shoot, survivalHint } from '../survival/combat.ts'
 import { maxHealth } from '../survival/gear.ts'
 import { enemySlot, pool } from '../survival/roster.ts'
-import { type Run, formatTime, remainingSeconds } from '../survival/run.ts'
+import { formatTime, type Run, remainingSeconds } from '../survival/run.ts'
 import {
-  useField,
   breaker,
   chapter,
   chase,
@@ -18,6 +17,7 @@ import {
   ray,
   spawns,
   supplies,
+  useField,
 } from './map.ts'
 import { cleaver, traceRazor } from './razor-action.ts'
 import { armorMotion, suit, travel } from './roadie-motion.ts'

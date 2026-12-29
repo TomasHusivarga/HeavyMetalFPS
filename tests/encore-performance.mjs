@@ -3,8 +3,8 @@ import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
-import { stats as distribution, watchDraws } from './encore-draws.mjs'
 import { backgroundPage, openGame } from './background-page.mjs'
+import { stats as distribution, watchDraws } from './encore-draws.mjs'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

@@ -4,8 +4,8 @@ import { pathToFileURL } from 'node:url'
 import { careerKey } from '../scripts/model-review/survival/career.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
-import { route, ticks } from './encore-route.mjs'
 import { explore } from './encore-explore.mjs'
+import { route, ticks } from './encore-route.mjs'
 import { tour as circuitTour } from './encore-tour.mjs'
 
 const lite = process.argv.includes('--lite')
