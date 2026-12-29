@@ -3,52 +3,16 @@ import type { Session } from '../house/rules'
 import { crest, type Shop } from '../house/steel'
 import { set as shredder } from '../tour/chain/set'
 import { set as record } from '../tour/disc/set'
+import { preferences } from '../tour/preferences'
 import { set as signal } from '../tour/tower/set'
 import { type Ironworks, ironworks, type Vec } from './castings'
 import type { Finishes } from './forges'
 import { horizon } from './horizon'
 import { stream } from './land'
+import { pennants } from './pennants'
 import { antlers } from './props'
 import { skydome } from './skydome'
 import { monuments, pillar } from './venues'
-
-function pennant(
-  k: Ironworks,
-  s: Finishes,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  tint: string,
-  billow = 1,
-) {
-  const roll = stream(982313)
-  k.pipe(s.chain, [x - w * 0.59, y, z], [x + w * 0.59, y, z], 0.17)
-  const cols = 18,
-    rows = 9
-  const fringe = Array.from({ length: cols + 1 }, () => roll() ** 5)
-  function point(i: number, j: number): Vec {
-    const v = j / rows,
-      u = i / cols
-    const fold = Math.sin(23 * u + v * 1.73) * 0.19 * Math.min(1, v * 6) + v * v * 1.2
-    return [
-      x + w * (u - 0.5) + Math.sign(x) * w * v * v * 0.19,
-      y - h * v + fringe[i] * v ** 8 * 1.72,
-      z + fold * billow,
-    ]
-  }
-  for (let i = 0; i < cols; i++)
-    for (let j = 0; j < rows; j++) {
-      const a = point(i, j),
-        b = point(i + 1, j),
-        c = point(i + 1, j + 1),
-        d = point(i, j + 1)
-      const ink = i === 1 || i === cols - 2 ? '#e5b492' : tint
-      k.quad(s.caseSkin, d, c, b, a, ink, 0.12, 0.19, 0.78)
-      k.quad(s.caseSkin, c, d, a, b, ink, 0.12, 0.19, 0.78)
-    }
-}
 
 function flywheel(scene: Scene, s: Finishes, center: Vec, heading: number) {
   const { pipe, ring, finish } = ironworks(scene)
@@ -71,13 +35,9 @@ function flywheel(scene: Scene, s: Finishes, center: Vec, heading: number) {
   const [rotor] = finish('Ossuary flywheel', false)
   rotor.position.set(...center)
   rotor.rotation.y = heading
-  const reduced =
-    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (reduced) rotor.freezeWorldMatrix()
   const coast = 1.8
   let cut: number | undefined
   return ({ time, power }: Pick<Session, 'time' | 'power'>) => {
-    if (reduced) return
     if (!power) cut = undefined
     else if (cut === undefined || time < cut) cut = time
     const elapsed = Math.min(coast, time - (cut ?? time))
@@ -127,7 +87,6 @@ function boneyard(scene: Scene, k: Ironworks, s: Finishes, heading: number, foot
     for (const r of [6.8, 7.3]) ring(s.steel, 0, 17, a * 0.8, r, 0.41, '#968383', 32)
     for (const z of [-3, 3])
       cable(s.chain, [a * 5, 25, z], [a * 3.5, 23.2, Math.sign(z) * 0.8], 0.18, 0.21)
-    pennant(k, s, a * 10, 19, 4.7, 3.8, 11, '#75253c')
   }
   for (let j = 0; j < 12; j++) {
     const a = (j * Math.PI) / 6,
@@ -164,6 +123,22 @@ function truss(k: Ironworks, s: Finishes, x: number) {
   }
 }
 
+function bellFace(c: CanvasRenderingContext2D) {
+  c.save()
+  c.scale(2, 2)
+  c.translate(0, -134)
+  c.beginPath()
+  c.arc(256, 390, 249, 0, Math.PI * 2)
+  c.clip()
+  crest(c)
+  c.beginPath()
+  c.arc(256, 390, 237, 0, Math.PI * 2)
+  c.lineWidth = 6
+  c.strokeStyle = '#d19962'
+  c.stroke()
+  c.restore()
+}
+
 function mainStage(shop: Shop, s: Finishes, k: Ironworks) {
   const { box, pipe, cable } = k
   k.at(0, 0, 0)
@@ -194,23 +169,31 @@ function mainStage(shop: Shop, s: Finishes, k: Ironworks) {
     }
     box(s.steel, 17 * a, 19.1, -25, 9.5, 0.4, 0.51)
     pipe(s.chain, [x, 21, -27], [a * 21, 19, -25], 0.21)
-    pennant(k, s, a * 19.4, 19.1, -24.84, 4.1, 8.52, '#ae3027', 0.48)
+
     for (const side of [-1, 1]) {
       const px = a * 19.7 + side * 0.98
-      pipe(s.chain, [px, 19.1, -25], [px, 17, -24.38], 0.082)
+      pipe(s.chain, [px, 19.1, -24.68], [px, 17, -24.38], 0.082)
     }
     pipe(s.bronze, [a * 19.7, 15.77, -24.5], [a * 19.7, 15.77, -24.31], 1.61, 1.61, '#c49360', 24)
     pipe(s.coal, [a * 19.7, 15.77, -24.31], [a * 19.7, 15.77, -24.24], 1.51, 1.51, '#ffffff', 24)
-    shop.sign('Stage crest', a * 19.7, 15.77, -24.22, 3.04, 3.04, crest)
+    shop.sign('Stage crest', a * 19.7, 15.77, -24.22, 3.04, 3.04, bellFace)
   }
 }
 
 export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks) {
   mainStage(shop, s, k)
+  const stage = pennants(scene, s, k)
   const shows = [record, signal, shredder]
   const updates = monuments.map(({ x, z, zone, heading, height, deck }, i) => {
     k.at(x, height, z, heading)
-    if (zone === 4) return boneyard(scene, k, s, heading, deck - height)
+    if (zone === 4) {
+      const flags = pennants(scene, s, k, heading)
+      const wheel = boneyard(scene, k, s, heading, deck - height)
+      return (cue: Pick<Session, 'time' | 'power'>) => {
+        flags(cue.time)
+        wheel(cue)
+      }
+    }
     const root = new TransformNode(`Headliner ${zone}`, scene)
     const prior = new Set(scene.rootNodes)
     const tick = shows[i](scene, shop)
@@ -220,10 +203,19 @@ export function equipment(scene: Scene, shop: Shop, s: Finishes, k: Ironworks) {
     root.rotation.y = heading
     return tick
   })
+  const media =
+    typeof matchMedia === 'undefined' ? null : matchMedia('(prefers-reduced-motion: reduce)')
+  let last = 0
+  let time = 0
   const cue = { time: 0, power: false }
   return (g: Session) => {
-    cue.time = g.time
+    if (g.time < last) last = time = 0
+    if (!preferences.reduced && !media?.matches) time += g.time - last
+    last = g.time
+
+    stage(time)
     for (let i = 0; i < updates.length; i++) {
+      cue.time = monuments[i].zone === 4 ? time : g.time
       cue.power = g.run.amps[i].done
       updates[i](cue)
     }
