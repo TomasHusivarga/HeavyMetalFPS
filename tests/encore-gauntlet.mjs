@@ -4,7 +4,38 @@ import { test } from 'node:test'
 import { loadingHand, supportHand, triggerHand } from '../scripts/model-review/house/gauntlet.ts'
 
 const game = createRequire(new URL('../scripts/model-review/package.json', import.meta.url))
-const { NullEngine, Ray, Scene, TransformNode, Vector3 } = game('@babylonjs/core')
+const { Material, NullEngine, Ray, Scene, TransformNode, Vector3 } = game('@babylonjs/core')
+
+test('the shotgun shows the outside of all three gloves and their guards', (t) => {
+  const engine = new NullEngine()
+  t.after(() => engine.dispose())
+  const scene = new Scene(engine)
+  scene.useRightHandedSystem = true
+  for (const assemble of [supportHand, loadingHand, triggerHand]) {
+    const owner = new TransformNode(assemble.name, scene)
+    assemble(
+      owner,
+      (m) => m,
+      (part) => part,
+    )
+    const parts = owner.getChildMeshes()
+    assert.equal(parts.length, 2)
+    for (const mesh of parts) {
+      const positions = mesh.getVerticesData('position')
+      const indices = mesh.getIndices()
+      let volume = 0
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = Vector3.FromArray(positions, indices[i] * 3)
+        const b = Vector3.FromArray(positions, indices[i + 1] * 3)
+        const c = Vector3.FromArray(positions, indices[i + 2] * 3)
+        volume += Vector3.Dot(a, Vector3.Cross(b, c))
+      }
+      const side =
+        volume > 0 ? Material.CounterClockWiseSideOrientation : Material.ClockWiseSideOrientation
+      assert.equal(mesh.sideOrientation, side, assemble.name + ' culls the outside of ' + mesh.name)
+    }
+  }
+})
 
 test('the support hand holds the foregrip through the break action and clears both barrels', (t) => {
   const engine = new NullEngine()

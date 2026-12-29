@@ -1,5 +1,6 @@
 import {
   Color3,
+  Material,
   Mesh,
   StandardMaterial,
   type TransformNode,
@@ -61,6 +62,7 @@ function layer(owner: TransformNode, coat: Finish, metal: boolean) {
     data.indices = indices
     data.uvs = uvs
     data.applyToMesh(mesh)
+    mesh.sideOrientation = Material.CounterClockWiseSideOrientation
     const material = coat(new StandardMaterial(mesh.name, scene), metal)
     material.emissiveColor.set(0.009, 0.006, 0.006)
     mesh.material = material
