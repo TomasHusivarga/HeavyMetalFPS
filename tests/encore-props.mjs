@@ -12,6 +12,29 @@ import { shoot } from '../scripts/model-review/survival/weapons.ts'
 
 const silent = () => {}
 
+test('All seven species find a clear route around the tank next to Split Rail', () => {
+  const run = createRun()
+  newGame('jaw', run)
+  const goal = { x: 116.72, z: 105.01 }
+  const deck = run.stages.find((s) => s.id === 'split').deck
+  assert.ok(run.field.open(goal, suit.radius))
+  for (const [kind, { r }] of Object.entries(cast)) {
+    const p = { kind, x: kind === 'press' ? deck.x + 1.5 : deck.x, z: deck.z }
+    assert.ok(run.field.open(p, r), kind)
+    assert.ok(!run.field.sight(p, goal), kind)
+    for (let i = 0; i < 80 && !run.field.sight(p, goal); i++) {
+      const q = run.field.course(p, goal)
+      assert.ok(run.field.sight(p, q, r), kind + ' cannot fit on the proposed segment')
+      const d = distance(p, q)
+      assert.ok(d > 0, kind + ' stalled')
+      const fraction = Math.min(1, 0.6 / d)
+      move(p, (q.x - p.x) * fraction, (q.z - p.z) * fraction, r, true)
+      assert.ok(run.field.open(p, r), kind)
+    }
+    assert.ok(run.field.sight(p, goal), kind + ' never saw the player')
+  }
+})
+
 test('Enemies can attack from every open cardinal approach around drums and consoles', () => {
   const run = createRun()
   const g = newGame('jaw', run)

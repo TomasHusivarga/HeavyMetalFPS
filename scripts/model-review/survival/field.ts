@@ -51,7 +51,7 @@ for (const b of stageCover) register(b, shotBins)
 const drumCells = new Set<number>()
 const drumRadius = 0.55,
   pathRadius = 0.62,
-  clearance = drumRadius + pathRadius
+  clearance = drumRadius + cast.press.r
 for (const [drum, p] of barrels.entries()) {
   register({
     ...p,
@@ -205,21 +205,32 @@ export function battlefield(props = { barrels: barrels.map((p) => ({ ...p, lit: 
     const target = !r && eye === undefined ? b : undefined
     return trace(a, dx / dist, dz / dist, dist, r, eye, slope, target) >= dist - 1e-6
   }
-  const blocked = new Uint8Array(side ** 2)
-  const next = new Int32Array(side ** 2)
-  const todo = new Int32Array(side ** 2)
-  let origin = -1
-  function blockedCell(k: number) {
+  const space = new Float64Array(side ** 2)
+  type Flow = { next: Int32Array; todo: Uint16Array; origin: number; read: number; size: number }
+  const routes = new Map<number, Flow>()
+  // Drums only disappear during a run. Their destruction can open a shorter route.
+  let drumCount = props.barrels.length
+  function syncDrums() {
+    let count = 0
+    for (const drum of props.barrels) if (drum.lit) count++
+    if (count === drumCount) return
+    drumCount = count
+    for (const k of drumCells) space[k] = room(k)
+    for (const route of routes.values()) route.origin = -1
+  }
+  function room(k: number) {
     const p = spot(k)
-    return near(p).some(
-      (b) => solid(b) && overlaps(p, b, b.kind === 'console' ? cast.kiln.r : pathRadius),
-    )
-      ? 1
-      : 0
+    let available = Infinity
+    for (const b of near(p)) {
+      if (!solid(b)) continue
+      const gap = Math.max(Math.abs(p.x - b.x) - b.w * 0.5, Math.abs(p.z - b.z) - b.d * 0.5)
+      available = Math.min(available, gap)
+    }
+    return available
   }
   function bake() {
-    for (let k = 0; k < blocked.length; k++) blocked[k] = blockedCell(k)
-    origin = -1
+    for (let k = 0; k < space.length; k++) space[k] = room(k)
+    for (const route of routes.values()) route.origin = -1
   }
   function breach(id: number) {
     if (!gates[id] || broken.has(id)) return false
@@ -228,71 +239,81 @@ export function battlefield(props = { barrels: barrels.map((p) => ({ ...p, lit: 
     return true
   }
   bake()
-  function closest(p: Point) {
+  function closest(p: Point, radius: number, clearance = 0.49) {
     const cell = index(p.x, p.z)
-    if (!blocked[cell]) return cell
+    if (space[cell] >= radius) return cell
     let nearest = cell,
-      dist = 1000
+      dist = Infinity
     for (let a = -2; a <= 2; a++)
       for (let b = -2; b <= 2; b++) {
         const k = index(p.x + a * stride, p.z + b * stride)
-        if (blocked[k]) continue
+        if (space[k] < radius) continue
         const candidate = spot(k)
         const d = (candidate.x - p.x) ** 2 + (candidate.z - p.z) ** 2
-        if (d < dist && sight(p, candidate, 0.49)) {
+        if (d < dist && sight(p, candidate, clearance)) {
           nearest = k
           dist = d
         }
       }
     return nearest
   }
-  function flood(goal: Point) {
-    if (closest(goal) === origin) return
-    // Direct movement already sees destroyed drums. Refresh detours on the next flood.
-    for (const k of drumCells) blocked[k] = blockedCell(k)
-    const seed = closest(goal)
-    origin = seed
-    next.fill(-1)
-    next[seed] = seed
-    todo[0] = seed
-    expand()
+  function flood(goal: Point, radius: number, start: number) {
+    let flow = routes.get(radius)
+    if (!flow) {
+      flow = {
+        next: new Int32Array(space.length),
+        todo: new Uint16Array(space.length),
+        origin: -1,
+        read: 0,
+        size: 0,
+      }
+      routes.set(radius, flow)
+    }
+    const seed = closest(goal, radius)
+    if (seed !== flow.origin) {
+      flow.origin = seed
+      flow.next.fill(-1)
+      flow.next[seed] = seed
+      flow.todo[0] = seed
+      flow.read = 0
+      flow.size = 1
+    }
+    // Each size expands the shared route only as far as the furthest pursuer needs.
+    if (flow.next[start] < 0) expand(flow, radius, start)
+    return flow
   }
-  function expand() {
-    let size = 1
-    for (let i = 0; i < size; i++) {
-      const k = todo[i],
+  function expand(flow: Flow, radius: number, start: number) {
+    const { todo, next } = flow
+    let size = flow.size
+    while (flow.read < size && next[start] < 0) {
+      const k = todo[flow.read++],
         x = k % side
-      if (x && next[k - 1] < 0 && !blocked[k - 1]) {
+      if (x && next[k - 1] < 0 && space[k - 1] >= radius) {
         next[k - 1] = k
         todo[size++] = k - 1
       }
-      if (x !== side - 1 && next[k + 1] < 0 && !blocked[k + 1]) {
+      if (x !== side - 1 && next[k + 1] < 0 && space[k + 1] >= radius) {
         next[k + 1] = k
         todo[size++] = k + 1
       }
-      if (k >= side && next[k - side] < 0 && !blocked[k - side]) {
+      if (k >= side && next[k - side] < 0 && space[k - side] >= radius) {
         next[k - side] = k
         todo[size++] = k - side
       }
-      if (k < next.length - side && next[k + side] < 0 && !blocked[k + side]) {
+      if (k < next.length - side && next[k + side] < 0 && space[k + side] >= radius) {
         next[k + side] = k
         todo[size++] = k + side
       }
     }
+    flow.size = size
   }
   function course(a: Point & { kind?: Species }, goal: Point, radius = 0.499) {
-    if (a.kind) {
-      const body = cast[a.kind].r
-      if (
-        near(a).some(
-          (b) => b.kind === 'console' || (b.kind === 'drum' && body <= pathRadius && solid(b)),
-        )
-      )
-        radius = body
-    }
+    if (a.kind) radius = cast[a.kind].r
     if (sight(a, goal, radius)) return goal
-    flood(goal)
-    let k = closest(a)
+    syncDrums()
+    const width = a.kind ? Math.max(pathRadius, radius) : pathRadius
+    let k = closest(a, width, radius)
+    const { next, origin } = flood(goal, width, k)
     let dest = spot(k)
     for (let n = 0; n < 6 && next[k] >= 0 && k !== origin; n++) {
       k = next[k]
@@ -303,8 +324,9 @@ export function battlefield(props = { barrels: barrels.map((p) => ({ ...p, lit: 
     return dest
   }
   function reachable(p: Point, goal: Point) {
-    flood(goal)
-    return next[closest(p)] >= 0
+    syncDrums()
+    const k = closest(p, pathRadius)
+    return flood(goal, pathRadius, k).next[k] >= 0
   }
   return { near, solid, open, trace, sight, course, broken, breach, reachable }
 }
