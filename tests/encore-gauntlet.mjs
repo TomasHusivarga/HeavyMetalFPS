@@ -116,7 +116,11 @@ test('the loading fingers reach both brass rims without passing through their pr
   const scene = new Scene(engine)
   scene.useRightHandedSystem = true
   const glove = new TransformNode('Loading glove', scene)
-  loadingHand(glove, (m) => m, (owner) => owner)
+  loadingHand(
+    glove,
+    (m) => m,
+    (owner) => owner,
+  )
   glove.position.set(0.006, 0.086, 0.054)
   glove.rotation.set(-0.095, 0, -0.025)
   const parts = glove.getChildMeshes()

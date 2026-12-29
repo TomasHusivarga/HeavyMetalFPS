@@ -8,11 +8,11 @@ import {
   Vector3 as V,
 } from '@babylonjs/core'
 import type { Finish } from './armory'
-import { supportHand, triggerHand, loadingHand } from './gauntlet'
-import { muzzleBlast } from './muzzle'
+import { loadingHand, supportHand, triggerHand } from './gauntlet.ts'
+import { muzzleBlast, smokeTrail } from './muzzle.ts'
 import type { Bracer } from './roadie'
-import { weight } from './roadie-motion'
-import { type Game, doubleReload, hullEject, shellSeats } from './rules'
+import { weight } from './roadie-motion.ts'
+import { doubleReload, type Game, hullEject, shellSeats } from './rules.ts'
 
 function ease(a: number, b: number, t: number) {
   const x = Math.max(0, Math.min(1, (t - a) / (b - a)))
@@ -140,7 +140,9 @@ export function weapon(
   const hands = handling(scene, grip, coat, left)
   const port = new Mesh('firing barrel', scene)
   port.parent = grip
-  const flare = muzzleBlast(scene, port, new V(0, 0.063, -0.703), 0.58)
+  const muzzle = new V(0, 0.063, -0.703)
+  const flare = muzzleBlast(scene, port, muzzle, 0.58)
+  const smoke = smokeTrail(scene, port, muzzle, true)
   return (g: Game) => {
     root.setEnabled(g.weapon === 'shotgun')
     if (g.weapon !== 'shotgun') return
@@ -177,5 +179,6 @@ export function weapon(
     })
     port.position.x = side * 0.053
     flare(age, g.time * 5)
+    smoke(g.reload || g.draw ? 0 : age)
   }
 }

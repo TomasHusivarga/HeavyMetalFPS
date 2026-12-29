@@ -6,7 +6,7 @@ import {
   StandardMaterial,
   type Vector3,
 } from '@babylonjs/core'
-import { workshop } from './steel'
+import { workshop } from './steel.ts'
 
 export function muzzleBlast(scene: Scene, parent: Mesh, at: Vector3, diameter: number) {
   const { paint } = workshop(scene)
@@ -71,5 +71,58 @@ export function muzzleBlast(scene: Scene, parent: Mesh, at: Vector3, diameter: n
     root.scaling.setAll((1 - 0.42 * decay) * (1 - 0.32 * aim))
     root.rotation.z = spin + age * 18
     material.alpha = (1 - decay ** 1.5) * (1 - 0.32 * aim)
+  }
+}
+
+export function smokeTrail(scene: Scene, parent: Mesh, at: Vector3, shotgun = false) {
+  const { paint, mat } = workshop(scene)
+  const mist = mat('powder', '#a58b7e', 0.7)
+  mist.disableDepthWrite = true
+  mist.opacityTexture =
+    scene.getTextureByName('Powder mist') ??
+    paint('Powder mist', 128, 128, (c) => {
+      for (let i = 0; i < 80; i++) {
+        const x = 42 + Math.random() * 44,
+          y = 42 + Math.random() * 44
+        const gradient = c.createRadialGradient(x, y, 0, x, y, 10 + Math.random() * 30)
+        gradient.addColorStop(0, '#ffffff28')
+        gradient.addColorStop(1, '#ffffff00')
+        c.fillStyle = gradient
+        c.fillRect(0, 0, 128, 128)
+      }
+    })
+  const end = shotgun ? 0.25 : 0.31
+  const puffs = Array.from({ length: shotgun ? 2 : 4 }, () => {
+    const puff = MeshBuilder.CreatePlane(
+      'mist',
+      { size: 0.15, sideOrientation: Mesh.DOUBLESIDE },
+      scene,
+    )
+    puff.renderingGroupId = 2
+    puff.material = mist
+    puff.isVisible = false
+    puff.isPickable = false
+    puff.parent = parent
+    return puff
+  })
+  let active = false
+  return (age: number) => {
+    if (age <= 0 || age >= end) {
+      if (active) for (const puff of puffs) puff.isVisible = false
+      active = false
+      return
+    }
+    active = true
+    const fade = Math.min(1, Math.max(0, (age - 0.06) / (end - 0.06)))
+    mist.alpha = 0.22 * (1 - fade * fade * (3 - 2 * fade))
+    puffs.forEach((p, i) => {
+      const t = Math.max(0, age - 0.025 * i)
+      p.isVisible = t > 0
+      if (!p.isVisible) return
+      const drift = shotgun ? 0.39 - 0.17 * i : 0.17 * Math.cos(i * 2)
+      p.position.set(at.x + t * drift, at.y + t * (shotgun ? 0.66 : 0.43), at.z - t * 0.2)
+      p.rotation.z = i * 3 + t * 4
+      p.scaling.setAll(0.18 + t * 5)
+    })
   }
 }

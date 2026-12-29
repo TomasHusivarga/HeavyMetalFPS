@@ -2,7 +2,6 @@ import {
   type FreeCamera,
   ImportMeshAsync,
   Mesh,
-  MeshBuilder,
   type Scene,
   type StandardMaterial,
   TransformNode,
@@ -11,7 +10,7 @@ import {
 import { type FinishId, finishes, finishParts } from '../survival/finishes'
 import type { Finish } from './armory'
 import { binary } from './assets'
-import { muzzleBlast } from './muzzle'
+import { muzzleBlast, smokeTrail } from './muzzle'
 import type { Bracer } from './roadie'
 import { weight } from './roadie-motion'
 import { type Game, jawCycle, jawReload } from './rules'
@@ -64,43 +63,6 @@ export function finish(scene: Scene, meshes: TransformNode[], coat: Finish) {
   }
   return { eyes: materials.get('fire'), paint }
 }
-function smokeTrail(scene: Scene, parent: Mesh) {
-  const { paint, mat } = workshop(scene)
-  const mist = mat('powder', '#a58b7e', 0.7)
-  mist.disableDepthWrite = true
-  mist.opacityTexture = paint('mist', 128, 128, (c) => {
-    for (let i = 0; i < 80; i++) {
-      const x = 42 + Math.random() * 44,
-        y = 42 + Math.random() * 44
-      const gradient = c.createRadialGradient(x, y, 0, x, y, 10 + Math.random() * 30)
-      gradient.addColorStop(0, '#ffffff28')
-      gradient.addColorStop(1, '#ffffff00')
-      c.fillStyle = gradient
-      c.fillRect(0, 0, 128, 128)
-    }
-  })
-  const puffs = Array.from({ length: 4 }, () => {
-    const puff = MeshBuilder.CreatePlane(
-      'mist',
-      { size: 0.15, sideOrientation: Mesh.DOUBLESIDE },
-      scene,
-    )
-    puff.renderingGroupId = 2
-    puff.material = mist
-    puff.parent = parent
-    return puff
-  })
-  return (age: number) => {
-    mist.alpha = 0.22 * (1 - ease(0.06, 0.31, age))
-    puffs.forEach((p, i) => {
-      const t = Math.max(0, age - 0.025 * i)
-      p.isVisible = t > 0 && age < 0.31
-      p.position.set(t * 0.17 * Math.cos(i * 2), 0.126 + t * 0.43, -0.43 - t * 0.2)
-      p.rotation.z = i * 3 + t * 4
-      p.scaling.setAll(0.18 + t * 5)
-    })
-  }
-}
 export function recoil(g: Game) {
   if (g.weapon === 'shotgun') return 0.89 * g.kick ** 2
   const t = 0.31 - g.kick
@@ -143,7 +105,7 @@ export async function jawbreaker(
   left(loader, new V(-0.068, -0.033, 0.089), new V(-0.168, -0.15, 0.15), 0.41)
   const { eyes, paint: apply } = finish(scene, model.meshes, coat)
   const spark = muzzleBlast(scene, root, new V(0, 0.126, -0.42), 0.355)
-  const smoke = smokeTrail(scene, root)
+  const smoke = smokeTrail(scene, root, new V(0, 0.126, -0.43))
   const original = rounds.map((r) => r.position.clone())
   root.scaling.setAll(0.88)
   for (const m of model.meshes) m.renderingGroupId = 2
