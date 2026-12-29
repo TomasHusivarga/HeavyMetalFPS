@@ -9,6 +9,8 @@ const program = await build({
     contents: `export { NullEngine, Scene, Matrix, Vector3 } from '@babylonjs/core'
       export { shardMeshes, studMesh } from './survival/shards'
       export { wreckage } from './survival/fragments'
+      export { enemySlot } from './survival/roster'
+      export { studImpact } from './survival/stud'
       export { spawnShrapnel, stepShrapnel } from './survival/shrapnel'
       export { battlefield } from './survival/field'`,
   },
@@ -28,6 +30,8 @@ const {
   studMesh,
   Vector3,
   wreckage,
+  enemySlot,
+  studImpact,
   spawnShrapnel,
   stepShrapnel,
   battlefield,
@@ -85,6 +89,70 @@ test('armor spins inside its local radius and the Stud Driver pins along positiv
   }
 })
 
+test('a spike strikes beyond the recessed cabinet backing without crossing the far side', (t) => {
+  const engine = new NullEngine()
+  t.after(() => engine.dispose())
+  const scene = new Scene(engine)
+  scene.useRightHandedSystem = true
+  const draw = wreckage(scene)
+  const field = battlefield()
+  const foe = enemySlot({ x: 12.68, z: -22.5 }, 0)
+  const pin = studImpact(field, foe, { x: 12.68, z: -12.5 }, 2.38, 1.23)
+  assert.equal(pin.wall.kind, 'amp')
+  Object.assign(foe, pin.body, { pin: { ...pin, age: 0.38, duration: 0.07 }, fall: 0.25 })
+  const game = { foes: [foe], time: 4, run: { shards: [], field, loops: 0 } }
+  draw(game, false)
+  const spike = scene.meshes.find((m) => m.name.startsWith('Stud Driver spike '))
+  const pose = spike.thinInstanceGetWorldMatrices()[0]
+  const head = Vector3.TransformCoordinates(Vector3.Zero(), pose)
+  const tip = Vector3.TransformCoordinates(new Vector3(0, 0, 1), pose)
+  assert.ok(
+    head.z > foe.z && tip.z < -24.14 && tip.z > -25,
+    'Spike is suspended in front of the grille',
+  )
+  assert.ok(Math.abs(tip.y - pin.y - (pin.z - tip.z) * pin.slope) < 1e-5)
+  game.foes[0] = enemySlot({ x: 4, z: 7 }, 0)
+  game.time += 2
+  draw(game, false)
+  assert.ok(spike.isEnabled(), 'Recycling a corpse pulled its bolt out of the cabinet')
+  assert.equal(spike.thinInstanceCount, 1)
+  assert.ok(spike.thinInstanceGetWorldMatrices()[0].equals(pose))
+  game.time += 6
+  draw(game, false)
+  assert.equal(spike.isEnabled(), false)
+})
+
+test('stakes leave with a broken door or a fresh set even after the body clears', (t) => {
+  const engine = new NullEngine()
+  t.after(() => engine.dispose())
+  const scene = new Scene(engine)
+  scene.useRightHandedSystem = true
+  const draw = wreckage(scene)
+  const spike = scene.meshes.find((m) => m.name.startsWith('Stud Driver spike '))
+  for (const reset of ['door', 'loop', 'restart']) {
+    const field = battlefield()
+    const foe = enemySlot({ x: -31, z: -119 }, 0, 'snare')
+    const hit = studImpact(field, foe, { x: -31, z: -114 }, 7.36, 7.73)
+    assert.equal(hit.wall.kind, 'door')
+    Object.assign(foe, hit.body, {
+      live: true,
+      pin: { ...hit, age: 0.31, duration: 0.05 },
+      fall: 0.25,
+    })
+    const game = { foes: [foe], time: 10, run: { shards: [], field, loops: 0 } }
+    draw(game, false)
+    assert.ok(spike.isEnabled())
+    game.foes.length = 0
+    game.time += 2
+    draw(game, false)
+    assert.ok(spike.isEnabled())
+    if (reset === 'door') field.breach(0)
+    if (reset === 'loop') game.run.loops++
+    draw(reset === 'restart' ? { ...game, time: 0 } : game, false)
+    assert.equal(spike.isEnabled(), false, reset)
+  }
+})
+
 test('spikes hit their exact wall anchor, armor rests on the floor, no stale batch survives reset', (t) => {
   const engine = new NullEngine()
   t.after(() => engine.dispose())
@@ -92,7 +160,7 @@ test('spikes hit their exact wall anchor, armor rests on the floor, no stale bat
   scene.useRightHandedSystem = true
   const draw = wreckage(scene)
   const p = { x: 0, z: 0, dx: 0.6, dz: -0.8, slope: -0.13, side: 0 }
-  const pin = { ...p, x: 1.2, z: -1.6, y: 1.04, height: 1.17, body: { x: 0.6, z: -0.8 } }
+  const pin = { ...p, depth: 0, x: 1.2, z: -1.6, y: 1.04, height: 1.17, body: { x: 0.6, z: -0.8 } }
   const foe = { ...pin.body, pin, kind: 'razor', live: true, fall: 0.5 }
   const shards = spawnShrapnel(p, 1.3)
   const game = { foes: [foe], run: { shards } }

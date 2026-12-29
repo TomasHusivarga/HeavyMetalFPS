@@ -1,6 +1,6 @@
 import type { Point } from '../house/map.ts'
 import type { Field } from './field.ts'
-import { extent, terrain } from './land.ts'
+import { altitude, extent, terrain } from './land.ts'
 import { type Actor, cast, levelY } from './roster.ts'
 import type { Solid } from './venues.ts'
 
@@ -12,12 +12,45 @@ export type StudImpact = Point & {
   dz: number
   slope: number
   distance: number
+  depth: number
 }
 
 const reach = 4
 const minIncidence = 0.6
 const tolerance = 1e-6
-const receivers = new Set<Solid['kind']>(['panel', 'door', 'pier', 'amp'])
+
+function backingDepth(wall: Solid, height: number) {
+  switch (wall.kind) {
+    case 'amp':
+      return 0.42
+    case 'crate':
+    case 'rail':
+    case 'panel':
+    case 'door':
+    case 'pier':
+    case 'foundation':
+    case 'generator':
+    case 'furnace':
+      return 0.1
+    case 'pylon':
+      return height <= 1.33 ? 0.1 : 0
+    case 'gateway':
+      return height <= 4.12 ? 0.22 : 0
+    case 'trailer': {
+      // Only the cargo box spans the full length above both axles.
+      const turned = wall.face && wall.face % 2 === 0
+      const dx = turned ? 0 : wall.w / 2 - 0.25
+      const dz = turned ? wall.d / 2 - 0.25 : 0
+      const ground = Math.max(
+        altitude(wall.x + dx, wall.z + dz),
+        altitude(wall.x - dx, wall.z - dz),
+      )
+      return wall.y + height >= ground + 1.98 ? 0.22 : 0
+    }
+    default:
+      return 0
+  }
+}
 
 // Field shot traces omit targetable drums. Test the actual cylinder along the muzzle path.
 function drumBlocks(field: Field, from: Point, y: number, shot: StudImpact) {
@@ -64,7 +97,8 @@ function restingPoint(wall: Solid, hit: WallHit, f: Actor, r: number) {
     side ? Math.abs(body.z - wall.z) + r > wall.d / 2 : Math.abs(body.x - wall.x) + r > wall.w / 2
   )
     return
-  return body
+  const depth = backingDepth(wall, hit.y - wall.y)
+  if (depth) return { body, depth: depth / normal }
 }
 
 export function studImpact(
@@ -96,11 +130,12 @@ export function studImpact(
   }
   if (anchor.y < terrain(anchor) + 0.3) return
   for (const wall of field.near(anchor)) {
-    if (!receivers.has(wall.kind) || !field.solid(wall)) continue
-    const body = restingPoint(wall, anchor, f, r)
-    if (!body) continue
+    if (!field.solid(wall)) continue
+    const contact = restingPoint(wall, anchor, f, r)
+    if (!contact) continue
+    const { body, depth } = contact
     if (!field.open(body, r) || !field.sight(f, body, r)) continue
-    const shot = { ...anchor, wall, body, slope }
+    const shot = { ...anchor, wall, body, slope, depth }
     if (!drumBlocks(field, from, y, shot)) return shot
   }
 }

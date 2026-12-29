@@ -46,6 +46,24 @@ test('Diagonal contact keeps the whole body in front of the cabinet on the origi
   assert.ok(field.open(hit.body, cast.razorwire.r))
 })
 
+test('Low hits stick to solid stage hardware while the open truss above stays clear', () => {
+  const field = battlefield()
+  const shot = (x, z, dx, dz, y = 1.17) => {
+    const f = victim(x, z)
+    const muzzle = { x: x - dx * 9, z: z - dz * 9 }
+    return studImpact(field, f, muzzle, terrain(f) + y, terrain(f) + y)
+  }
+  assert.equal(shot(11, 8.2, 0, -1)?.wall.kind, 'crate')
+  assert.equal(shot(11, 8.2, 0, -1, 2.25), undefined)
+  assert.equal(shot(24, 10.7, 0, 1)?.wall.kind, 'pylon')
+  assert.equal(shot(24, 10.7, 0, 1, 2.15), undefined)
+  assert.equal(shot(27, 34, 1, 0)?.wall.kind, 'generator')
+  assert.equal(shot(4, 158, 0, 1)?.wall.kind, 'rail')
+  assert.equal(shot(31, -113, 0, -1)?.wall.kind, 'foundation')
+  assert.equal(shot(29, -5, 1, 0), undefined)
+  assert.equal(shot(29, -5, 1, 0, 2.36)?.wall.kind, 'trailer')
+})
+
 test('Live drums stop low incoming bolts while high bolts pass over them', () => {
   const props = { barrels: barrels.map((p) => ({ ...p, lit: true })) }
   const field = battlefield(props)

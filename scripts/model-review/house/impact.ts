@@ -80,6 +80,17 @@ function backing(wall: Solid | undefined, normalX: boolean, edge: number, height
     case 'amp':
       if (!normalX || edge < 0.56) return
       return 0
+    case 'rail':
+    case 'crate':
+      return -0.025
+    case 'trailer':
+    case 'gateway':
+      return
+    case 'pylon':
+    case 'furnace':
+    case 'generator':
+    case 'foundation':
+      return 0
     default:
       return 0.012
   }
