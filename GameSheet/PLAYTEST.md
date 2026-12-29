@@ -44,7 +44,7 @@ Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` wi
 
 Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
 
-After each finished feature, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
+At a substantial playable milestone, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 
