@@ -1,5 +1,17 @@
 # AI Game Lab
 
+## Forged in the Pit candidate · 2026-12-29
+
+The Pit has a cast iron arch with heated vents, moving speaker cones and pennants. District machinery turns under power. The amp grilles and dials track progress and each vault has its own working lights. Normal, elite and boss entrances open from the floor and fold back as the enemies become vulnerable. Beating the Last Press drops the escorts, stops attacks and leaves its burnt-out body on the ground through the results screen. See `outputs/qa/encore/charges`, `molten3`, `bossfall3` and `package-play-double` for standard and lightweight checks. Reduced motion can be enabled during a set.
+
+Choose a loadout during the stage download. The opening uses actual Roadie frames from the game at two aspect ratios. The six packed enemy models share 12 matching textures. The package check re-read all six with zero GLTF warnings or errors. A local HTTP test saw 35 requests for 93,840,018 bytes through startup and one transfer for each shared texture after visiting the Armory. The portable game stays self-contained. See `GameSheet/PLAYTEST.md` for rebuild order.
+
+Combat checks cover off-axis hits against solid cover, point-blank bash interrupts, clear hit and kill signals, recharging just inside the 8 m amp boundary and both vault orders. Only a tap starts the amp. A late Encore now adds 1% damage per Gain Stage after the first 40 stacks. The loadout map scrolls with the keyboard on short displays.
+
+A second real-time development run at 1920 × 1080 on the RTX 5070 cleared the set at 493.02 s, with 1,182 kills, 327 manual, 109 HP and level 24. Mean 59.94 FPS, p95 16.7 ms and p99 16.8 ms, four stalls over 50 ms, worst 200 ms. That pass predates the shared textures, arrival effects and final hit and amp fixes. All reported runs used automated play in a muted windowless browser. Native pointer lock, hands-on feel and listening are still open.
+
+Local candidate `f0ade4541b55cd5737abcdb74812f6ad1fc8a27b540694fbb319a1b5dddea8c8`, 63 files and 129,017,314 bytes compressed. All 284 simulation and geometry checks passed. The archive passed interrupted startup, shotgun in both graphics modes, mode switching and the standard 12-wave Loud clear at level 24, 1,182 kills and 131 HP. Recheck the remaining browser routes and live deployment before replacing the previous release record.
+
 ## Survival road, weapon and impact pass · 2026-12-29
 
 Local source through `e67c61d`. The shipped archive below remains on the website. The painted lanes and map now wind through each hall. The vaults have district machinery, gateposts and fired-up equipment, with new fans, cracked stone and ribbed reliquaries outside. Ground highlights respect grime, frost, water and rubber. See `outputs/qa/encore/slurry` for standard and Lite views. A Meathook can contest a looted Pump House amp using a scheduled Snare slot.
