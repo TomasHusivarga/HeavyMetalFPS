@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+import { hurt } from '../scripts/model-review/survival/damage.ts'
 import { bombard, hazards } from '../scripts/model-review/survival/hazards.ts'
 import { createRun } from '../scripts/model-review/survival/run.ts'
 import { gates } from '../scripts/model-review/survival/venues.ts'
@@ -102,6 +103,117 @@ test('Rush hint counts one second of visible game time across grazes and resets 
   g.time += 0.125
   assert.equal(hint(g, true), false)
   assert.equal(hint(salvo(), true), true)
+})
+
+function nextShell(g) {
+  const shooter = g.foes.find((f) => f.kind === 'kiln')
+  shooter.mark = { ...g.player }
+  bombard(g, shooter, silent)
+  hazards(g, 0.25, silent)
+  g.time += 0.25
+  assert.equal(mortarTime(g), 1)
+}
+
+function impact(g, hint) {
+  hazards(g, 1, silent)
+  g.time += 1
+  assert.equal(hint(g, mortarTime(g) > 0), false)
+  g.hurt = 0
+}
+
+test('Two damaging mortars earn just one more second of usable Rush guidance', () => {
+  const g = salvo()
+  const hint = rushPrompt()
+  hazards(g, 0.25, silent)
+  assert.equal(hint(g, mortarTime(g) > 0), true)
+  impact(g, hint)
+  assert.equal(g.hp, 78)
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+  g.run.shield = 2
+  impact(g, hint)
+  g.run.shield = 0
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+  hurt(g, g.player, 5, 'Melee', silent)
+  impact(g, hint)
+  assert.equal(g.hp, 73)
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+  impact(g, hint)
+  assert.equal(g.hp, 51)
+  nextShell(g)
+  g.motion.recharge = 0.5
+  assert.equal(hint(g, true), false)
+  g.motion.recharge = 0
+  assert.equal(hint(g, true), true)
+  impact(g, hint)
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+  impact(g, hint)
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+})
+
+test('A successful Rush after the first hint expires prevents the reminder', () => {
+  const hint = rushPrompt()
+  const g = salvo()
+  hazards(g, 0.25, silent)
+  assert.equal(hint(g, mortarTime(g) > 0), true)
+  impact(g, hint)
+  nextShell(g)
+  hazards(g, 0.9, silent)
+  assert.equal(hint(g, mortarTime(g) > 0), false)
+  step(g, { ...neutral, dodge: true }, 1 / 60, silent)
+  for (let i = 0; i < 80; i++) step(g, neutral, 1 / 60, silent)
+  assert.equal(g.hp, 78)
+  nextShell(g)
+  impact(g, hint)
+  assert.equal(g.hp, 56)
+  nextShell(g)
+  assert.equal(hint(g, true), false)
+})
+
+test('Leaving the blast with Rush only counts if the player stays clear until impact', () => {
+  for (const returnToBlast of [false, true]) {
+    const g = salvo()
+    const hint = rushPrompt()
+    g.player.z -= 2
+    hazards(g, 0.25, silent)
+    assert.equal(hint(g, mortarTime(g) > 0), true)
+    step(g, { ...neutral, dodge: true }, 1 / 60, silent)
+    for (let i = 0; i < 12; i++) step(g, neutral, 1 / 60, silent)
+    assert.equal(mortarTime(g), 0)
+    assert.equal(hint(g, false), false)
+    for (let i = 0; i < 68; i++)
+      step(g, returnToBlast && i < 30 ? { ...neutral, forward: -1 } : neutral, 1 / 60, silent)
+    assert.equal(g.hp, returnToBlast ? 78 : 100)
+    nextShell(g)
+    assert.equal(hint(g, true), returnToBlast)
+  }
+})
+
+test('An already protected Rush does not retire guidance', () => {
+  for (const protection of ['shield', 'recent hit', 'vault']) {
+    const g = salvo()
+    const hint = rushPrompt()
+    const shell = g.run.dangers[0]
+    shell.age = 1.15
+    if (protection === 'shield') g.run.shield = 0.5
+    if (protection === 'recent hit') hurt(g, g.player, 5, 'Melee', silent)
+    if (protection === 'vault') {
+      const { x, z } = gates[0]
+      g.player = { x, z: z + 1.5 }
+      Object.assign(shell, { x, z: z - 1.5 })
+      g.run.dangers.length = 1
+    }
+    assert.equal(mortarTime(g), 0)
+    step(g, { ...neutral, dodge: true, side: 1 }, 1 / 60, silent)
+    for (let i = 0; i < 80; i++) step(g, neutral, 1 / 60, silent)
+    assert.equal(g.hp, protection === 'recent hit' ? 95 : 100)
+    nextShell(g)
+    assert.equal(hint(g, true), true, protection)
+  }
 })
 
 test('A Rush that leaves the player exposed does not retire the hint', () => {

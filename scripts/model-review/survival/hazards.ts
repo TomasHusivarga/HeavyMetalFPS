@@ -4,6 +4,7 @@ import { burst, explode, hit, hurt } from './damage.ts'
 import { terrain } from './land.ts'
 import { cast, levelY } from './roster.ts'
 import type { Danger } from './run.ts'
+import { warningSeconds } from './warning.ts'
 
 export const pressPhaseRange = 32
 const waveSpeed = 11
@@ -139,17 +140,40 @@ function fly(g: Session, d: Danger, dt: number, emit: Emit) {
   return d.age < d.life
 }
 
+function rushedFromBlast(g: Session, d: Danger, dt: number) {
+  const v = g.motion.velocity
+  const before = point(g.player.x - v.x * dt, g.player.z - v.z * dt)
+  return distance(d, before) < d.radius && g.run.field.sight(d, before)
+}
+
+function mortar(g: Session, d: Danger, dt: number, emit: Emit) {
+  const r = g.run
+  const m = g.motion
+  const impact = d.age >= d.life
+  const exposed = !r.evadedMortar && !r.shield && g.hurt <= 0.14
+  const rushing = exposed && m.dashed
+  if (!impact && (!rushing || d.life - d.age > warningSeconds)) return
+  const inside = distance(d, g.player) < d.radius
+  if (rushing && (!inside || (impact && m.dash)) && rushedFromBlast(g, d, dt)) d.rushedClear = true
+  if (!impact) return
+  const clear = (inside || d.rushedClear) && r.field.sight(d, g.player)
+  if (clear && exposed && d.rushedClear && (!inside || m.dash)) r.evadedMortar = true
+  if (inside && clear) {
+    const previous = g.hurt
+    hurt(g, d, d.damage, 'Mortar salvo', emit)
+    if (g.hurt > previous) r.mortarHits++
+  }
+  burst(g, 'blast', d, terrain(d) + 0.5, d.radius, 0.34)
+  emit('blast', d)
+}
+
 function update(g: Session, d: Danger, dt: number, emit: Emit) {
   d.age += dt
   if (d.age < 0) return true
   if (d.kind === 'fire') burn(g, d, emit)
   else if (d.kind === 'spit') return fly(g, d, dt, emit)
-  else if (d.kind === 'shell' && d.age >= d.life) {
-    if (distance(d, g.player) < d.radius && g.run.field.sight(d, g.player))
-      hurt(g, d, d.damage, 'Mortar salvo', emit)
-    burst(g, 'blast', d, terrain(d) + 0.5, d.radius, 0.34)
-    emit('blast', d)
-  } else if (d.kind === 'wave') {
+  else if (d.kind === 'shell') mortar(g, d, dt, emit)
+  else if (d.kind === 'wave') {
     d.radius = Math.min(pressPhaseRange, waveStart + waveSpeed * d.age)
     if (
       !d.tick &&

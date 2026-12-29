@@ -53,6 +53,7 @@ export type Burst = Point & {
 }
 export type Danger = Point & {
   kind: 'spit' | 'fire' | 'shell' | 'wave'
+  rushedClear?: boolean
   vx: number
   vz: number
   age: number
@@ -130,6 +131,8 @@ export function createRun(options: Partial<RunOptions> = {}) {
     endless: false,
     loops: 0,
     killingBlow: '',
+    mortarHits: 0,
+    evadedMortar: false,
     warning: 0,
     direction: 0,
     damageDealt: 0,
