@@ -1,6 +1,7 @@
 import { radiansPerPixel } from '../scripts/model-review/look.ts'
 import { clear, distance, point } from '../scripts/model-review/house/map.ts'
 import { neutral, newGame, step } from '../scripts/model-review/house/rules.ts'
+import { beginEncore } from '../scripts/model-review/survival/director.ts'
 import { createRun, duration } from '../scripts/model-review/survival/run.ts'
 import { pick } from '../scripts/model-review/survival/rewards.ts'
 import { cast, levelY } from '../scripts/model-review/survival/roster.ts'
@@ -55,7 +56,64 @@ function aim(g, target) {
   return { dx, dy }
 }
 
-export function route() {
+function findTarget(g) {
+  const a = g.player
+  let target,
+    score = Infinity,
+    live = 0
+  for (const foe of g.foes) {
+    if (!foe.live || foe.hp <= 0 || foe.spawn) continue
+    live++
+    const range = distance(a, foe)
+    const threat = range - (foe.kind === 'press' ? 9 : 0) - (foe.elite ? 3 : 0)
+    if (range < 42 && threat < score && clear(a, foe, true)) {
+      target = foe
+      score = threat
+    }
+  }
+  return { target, live }
+}
+
+function move(g, target, waypoint, elapsed, lastDodge) {
+  const { player: a, run } = g
+  const goal = run.field.course(a, path[waypoint % path.length])
+  const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
+  const empty = !g.loaded && !g.reserve
+  const input = {
+    forward: Math.round(Math.cos(dir)),
+    side: Math.round(Math.sin(dir)),
+    sprint: elapsed % 52 < 19,
+    fire: !!target && !empty,
+    dodge: !!target?.charge && distance(a, target) < 4 && g.time - lastDodge > 1.3,
+    jump: run.dangers.some(
+      (d) => d.kind === 'wave' && Math.abs(distance(a, d) - d.radius - 3) < 0.7,
+    ),
+    melee: empty && !!target && distance(a, target) < 2.8,
+    use: false,
+  }
+  if (empty && !g.cool && !g.reload && g.spare.reserve + g.spare.loaded > 0)
+    input.equip = g.weapon === 'jaw' ? 'shotgun' : 'jaw'
+  return input
+}
+
+function advance(g, input, record) {
+  const first = { ...neutral, ...input }
+  const held = { ...first, dodge: false, jump: false, melee: false, use: false, equip: undefined }
+  let count = 0
+  for (; count < ticks && !g.run.offer && g.result === 'playing'; count++)
+    step(g, count ? held : first, 1 / 120, record)
+  return count
+}
+
+function choose(g, record) {
+  const { cards } = g.run.offer
+  const card = priorities.find((id) => cards.includes(id)) ?? cards[0]
+  const index = cards.indexOf(card)
+  if (!pick(g, index, record)) throw new Error('Invalid upgrade ' + card)
+  return { pick: index, card }
+}
+
+export function route(encores = 0) {
   const options = { seed: 123, starter: 'driver', difficulty: 'loud' }
   const run = createRun(options)
   const g = newGame('jaw', run)
@@ -69,57 +127,25 @@ export function route() {
     maxLive = 0,
     steps = 0,
     offers = 0
-  for (let frame = 0; g.result === 'playing' && frame < ((duration + 120) * 120) / ticks; frame++) {
+  const maxFrames = ((duration + 120 + 240 * encores) * 120) / ticks
+  for (let frame = 0; g.result === 'playing' && frame < maxFrames; frame++) {
     if (run.offer) {
-      const { cards } = run.offer
-      const card = priorities.find((id) => cards.includes(id)) ?? cards[0]
-      const index = cards.indexOf(card)
-      frames.push({ pick: index, card })
-      if (!pick(g, index, record)) throw new Error('Invalid upgrade ' + card)
+      frames.push(choose(g, record))
       offers++
       continue
     }
     const a = g.player
-    let target,
-      score = Infinity,
-      live = 0
-    for (const foe of g.foes) {
-      if (!foe.live || foe.hp <= 0 || foe.spawn) continue
-      live++
-      const range = distance(a, foe)
-      const threat = range - (foe.kind === 'press' ? 9 : 0) - (foe.elite ? 3 : 0)
-      if (range < 42 && threat < score && clear(a, foe, true)) {
-        target = foe
-        score = threat
-      }
-    }
+    const { target, live } = findTarget(g)
     maxLive = Math.max(live, maxLive)
     const look = aim(g, target)
     if (distance(a, path[waypoint % path.length]) < 1.9) waypoint++
-    const goal = run.field.course(a, path[waypoint % path.length])
-    const dir = Math.atan2(goal.x - a.x, a.z - goal.z) - g.yaw
-    const empty = !g.loaded && !g.reserve
-    const input = {
-      forward: Math.round(Math.cos(dir)),
-      side: Math.round(Math.sin(dir)),
-      sprint: (frame - offers) % 52 < 19,
-      fire: !!target && !empty,
-      dodge: !!target?.charge && distance(a, target) < 4 && g.time - lastDodge > 1.3,
-      jump: run.dangers.some(
-        (d) => d.kind === 'wave' && Math.abs(distance(a, d) - d.radius - 3) < 0.7,
-      ),
-      melee: empty && !!target && distance(a, target) < 2.8,
-      use: false,
-    }
-    if (empty && !g.cool && !g.reload && g.spare.reserve + g.spare.loaded > 0)
-      input.equip = g.weapon === 'jaw' ? 'shotgun' : 'jaw'
+    const input = move(g, target, waypoint, frame - offers, lastDodge)
     if (input.dodge) lastDodge = g.time
     frames.push({ ...look, ...input })
-    const first = { ...neutral, ...input }
-    const held = { ...first, dodge: false, jump: false, melee: false, use: false, equip: undefined }
-    for (let i = 0; i < ticks && !run.offer && g.result === 'playing'; i++) {
-      step(g, i ? held : first, 1 / 120, record)
-      steps++
+    steps += advance(g, input, record)
+    if (g.result === 'won' && run.loops < encores) {
+      frames.push({ encore: run.loops + 1, kills: run.kills, bank: run.bank })
+      if (!beginEncore(g)) throw new Error('Encore blocked after a win')
     }
   }
   const stats = {
@@ -141,6 +167,7 @@ export function route() {
     damage: Math.round(run.damageDealt),
     auto: Math.round(run.autoDamage),
     bossDown: run.bossDown,
+    encores: run.loops,
     killer: run.killingBlow,
     events,
   }

@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { careerKey } from '../scripts/model-review/survival/career.ts'
+import { finishIds } from '../scripts/model-review/survival/finishes.ts'
+import { archiveRoot, serveArchive } from './encore-archive.mjs'
+import { backgroundPage, openGame } from './background-page.mjs'
+
+const packed = process.argv.includes('--package')
+const live = process.argv.find((arg) => arg.startsWith('https://'))
+const origin =
+  live ?? (packed ? archiveRoot : pathToFileURL('outputs/browser-demo/House-Lights.html').href)
+const out = 'outputs/qa/encore/' + (live ? 'live-' : packed ? 'package-' : '') + 'workshop'
+mkdirSync(out, { recursive: true })
+const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
+const errors = []
+page.on('pageerror', (e) => errors.push(e.message))
+page.on('console', (e) => {
+  if (e.type() === 'error' || /GL_INVALID/.test(e.text())) errors.push(e.text().slice(-180))
+})
+const el = (id) => page.locator('#' + id)
+const click = (id) => el(id).click()
+const snap = (name) => page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
+const row = (id) => page.locator('[data-item="' + id + '"]')
+const career = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), careerKey)
+const enter = async () => {
+  await openGame(page, origin)
+  await page.locator('#play:enabled').waitFor({ timeout: 120000 })
+  assert.equal(await el('play').textContent(), 'Start run')
+  await page.evaluate(() => document.fonts.ready)
+}
+const inspect = async () => {
+  await click('gun-finishes')
+  await page.waitForFunction(
+    () => !/Fitting/.test(document.querySelector('#turntable-note').textContent),
+  )
+  assert.match(await el('turntable-note').textContent(), /Drag/)
+}
+async function size(width, height) {
+  await page.setViewportSize({ width, height })
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  const { available, content } = await el('bench').evaluate((e) => ({
+    available: e.clientWidth,
+    content: e.scrollWidth,
+  }))
+  assert.ok(content <= available + 1, 'Dialog overflows at ' + width + '×' + height)
+}
+try {
+  if (packed && !live) await serveArchive(page)
+  await enter()
+  await click('workshop')
+  assert.equal(await el('stash').textContent(), '0 scrap')
+  assert.ok(await el('fit-item').isDisabled())
+  assert.equal(await page.locator('#inventory button').count(), 7)
+  await snap('starting')
+  await inspect()
+  await snap('stock')
+  const canvas = page.locator('#turntable canvas')
+  await canvas.focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowUp')
+  await row('noise').click()
+  assert.ok(await el('fit-item').isDisabled())
+  await snap('preview')
+  await size(375, 780)
+  await snap('phone')
+  await size(812, 375)
+  await snap('short')
+  await size(1280, 720)
+  await page.keyboard.press('Escape')
+  await el('bench').waitFor({ state: 'hidden' })
+  await click('loadout')
+  await page.locator('[data-option="road"]').click()
+  await page.locator('[data-option="saw"]').click()
+  await snap('rig')
+  await click('back')
+  assert.equal((await career()).starter, 'saw')
+  assert.equal((await career()).difficulty, 'road')
+  await snap('menu')
+  await page.evaluate(
+    ([key, skins]) => {
+      const data = JSON.parse(localStorage.getItem(key))
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...data, skins, scrap: 250, clears: 1, chain: 24, best: 1136 }),
+      )
+    },
+    [careerKey, finishIds],
+  )
+  await enter()
+  await click('workshop')
+  await row('plate').click()
+  assert.match(await el('fit-item').textContent(), /Unlock & equip/)
+  await snap('offer')
+  await click('fit-item')
+  assert.equal((await career()).scrap, 20)
+  await snap('plate')
+  await row('slugs').click()
+  assert.ok(await el('fit-item').isDisabled())
+  await inspect()
+  for (const id of finishIds) {
+    await row(id).click()
+    await snap('coat-' + id)
+    if (id !== 'stock') await click('fit-item')
+    assert.equal((await career()).paint, id)
+    await click('leave-bench')
+    await click('play')
+    await el('run-hud').waitFor()
+    await page.waitForFunction(() => document.querySelector('#count').textContent === '6')
+    await page.waitForTimeout(300)
+    assert.equal(await el('hp').textContent(), '125')
+    await snap('play-' + id)
+    await page.keyboard.press('Tab')
+    await click('chart-gear')
+    assert.match(await el('chart-loadout').textContent(), /Road Steel/)
+    assert.match(await el('chart-loadout').textContent(), /Razor Halo/)
+    if (id === 'stock') await snap('gear')
+    await click('chart-amps')
+    await page.locator('.chart-amp:enabled').first().click()
+    await snap('pin')
+    await page.keyboard.press('Tab')
+    await el('run-pin').waitFor()
+    assert.match(await el('run-pin').textContent(), /Amp/)
+    await page.keyboard.press('Escape')
+    assert.ok(await el('workshop').isHidden())
+    assert.equal((await career()).scrap, 20)
+    if (id === finishIds.at(-1)) break
+    await click('restart')
+    assert.ok(await el('run-pin').isHidden())
+    await page.keyboard.press('Escape')
+    await enter()
+    await click('workshop')
+    await inspect()
+  }
+  await enter()
+  const profile = await career()
+  assert.equal(profile.paint, 'gold')
+  assert.equal(profile.patch, 'plate')
+  assert.equal(profile.scrap, 20)
+  assert.equal(profile.starter, 'saw')
+  assert.match(await el('loadout').textContent(), /Razor Halo/)
+  await click('workshop')
+  await click('fit-item')
+  assert.equal((await career()).patch, null)
+  await click('leave-bench')
+  await click('play')
+  await el('run-hud').waitFor()
+  assert.equal(await el('hp').textContent(), '100')
+  assert.deepEqual(errors, [])
+  console.log(
+    'Checked every finish in the workshop and in combat, all purchases, pause, pins, restart, gear, and reload.',
+  )
+} finally {
+  if (errors.length) console.error(errors)
+  await browser.close()
+}

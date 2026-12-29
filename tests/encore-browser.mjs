@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { careerKey } from '../scripts/model-review/survival/career.ts'
 import { backgroundPage, openGame } from './background-page.mjs'
 import { archiveRoot, serveArchive } from './encore-archive.mjs'
 import { route, ticks } from './encore-route.mjs'
 import { explore } from './encore-explore.mjs'
 
 const lite = process.argv.includes('--lite')
-const full = process.argv.includes('--full')
+const overtime = process.argv.includes('--overtime')
+const full = overtime || process.argv.includes('--full')
 const live = process.argv.find((arg) => arg.startsWith('https://'))
 const packed = !live && process.argv.includes('--package')
 const origin =
@@ -16,6 +18,7 @@ const out =
   'outputs/qa/encore/' +
   (live ? 'live-' : packed ? 'package-' : '') +
   (lite ? 'lite' : 'play') +
+  (overtime ? '-encore' : '') +
   (process.argv.includes('--explore') ? '-explore' : '')
 mkdirSync(out, { recursive: true })
 const { browser, page } = await backgroundPage({ viewport: { width: 1280, height: 720 } })
@@ -32,6 +35,7 @@ page.on('console', (m) => {
   }
 })
 const text = (id) => page.locator('#' + id).textContent()
+const career = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), careerKey)
 const click = (id) => page.locator('#' + id).evaluate((el) => el.click())
 const frame = (n = 1, input = {}) =>
   page.evaluate(
@@ -107,17 +111,46 @@ function controlledClock(ticks) {
   }
 }
 
+async function nextSet({ encore, bank, kills }) {
+  assert.equal(await page.locator('h1').textContent(), 'Set clear')
+  assert.equal(await text('run-kills'), kills + ' kills')
+  const profile = await career()
+  assert.equal(profile.clears, 1)
+  assert.equal(profile.scrap, Math.floor(bank * 1.25))
+  assert.equal(profile.encore, encore - 1)
+  assert.match(await text('play'), /Encore/)
+  await snap('clear-' + encore)
+  await click('play')
+  await lock(true)
+  assert.equal(await text('run-clock'), '2:00')
+  assert.equal(await text('run-encore'), 'Encore ' + encore)
+  assert.equal(await text('run-wave'), 'Wave 1 / 3')
+}
+
+function captureAt(i, count, length) {
+  return i % 400 < count || i >= length - 1 || (i >= 6440 && i < 6700 && i % 60 < count)
+}
+
+function batchLength(frames, i) {
+  if (frames[i].pick !== undefined) return 1
+  const limit = Math.min(20, frames.length - i)
+  const end = frames.slice(i, i + limit).findIndex((f) => f.pick !== undefined || f.encore)
+  return end < 0 ? limit : end
+}
+
 async function tour() {
-  const { frames, stats } = route()
+  const { frames, stats } = route(overtime ? 2 : 0)
   assert.equal(stats.result, 'won')
   const start = performance.now()
   let seen = 0
   let warning = false
   for (let i = 0; i < frames.length; ) {
-    const n = frames[i].pick !== undefined ? 1 : Math.min(20, frames.length - i)
-    const end = frames.slice(i, i + n).findIndex((f) => f.pick !== undefined)
-    const count = end > 0 ? end : n
-    if (end === 0) {
+    if (frames[i].encore) {
+      await nextSet(frames[i++])
+      continue
+    }
+    const count = batchLength(frames, i)
+    if (frames[i].pick !== undefined) {
       if (++seen <= 3) await snap('reward-' + seen)
       await lock(false)
     }
@@ -140,7 +173,7 @@ async function tour() {
       warning = true
       await snap('mortar')
     }
-    if (i % 400 < count || i >= frames.length - 1 || (i >= 6440 && i % 60 < count)) {
+    if (captureAt(i, count, frames.length)) {
       console.log(i, Math.round((performance.now() - start) / 1000), ...status)
       await snap('wave-' + i)
     }
@@ -153,11 +186,29 @@ async function tour() {
   assert.equal(await text('run-kills'), stats.kills + ' kills')
   assert.equal(await page.locator('h1').textContent(), 'Set clear')
   await snap('victory')
+  const saved = await career()
+  assert.equal(saved.scrap, Math.floor(stats.bank * 1.25))
+  assert.equal(saved.encore, overtime ? 2 : 0)
+  assert.equal(saved.clears, 1)
+  assert.ok(saved.skins.includes('gold'))
+  await click('restart')
+  await frame(2)
+  assert.equal(await text('run-clock'), '8:00')
+  assert.equal(await text('run-level'), 'Lv 1')
+  assert.equal(await text('run-kills'), '0 kills')
+  assert.deepEqual(await career(), saved)
   console.log(stats)
 }
 
 async function detour() {
   const { frames, marks, stats } = explore()
+  await page.keyboard.press('Tab')
+  await page
+    .locator('.chart-amp')
+    .first()
+    .evaluate((e) => e.click())
+  await page.keyboard.press('Tab')
+  assert.match(await text('run-pin'), /Amp/)
   let cursor = 0
   for (const [name, stop] of Object.entries(marks)) {
     for (; cursor < stop; ) {
@@ -176,9 +227,43 @@ async function detour() {
   assert.equal(cursor, frames.length)
   assert.equal(await text('hp'), String(stats.hp))
   assert.equal(await text('run-kills'), stats.kills + ' kills')
+  assert.ok(await page.locator('#run-pin').isHidden())
   await lock(true)
   await page.keyboard.press('Tab')
   await snap('circuit-map')
+  await click('chart-gear')
+  await snap('circuit-gear')
+  await page.keyboard.press('Tab')
+  assert.equal(await career(), null)
+  const down = await page.evaluate(() => {
+    for (let i = 0; i < 3000; i++) {
+      if (document.getElementById('draft').open) document.querySelector('#cards button').click()
+      if (!document.getElementById('veil').hidden) return true
+      window.drive()
+    }
+    return false
+  })
+  assert.ok(down, 'Standing still should eventually be lethal')
+  assert.equal(await page.locator('h1').textContent(), 'You died')
+  await snap('death')
+  const saved = await career()
+  assert.ok(saved.scrap >= Math.floor(stats.bank * 1.25))
+  assert.deepEqual(saved.skins, ['stock', 'wax'])
+  await click('workshop')
+  assert.equal(await text('item-name'), 'Hot Wax')
+  await click('fit-item')
+  assert.equal((await career()).paint, 'wax')
+  await click('suit-patches')
+  await click('fit-item')
+  assert.equal((await career()).patch, 'magnet')
+  assert.equal((await career()).scrap, saved.scrap - 20)
+  await click('leave-bench')
+  await click('restart')
+  await frame(13)
+  await snap('earned')
+  await page.keyboard.press('Tab')
+  await click('chart-gear')
+  assert.match(await text('chart-loadout'), /Grave Magnet/)
   console.log(stats)
 }
 
