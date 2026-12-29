@@ -9,6 +9,21 @@ OUT = ROOT / "outputs"
 
 
 class SurvivalPackage(TestCase):
+    def test_game_preloads_the_shared_cannon_before_startup(self):
+        with ZipFile(OUT / "showcase.zip") as archive:
+            shell = archive.read("index.html")
+            cannon = archive.read("stage/cannon.glb")
+            self.assertEqual(cannon, (OUT / "roadie/jawbreaker.glb").read_bytes())
+            url = b"stage/cannon.glb?v=" + sha256(cannon).hexdigest()[:12].encode()
+            self.assertIn(b'"cannon":"' + url + b'"', shell)
+            hints = re.findall(rb'<link rel="preload" as="fetch" crossorigin href="([^"]+)">', shell)
+            self.assertEqual([href for href in hints if b"cannon.glb" in href], [url])
+            self.assertLess(shell.index(b'href="' + url), shell.index(b'src="game.js?'))
+            legacy = archive.read("House-Lights.html")
+            self.assertIn(b'location.replace("./"+location.search+"#house:"+location.hash)', legacy)
+            self.assertNotIn(b"cannon.glb", legacy)
+            self.assertNotIn(b"cannon.glb", archive.read("Dakka-Showcase.html"))
+
     def test_combat_skin_is_loaded_once_without_the_showcase_textures(self):
         with ZipFile(OUT / "showcase.zip") as archive:
             play = "stage/model.glb"

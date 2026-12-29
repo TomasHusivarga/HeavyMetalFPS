@@ -80,7 +80,8 @@ entry = (prefix + header + dumps(rack, separators=(',', ':')).encode() + divider
          + dumps(stage, separators=(',', ':')).encode() + seam + opening
          + b'<script src="' + engine + b'" onerror="' + fallback + b'">' + end + closing)
 preload = (b'<link rel="preload" as="script" href="' + engine + b'">' +
-           b'<link rel="preload" as="fetch" crossorigin href="' + stage['model'].encode() + b'">' +
+           b''.join(b'<link rel="preload" as="fetch" crossorigin href="' + stage[key].encode() + b'">'
+                    for key in ('model', 'cannon')) +
            b''.join(b'<link rel="preload" as="image" href="' + stage[key].encode() + b'">'
                     for key in ('material', 'panels', 'arch', 'canyon')))
 entry = entry.replace(b'<title>', preload + b'<title>', 1)
