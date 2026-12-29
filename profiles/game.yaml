@@ -1,7 +1,7 @@
 game:
   name: ""
-  genre: ""
-  core_loop: ""
+  genre: "First-person survival shooter"
+  core_loop: "Fight through timed waves, hunt treasure, evolve automatic rigs and challenge the Last Press."
   camera_perspective: "First person"
 
 development:
@@ -51,6 +51,20 @@ art_direction:
   avoid:
     - "Retro pixel-art filters, reduced palettes and deliberately stepped sprite animation."
 
+survival:
+  name: "Survival"
+  engine: "Babylon.js 9.40.0"
+  source: "scripts/model-review/house/main.ts"
+  simulation: "scripts/model-review/survival"
+  entry_point: "outputs/browser-demo/House-Lights.html"
+  site: "https://tomashusivarga.github.io/HeavyMetalFPS/"
+  save_namespace: "heavy-metal-fps:career:1"
+  preferences: "heavy-metal-fps:options:1"
+  build: "node scripts/model-review/house/build.mjs"
+  test: >-
+    node tests/encore-browser.mjs && node tests/encore-browser.mjs --explore &&
+    node tests/encore-browser.mjs --circuits && node tests/encore-browser.mjs --overtime
+
 first_level:
   name: "House Lights"
   engine: "Babylon.js 9.40.0"
@@ -76,9 +90,9 @@ showcase:
 technical:
   target_platforms: [desktop-browser]
   input_devices: [keyboard, mouse]
-  renderer: ""
-  world_units: ""
-  scale_conventions: ""
+  renderer: "Babylon.js WebGL"
+  world_units: "metres"
+  scale_conventions: "Roadie 3 m tall, standing eye height 2.74 m"
   material_conventions: ""
   texture_formats: []
   performance_constraints: ""

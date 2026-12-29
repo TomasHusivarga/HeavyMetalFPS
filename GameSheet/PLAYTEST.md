@@ -2,11 +2,26 @@
 
 ## Survival
 
-Build with `node scripts/model-review/house/build.mjs` using this project's approved local assets. Run each browser check separately, in a muted background shell. `node tests/encore-browser.mjs` covers the default menu, first shot, support, map, pause and restart. Add `--explore` to take the cracked vault and amplifier route or `--full` to play all twelve waves, choose upgrades and kill the Last Press. Repeat in `--lite`. The latter two runs use seed 123 and controlled frames, so measure performance separately.
+Survival opens first in the [browser game](https://tomashusivarga.github.io/HeavyMetalFPS/) and the [offline build](../outputs/browser-demo/House-Lights.html). Start with Stud Driver on Loud. Move with WASD, turn with the mouse, fire with left click and aim with right click. Watch the rig fire on its own as you close in for a manual headshot. Collect crystals and pick an upgrade with 1, 2 or 3. Check that the arena pauses while you choose. Reload with R, swap to the shotgun with 2, jump over shockwaves and use Q to dodge a charge. Escape pauses the run.
 
-For the detour, sprint through the arch and bear left into Cinder Works. Enter the Cutting Room, face the cracked panel behind the amp and rush with Q. Claim a reward, turn back to the amp, use E and stay inside its ring for ten seconds. Check that the charge, incoming attacks, new circuit and return route remain clear. Tab pauses the action and shows the district map.
+Press Tab and pin Cinder Works. Sprint through the arch and bear left. Enter the Cutting Room, face the cracked panel behind the amp and rush with Q. Claim a reward, turn back to the amp, use E and stay inside its ring for ten seconds. Check the charge, incoming attacks, new circuit and return route. Pin another district or return to the Pit. Finish the Last Press and try an Encore. After a death or clear, fit an earned item in the Workshop and check that it survives a reload.
 
-Use `node tests/encore-performance.mjs --size 1920x1080 --draws` for opening costs and `node tests/encore-stress.mjs` for real-time late combat. Record the renderer, drawing-buffer size, stalls and frame percentiles. Use `node tests/encore-world.mjs` for matched district and enemy views and `node tests/encore-sound.mjs` for a silent offline mix check. Validate the archive with `node tests/house-package.mjs` after rebuilding the showcase and running `python -B scripts/model-review/package_pages.py`. Confirm the live game separately after release.
+### Reproduce a release
+
+1. Install the root and model-review dependencies from their lockfiles. Use the approved local assets. After changing the lossless HD Razor export in `outputs/pit-razor-hd`, run `python -B scripts/model-review/compact.py --hd --combat` to make the smaller combat copy. The showcase still uses the separate `--hd` web export.
+2. Run `node scripts/model-review/house/build.mjs`, `node scripts/model-review/build-showcase.mjs` and `python -B scripts/model-review/package_pages.py`. Check the package with `python -B tests/encore-package.py`, `python -B tests/encore-textures.py` and `python -B tests/pages_workflow.py`.
+3. Run each browser check separately, in a muted background shell. Use `node tests/encore-browser.mjs --package` for first shot, support, map, pause and restart. Add one of the following options per run. Repeat with `--lite`. Replace `--package` with the canonical HTTPS root for a live check, or omit it to use the standalone game.
+
+| Option | Route |
+| --- | --- |
+| `--explore` | First vault, amp, death, scrap, new finish, suit mod and restart |
+| `--circuits` | Breach all four vaults, hold every amp, return to the Pit and check gear and earnings |
+| `--full` | Play all twelve waves, choose upgrades, kill the Last Press, check the clear and restart |
+| `--overtime` | Win the initial set and two two-minute encores, checking payouts and resets |
+
+These routes use seed 123 with controlled frames. For real-time measurements run `node tests/encore-performance.mjs --size 1920x1080 --draws` for opening costs and `node tests/encore-stress.mjs --draws` for twelve seconds in the busiest stretch of the second encore. Record the renderer, drawing-buffer size, stalls and frame percentiles. Use `node tests/encore-world.mjs` for matched district and enemy views and `node tests/encore-sound.mjs` for a silent offline mix check.
+
+Run `node tests/encore-startup.mjs` for interrupted downloads, `node tests/encore-workshop.mjs --package` for progression, `node tests/encore-options.mjs` and `node tests/encore-controls.mjs` for settings and key bindings, and `node tests/encore-capture.mjs` for mouse capture failure. Use `node tests/house-package.mjs` for the legacy bookmark, switching tracks, Armory and shared combat model. Confirm both House Lights routes and the model showcase separately.
 
 ## Roadie
 
@@ -32,11 +47,11 @@ Jawbreaker starts equipped. Hold right mouse to aim while pointer lock is active
 
 Compare the bridge, breaker and lift in the default build and with `#lite` appended to the file URL. Reload after changing the hash. Lite retains distance fog and direct lights but skips dynamic shadows, volumetric scattering and screen-space ambient occlusion. Run `node tests/house-browser.mjs --lite` for separate captures in outputs/qa/house-lite.
 
-Open [House Lights](https://tomashusivarga.github.io/HeavyMetalFPS/) or the [offline build](../outputs/browser-demo/House-Lights.html) in desktop Chrome and select Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, hold the right button to look around.
+Open the game in desktop Chrome, select House Lights and choose Enter the pit. Aim with the mouse, fire with left click, reload with R and bash with F. Move with WASD, sprint with Shift, jump with Space and crouch with C. Use E near the breaker and lift. M toggles sound. Esc pauses. If pointer capture is unavailable, choose drag mode and hold Aim to turn.
 
 Start on the bridge over the gorge. A Pit Razor crosses the open floor. The center barricade blocks the direct approach. Loading on the left offers health. Rigging on the right offers ammunition. Both lanes turn inward before the speaker stacks. Throw the central breaker to open the barricade and draw the guards from both ends of the stage. Check that the bell swings and tolls. Clear the four guards, then step onto the green lift facing the bell and press E. Check for the crowd flash, final stats and replay. On the second run, try the other lane and investigate behind the road cases.
 
-Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The standalone build embeds the HD Pit Razor, five existing foley clips, the venue art listed above, the Roadie models, the HUD art and audio. For Pages, build the showcase as well, run `python -B scripts/model-review/package_pages.py` and verify the actual archive with `node tests/house-package.mjs`. The web level preloads the shared Razor once. The offline build stays self-contained. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
+Build with `node scripts/model-review/house/build.mjs` after installing the root and model-review dependencies. The standalone build embeds the combat Pit Razor, five existing foley clips, the venue art listed above, the Roadie models, the HUD art and audio. For Pages, build the showcase as well, run `python -B scripts/model-review/package_pages.py` and verify the actual archive with `node tests/house-package.mjs`. The web level preloads the shared Razor once. The offline build stays self-contained. The browser test drives a timed mouse and keyboard sequence through the standalone file and saves captures in outputs/qa/house. A fresh player's time and route discovery remain unmeasured.
 
 ## First-person showcase
 
@@ -52,7 +67,7 @@ Run `python -B tests/skull_atlas.py outputs/black-mass-hd/Black-Mass-web.glb` wi
 
 Run tests/pit_bite.py with Blender on the forged Pit Razor before baking. Check the recessed throat and both sides of the lower gum in the exported model.
 
-At a substantial playable milestone, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should serve House Lights directly. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
+At a substantial playable milestone, rebuild both pages, run their tests and run `python -B scripts/model-review/package_pages.py`. Attach showcase.zip to a new showcase- prefixed GitHub release. Run Publish showcase from main with that tag and the archive SHA256. Check the deployment and run tests/showcase.mjs and tests/house-browser.mjs with their respective HTTPS URLs. The root should open Survival with House Lights available from its menu. Verify the Model showcase link, return to play, and the old House-Lights.html link with #lite. Run `node tests/house-package.mjs` with the HTTPS root to check the live redirect and the shared model. The previous tag and digest allow rollback.
 
 ## Pit Razor duel
 
