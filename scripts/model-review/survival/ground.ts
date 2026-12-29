@@ -9,9 +9,11 @@ import {
 } from '@babylonjs/core'
 import type { Shop } from '../house/steel'
 import type { Surfaces } from '../house/vista'
-import { altitude, extent } from './land'
+import { altitude, extent, road } from './land'
 import { buildings, solids } from './venues'
 
+const bend = ([a, b]: readonly [number, number]) =>
+  `smoothstep(${a.toFixed(1)},${b.toFixed(1)},border)`
 const groundLayer = `
 vec2 groundXZ=vPositionW.xz;
 
@@ -25,7 +27,12 @@ vec3 masks=texture2D(exposure,vec2(.5+groundXZ.x/320.,.5-groundXZ.y/320.)).rgb;
 float deposit=smoothstep(.22,.425,old.r);
 float dirt=clamp(.19*deposit+.42*cracks.r+.23*grit.b-.038,0.,1.);
 float border=max(roadCoord.x,roadCoord.y);
-float width=min(roadCoord.x,roadCoord.y);
+float bend=${road.offset.toFixed(1)}*${bend(road.approach)};
+float mainRoad=bend*(1.-${bend(road.exit)});
+float southRoad=bend*(1.-${bend(road.undertow)});
+float xRoad=groundXZ.x-(groundXZ.y<0.?-mainRoad:southRoad);
+float zRoad=groundXZ.y-sign(groundXZ.x)*mainRoad;
+float width=min(abs(xRoad),abs(zRoad));
 float lanes=1.-smoothstep(3.55,3.8,width+1.1*(grit.r-.5));
 float cross=smoothstep(38.,55.,border+(old.r-.38)*16.);
 float pavement=max(lanes,max(masks.g,1.-cross));
@@ -47,7 +54,8 @@ stone+=silt*grit.g*(zones.z*vec3(.125,.16,.046)+zones.w*vec3(.25,.095,.044));
 stone=mix(stone,vec3(.52,.67,.81)*(.72+.68*grit.g),frost);
 vec3 deck=baseColor.rgb*vec3(.91,.83,.76)*(.64+.55*dirt-.24*rubber);
 deck+=vec3(.15,.061,.019)*smoothstep(.38,.57,cracks.r)*deposit;
-float seam=abs(width-3.1);
+float neck=smoothstep(78.,87.,border)*(1.-smoothstep(91.,99.,border));
+float seam=abs(width-(3.1-1.08*neck));
 float stripe=(1.-smoothstep(.055,.105,seam))*step(1.65,mod(border,3.85))*smoothstep(.12,.29,grit.r);
 deck=mix(deck,vec3(.8,.42,.056)*(.5+old.r),stripe*.7);
 float rust=smoothstep(.23,.52,dirt);

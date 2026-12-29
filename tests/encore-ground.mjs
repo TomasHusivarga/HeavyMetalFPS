@@ -1,8 +1,42 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { move, ray, useField } from '../scripts/model-review/house/map.ts'
+import { suit } from '../scripts/model-review/house/roadie-motion.ts'
 import { battlefield } from '../scripts/model-review/survival/field.ts'
-import { extent, local, terrain, terrainHit } from '../scripts/model-review/survival/land.ts'
+import {
+  extent,
+  local,
+  roadPoint,
+  terrain,
+  terrainHit,
+} from '../scripts/model-review/survival/land.ts'
+
+test('Following each marked road takes the suit through both doors and past live drums', () => {
+  const field = battlefield()
+  useField(field)
+  try {
+    for (let zone = 1; zone <= 4; zone++) {
+      for (const dir of [1, -1]) {
+        const inner = 40,
+          outer = extent - 2
+        const start = dir > 0 ? inner : outer
+        const p = roadPoint(zone, start)
+        for (let i = 1; i <= (outer - inner) * 8; i++) {
+          const out = start + (dir * i) / 8
+          const next = roadPoint(zone, out)
+          move(p, next.x - p.x, next.z - p.z, suit.radius, true)
+          assert.ok(
+            Math.hypot(next.x - p.x, next.z - p.z) < 1e-6,
+            `District ${zone}, ${out} m: blocked on the painted line`,
+          )
+          assert.ok(field.open(p, suit.radius * 2), `District ${zone}, ${out} m: no room to dodge`)
+        }
+      }
+    }
+  } finally {
+    useField()
+  }
+})
 
 test('Ground impacts stop at the edge of the festival floor', () => {
   const p = { x: 159, z: 0 }

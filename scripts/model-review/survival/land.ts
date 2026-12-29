@@ -31,6 +31,24 @@ export function local(zone: number, cross: number, outbound: number): Point {
 }
 
 const saturate = (n: number) => Math.max(0, Math.min(1, n))
+export const road = {
+  offset: 9,
+  approach: [57, 74],
+  exit: [102, 120],
+  undertow: [89, 103],
+} as const
+
+function bend(out: number, [start, end]: readonly [number, number]) {
+  const t = saturate((out - start) / (end - start))
+  return t * t * (3 - 2 * t)
+}
+
+export function roadPoint(zone: number, out: number) {
+  const route = zone === 3 ? road.undertow : road.exit
+  const turn = bend(out, road.approach) * (1 - bend(out, route))
+  return local(zone, (zone % 2 ? -1 : 1) * road.offset * turn, out)
+}
+
 export const gradients = [-68, -44, 44, 68] as const
 export function altitude(x: number, z: number) {
   return (

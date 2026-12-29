@@ -1,5 +1,5 @@
 import type { Point } from '../house/map.ts'
-import { altitude, districtAt, extent, local, stream, terrain } from './land.ts'
+import { altitude, districtAt, extent, local, road, stream, terrain } from './land.ts'
 
 type Form =
   | 'rail'
@@ -196,7 +196,7 @@ for (const zone of [1, 2, 3, 4]) {
   monument(zone, -outpost)
   hall(zone, outpost, 112, zone === 4 ? 30 : 36, 34, true)
   hall(zone, -hand * 98, 132, 24, 24, false)
-  hall(zone, hand * 9, zone === 2 ? 80 : 81, 21, 19, false)
+  hall(zone, hand * road.offset, zone === 2 ? 80 : 81, 21, 19, false)
   const kit = accents[zone]
   for (const s of [-1, 1]) {
     for (const [k, out] of [48, 70, 95, 129, 148].entries()) {

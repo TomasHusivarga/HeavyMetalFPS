@@ -1,7 +1,7 @@
 import { distance, type Point } from '../house/map.ts'
 import type { Game, Session } from '../house/rules.ts'
 import { capacity, circuits, gear, isRig, maxHealth, upgradeLabel, upgrades } from './gear.ts'
-import { districtAt, districts, extent, local } from './land.ts'
+import { districtAt, districts, extent, local, road, roadPoint } from './land.ts'
 import { earnings } from './career.ts'
 import { buildings, gates, solids } from './venues.ts'
 import { available, waypoint } from './waypoint.ts'
@@ -10,6 +10,20 @@ const cardinal = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
 const translate = (p: Point) => `translate(${p.x} ${p.z})`
 const box = (p: Point & { w: number; d: number }) =>
   `<rect x="${p.x - p.w / 2}" y="${p.z - p.d / 2}" width="${p.w}" height="${p.d}"/>`
+
+const roads = [1, 2, 3, 4]
+  .map((zone) => {
+    const path = [0]
+    for (let d = road.approach[0]; d <= road.exit[1]; d += 2) path.push(d)
+    path.push(extent)
+    return path
+      .map((d, i) => {
+        const p = roadPoint(zone, d)
+        return `${i ? 'L' : 'M'}${+p.x.toFixed(2)} ${+p.z.toFixed(2)}`
+      })
+      .join('')
+  })
+  .join('')
 
 function grounds(g: Session) {
   const { field, visited } = g.run
@@ -40,8 +54,8 @@ function grounds(g: Session) {
     })
     .join('')
   return `${terrain}
-    <path d="M-160 0H160M0 -160V160" stroke="#ffe0a2" stroke-opacity=".36" stroke-dasharray="3 3"/>
     <g fill="#090909" fill-opacity=".72">${buildings.map(box).join('')}</g>
+    <path d="${roads}" fill="none" stroke="#ffe0a2" stroke-opacity=".46" stroke-dasharray="3 3"/>
     <g fill="#84796c">${solids
       .filter((b) => field.solid(b) && b.kind !== 'rail')
       .map(box)
